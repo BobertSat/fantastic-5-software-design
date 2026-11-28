@@ -7,15 +7,17 @@ using EuroGlobe.Contracts.Time;
 namespace EuroGlobe.Accounts.Transfers;
 
 public sealed class ExecuteTransferHandler(
+    IAccountRepository accounts,
     ITransactionRepository ledger,
     IAuditLog audit,
     ISepaGateway sepa,
     IClock clock) : TransferHandler
 {
-    private readonly ITransactionRepository _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
-    private readonly IAuditLog _audit = audit ?? throw new ArgumentNullException(nameof(audit));
-    private readonly ISepaGateway _sepa = sepa ?? throw new ArgumentNullException(nameof(sepa));
-    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    private readonly IAccountRepository _accounts = accounts;
+    private readonly ITransactionRepository _ledger = ledger;
+    private readonly IAuditLog _audit = audit;
+    private readonly ISepaGateway _sepa = sepa;
+    private readonly IClock _clock = clock;
 
     public override async Task HandleAsync(TransferContext context, CancellationToken cancellationToken)
     {
@@ -52,6 +54,12 @@ public sealed class ExecuteTransferHandler(
             }
 
             throw;
+        }
+
+        await _accounts.UpdateAsync(context.From, cancellationToken);
+        if (context.To is not null)
+        {
+            await _accounts.UpdateAsync(context.To, cancellationToken);
         }
 
         var formattedAmount = context.Amount.ToString("0.00", CultureInfo.InvariantCulture);

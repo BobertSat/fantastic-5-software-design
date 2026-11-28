@@ -4,7 +4,7 @@ namespace EuroGlobe.Accounts.Transfers;
 
 public sealed class ScaHandler(IScaService sca) : TransferHandler
 {
-    private readonly IScaService _sca = sca ?? throw new ArgumentNullException(nameof(sca));
+    private readonly IScaService _sca = sca;
 
     public override async Task HandleAsync(TransferContext context, CancellationToken cancellationToken)
     {

@@ -1,4 +1,5 @@
 using EuroGlobe.Accounts.Domain;
+using EuroGlobe.Accounts.Repositories;
 using EuroGlobe.Accounts.Tests.TestDoubles;
 using EuroGlobe.Accounts.Transfers;
 using EuroGlobe.Contracts.Interfaces;
@@ -93,5 +94,60 @@ internal sealed class RecordingHandler : TransferHandler
     {
         Calls++;
         return Task.CompletedTask;
+    }
+}
+
+// Records saved accounts; can yield on each call so parallel operations interleave.
+internal sealed class RecordingAccountRepository(bool yieldOnEveryCall = false) : IAccountRepository
+{
+    private readonly InMemoryAccountRepository _inner = new();
+    private readonly List<Guid> _updated = [];
+
+    public IReadOnlyList<Guid> Updated
+    {
+        get
+        {
+            lock (_updated)
+            {
+                return _updated.ToList();
+            }
+        }
+    }
+
+    public async Task<IndividualAccount?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await YieldAsync();
+        return await _inner.GetByIdAsync(id, cancellationToken);
+    }
+
+    public async Task<IndividualAccount?> GetByIbanAsync(string iban, CancellationToken cancellationToken = default)
+    {
+        await YieldAsync();
+        return await _inner.GetByIbanAsync(iban, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<IndividualAccount>> ListByOwnerAsync(Guid ownerId, CancellationToken cancellationToken = default)
+        => _inner.ListByOwnerAsync(ownerId, cancellationToken);
+
+    public Task AddAsync(IndividualAccount account, CancellationToken cancellationToken = default)
+        => _inner.AddAsync(account, cancellationToken);
+
+    public async Task UpdateAsync(IndividualAccount account, CancellationToken cancellationToken = default)
+    {
+        await YieldAsync();
+        lock (_updated)
+        {
+            _updated.Add(account.Id);
+        }
+
+        await _inner.UpdateAsync(account, cancellationToken);
+    }
+
+    private async Task YieldAsync()
+    {
+        if (yieldOnEveryCall)
+        {
+            await Task.Delay(1);
+        }
     }
 }
