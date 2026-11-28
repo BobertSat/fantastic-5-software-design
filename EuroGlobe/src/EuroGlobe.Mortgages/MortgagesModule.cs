@@ -1,4 +1,5 @@
 using EuroGlobe.Mortgages.Application;
+using EuroGlobe.Mortgages.Euribor;
 using EuroGlobe.Mortgages.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -42,6 +43,11 @@ public static class MortgagesModule
         services.AddHttpContextAccessor();
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
         services.TryAddSingleton<IMortgageKycGate, AlwaysVerifiedKycGate>();
+
+        // Scoped: from Phase 8 the central bank adapter reads Euribor from the database.
+        services.TryAddScoped<ICentralBankAdapter, CentralBankAdapter>();
+        services.TryAddScoped<InterestStrategyFactory>();
+        services.TryAddScoped<IMortgageQuoteService, MortgageQuoteService>();
 
         return services;
     }
