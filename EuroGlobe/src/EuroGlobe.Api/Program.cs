@@ -1,12 +1,17 @@
+using System.Text.Json.Serialization;
 using EuroGlobe.Accounts;
 using EuroGlobe.Api.Controllers.Demo;
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Jobs;
+using EuroGlobe.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
+builder.Services.AddSingleton<IEventBus, InMemoryEventBus>();
 builder.Services.AddAccountsModule();
 builder.Services.AddEuroGlobeJobs(builder.Configuration, builder.Environment);
 builder.Services.AddDemoAdminEndpoints(builder.Configuration, builder.Environment);
@@ -16,6 +21,10 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
+else
+{
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();

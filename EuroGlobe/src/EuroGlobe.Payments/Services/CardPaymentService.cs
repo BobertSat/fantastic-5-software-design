@@ -46,16 +46,16 @@ public sealed class CardPaymentService(ICardService cards, IAccountService accou
         if (!validation.IsValid)
             return CardPaymentResult.Failed(validation.FailureReason ?? "Card validation failed.", amount, transaction.Currency);
 
+        var transactionId = Guid.NewGuid();
+
         try
         {
-            await _accounts.DebitAsync(validation.AccountId, transaction.TotalCharge, transaction.Description, cancellationToken);
+            await _accounts.DebitAsync(validation.AccountId, LedgerLinesFor(transaction, merchant), transactionId, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return CardPaymentResult.Failed(ex.Message, amount, transaction.Currency);
         }
-
-        var transactionId = Guid.NewGuid();
 
         try
         {
@@ -68,5 +68,17 @@ public sealed class CardPaymentService(ICardService cards, IAccountService accou
         }
 
         return new CardPaymentResult(true, transactionId, transaction.Amount, transaction.RoundUpAmount, transaction.TotalCharge, transaction.Currency);
+    }
+
+    private static List<LedgerLine> LedgerLinesFor(ITransaction transaction, string merchant)
+    {
+        var lines = new List<LedgerLine> { new(transaction.Amount, LedgerEntryType.CardPayment, transaction.Description) };
+
+        if (transaction.RoundUpAmount > 0)
+        {
+            lines.Add(new LedgerLine(transaction.RoundUpAmount, LedgerEntryType.RoundUp, $"Round-up: {merchant}"));
+        }
+
+        return lines;
     }
 }

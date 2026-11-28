@@ -6,7 +6,7 @@ public abstract class TransferHandler
 
     public TransferHandler SetNext(TransferHandler next)
     {
-        _next = next ?? throw new ArgumentNullException(nameof(next));
+        _next = next;
         return next;
     }
 

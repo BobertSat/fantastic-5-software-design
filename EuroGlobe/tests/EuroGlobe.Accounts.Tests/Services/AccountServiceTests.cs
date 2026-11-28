@@ -1,8 +1,8 @@
 using System.Globalization;
 using EuroGlobe.Accounts.Domain;
+using EuroGlobe.Accounts.Repositories;
 using EuroGlobe.Accounts.Services;
 using EuroGlobe.Accounts.Transfers;
-using Xunit;
 
 namespace EuroGlobe.Accounts.Tests.Services;
 
@@ -10,8 +10,6 @@ public class AccountServiceTests
 {
     private readonly ServiceEnv _env = new();
     private AccountService Service => _env.Service;
-
-    // ---- lookups ----
 
     [Fact]
     public async Task GetBalance_ReturnsBalance_AndAvailableBalanceSubtractsReserved()
@@ -44,18 +42,16 @@ public class AccountServiceTests
         var mine2 = await _env.NewAccountAsync(ownerId: owner);
         await _env.NewAccountAsync();
 
-        var result = (await Service.GetAccountsAsync(owner)).Cast<object>().ToList();
+        var result = await Service.GetAccountsAsync(owner);
 
         Assert.Equal(2, result.Count);
-        Assert.Contains((object)mine1, result);
-        Assert.Contains((object)mine2, result);
+        Assert.Equal(new[] { mine1.Id, mine2.Id }.Order(), result.Select(a => a.Id).Order());
+        Assert.All(result, a => Assert.Equal(owner, a.OwnerId));
     }
 
     [Fact]
     public async Task GetAccounts_ForUserWithoutAccounts_IsEmpty()
         => Assert.Empty(await Service.GetAccountsAsync(Guid.NewGuid()));
-
-    // ---- credit / debit ----
 
     [Fact]
     public async Task Credit_IncreasesBalance_AndWritesLedgerAndAudit()
@@ -154,8 +150,6 @@ public class AccountServiceTests
         Assert.Equal(_env.Clock.UtcNow, entry.CreatedAt);
     }
 
-    // ---- reserve / release ----
-
     [Fact]
     public async Task Reserve_ReducesAvailableBalanceOnly_AndIsAudited()
     {
@@ -252,6 +246,33 @@ public class AccountServiceTests
     }
 
     [Fact]
+    public async Task ParallelDebits_FromSeparateServiceInstances_NeverOverdraw()
+    {
+        // The API creates one AccountService per request.
+        var accounts = new RecordingAccountRepository(yieldOnEveryCall: true);
+        var ledger = new InMemoryTransactionRepository();
+        var acc = TestData.NewAccount(_env.Clock, funds: 100m);
+        await accounts.AddAsync(acc);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 30).Select(_ => Task.Run(async () =>
+        {
+            var service = new AccountService(accounts, ledger, _env.Audit, _env.Sca, _env.Sepa, _env.Clock);
+            try
+            {
+                await service.DebitAsync(acc.Id, 10m, "parallel");
+                return true;
+            }
+            catch (InsufficientFundsException)
+            {
+                return false;
+            }
+        })));
+
+        Assert.Equal(10, results.Count(ok => ok));
+        Assert.Equal(0m, acc.Balance);
+    }
+
+    [Fact]
     public async Task ParallelCreditsAndDebits_KeepTheBalanceConsistent()
     {
         var acc = await _env.NewAccountAsync(100m);
@@ -263,8 +284,6 @@ public class AccountServiceTests
         Assert.Equal(100m, await Service.GetBalanceAsync(acc.Id));
         Assert.Equal(200, (await _env.Ledger.ListByAccountAsync(acc.Id, take: int.MaxValue)).Count);
     }
-
-    // ---- transfers ----
 
     [Fact]
     public async Task InternalTransfer_MovesMoney_AndLinksBothLedgerEntriesToTheReturnedId()

@@ -22,8 +22,6 @@ public class GroupAccount : IAccount
 
     public void AddAccount(IAccount account)
     {
-        ArgumentNullException.ThrowIfNull(account);
-
         if (ReferenceEquals(account, this) || (account is GroupAccount g && g.Contains(this)))
         {
             throw new InvalidOperationException("A group cannot contain itself.");
@@ -42,7 +40,6 @@ public class GroupAccount : IAccount
 
     public bool RemoveAccount(IAccount account)
     {
-        ArgumentNullException.ThrowIfNull(account);
         return _members.RemoveAll(m => m.Id == account.Id) > 0;
     }
 

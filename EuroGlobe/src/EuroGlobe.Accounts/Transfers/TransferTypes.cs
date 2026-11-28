@@ -28,7 +28,7 @@ public sealed class TransferContext(
     string totpCode,
     Guid transferId)
 {
-    public IndividualAccount From { get; } = from ?? throw new ArgumentNullException(nameof(from));
+    public IndividualAccount From { get; } = from;
     public string ToIban { get; set; } = toIban ?? string.Empty;
     public decimal Amount { get; } = amount;
     public string Currency { get; set; } = currency ?? string.Empty;

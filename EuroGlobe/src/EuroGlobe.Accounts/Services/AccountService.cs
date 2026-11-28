@@ -10,12 +10,14 @@ namespace EuroGlobe.Accounts.Services;
 public sealed class AccountService(IAccountRepository accounts, ITransactionRepository ledger,
     IAuditLog audit, IScaService sca, ISepaGateway sepa, IClock clock) : IAccountService
 {
+    // Static: the service is scoped, so an instance lock would only cover one request.
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
     private readonly IAccountRepository _accounts = accounts;
     private readonly ITransactionRepository _ledger = ledger;
     private readonly IAuditLog _audit = audit;
     private readonly IClock _clock = clock;
     private readonly TransferPipeline _pipeline = new(accounts, ledger, audit, sca, sepa, clock);
-    private readonly SemaphoreSlim _gate = new(1, 1);
 
     public async Task<decimal> GetBalanceAsync(Guid accountId, CancellationToken cancellationToken = default)
         => (await RequireAsync(accountId, cancellationToken)).Balance;
@@ -44,15 +46,33 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
         }, cancellationToken);
 
     public Task DebitAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default)
-        => RunLockedAsync(async () =>
+        => DebitAsync(accountId, [new LedgerLine(amount, LedgerEntryType.Withdrawal, description)], null, cancellationToken);
+
+    public async Task DebitAsync(Guid accountId, IReadOnlyList<LedgerLine> lines, Guid? reference = null,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateLines(lines);
+
+        await RunLockedAsync(async () =>
         {
             var acc = await RequireAsync(accountId, cancellationToken);
-            acc.Debit(amount);
-            await _ledger.AddAsync(new Transaction(acc.Id, TransactionType.Withdrawal, -amount, acc.Currency, description, _clock), cancellationToken);
+            acc.Debit(lines.Sum(l => l.Amount));
+
+            foreach (var line in lines)
+            {
+                await _ledger.AddAsync(new Transaction(acc.Id, ToTransactionType(line.Type), -line.Amount, acc.Currency,
+                    line.Description, _clock, reference: reference), cancellationToken);
+            }
+
             await _accounts.UpdateAsync(acc, cancellationToken);
-            await _audit.LogAsync(acc.OwnerId, "ACCOUNT_DEBIT", "Account", acc.Id.ToString(),
-                $"{Fmt(amount)} {acc.Currency}: {description}", cancellationToken);
+
+            foreach (var line in lines)
+            {
+                await _audit.LogAsync(acc.OwnerId, "ACCOUNT_DEBIT", "Account", acc.Id.ToString(),
+                    Details(line, acc.Currency, reference), cancellationToken);
+            }
         }, cancellationToken);
+    }
 
     public Task CreditAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default)
         => RunLockedAsync(async () =>
@@ -82,25 +102,66 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
         return transferId;
     }
 
-    public async Task<IReadOnlyList<dynamic>> GetAccountsAsync(Guid userId, CancellationToken cancellationToken = default)
-        => (await _accounts.ListByOwnerAsync(userId, cancellationToken)).Cast<dynamic>().ToList().AsReadOnly();
+    public async Task<IReadOnlyList<AccountSummary>> GetAccountsAsync(Guid userId, CancellationToken cancellationToken = default)
+        => (await _accounts.ListByOwnerAsync(userId, cancellationToken))
+            .Select(a => new AccountSummary(a.Id, a.OwnerId, a.Iban, a.Currency, a.Type.ToString(), a.Balance, a.AvailableBalance, a.Status.ToString()))
+            .ToList();
 
     private async Task<IndividualAccount> RequireAsync(Guid id, CancellationToken ct)
         => await _accounts.GetByIdAsync(id, ct) ?? throw new AccountNotFoundException(id);
 
-    private async Task RunLockedAsync(Func<Task> work, CancellationToken ct)
+    private static async Task RunLockedAsync(Func<Task> work, CancellationToken ct)
     {
-        await _gate.WaitAsync(ct);
+        await Gate.WaitAsync(ct);
 
-        try 
-        { 
+        try
+        {
             await work();
         }
-        finally 
+        finally
         {
-            _gate.Release();
+            Gate.Release();
         }
     }
+
+    private static void ValidateLines(IReadOnlyList<LedgerLine> lines)
+    {
+        if (lines.Count == 0)
+        {
+            throw new ArgumentException("At least one ledger line is required.", nameof(lines));
+        }
+
+        foreach (var line in lines)
+        {
+            if (line.Amount <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(lines), "Amount must be positive.");
+            }
+
+            if (decimal.Round(line.Amount, 2) != line.Amount)
+            {
+                throw new ArgumentException("Amount cannot have more than 2 decimal places.", nameof(lines));
+            }
+
+            // Reject unknown types before any money moves.
+            _ = ToTransactionType(line.Type);
+        }
+    }
+
+    private static TransactionType ToTransactionType(LedgerEntryType type) => type switch
+    {
+        LedgerEntryType.Deposit => TransactionType.Deposit,
+        LedgerEntryType.Withdrawal => TransactionType.Withdrawal,
+        LedgerEntryType.CardPayment => TransactionType.CardPayment,
+        LedgerEntryType.Transfer => TransactionType.Transfer,
+        LedgerEntryType.RoundUp => TransactionType.RoundUp,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown ledger entry type.")
+    };
+
+    private static string Details(LedgerLine line, string currency, Guid? reference)
+        => reference is null
+            ? $"{Fmt(line.Amount)} {currency}: {line.Description}"
+            : $"{Fmt(line.Amount)} {currency}: {line.Description} (ref {reference})";
 
     private static string Fmt(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
 }

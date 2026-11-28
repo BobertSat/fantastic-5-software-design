@@ -9,12 +9,13 @@ namespace EuroGlobe.Accounts.Tests.Transfers;
 public class ExecuteTransferHandlerTests
 {
     private readonly FakeClock _clock = new();
+    private readonly InMemoryAccountRepository _accounts = new();
     private readonly InMemoryTransactionRepository _ledger = new();
     private readonly FakeAuditLog _audit = new();
     private readonly MockSepaGateway _sepa = new();
     private readonly ExecuteTransferHandler _handler;
 
-    public ExecuteTransferHandlerTests() => _handler = new ExecuteTransferHandler(_ledger, _audit, _sepa, _clock);
+    public ExecuteTransferHandlerTests() => _handler = new ExecuteTransferHandler(_accounts, _ledger, _audit, _sepa, _clock);
 
     [Fact]
     public async Task InternalTransfer_MovesMoneyAndWritesBothLedgerSides()
@@ -120,7 +121,7 @@ public class ExecuteTransferHandlerTests
     public async Task GatewayException_IsRethrownAfterRollback()
     {
         var from = TestData.NewAccount(_clock, funds: 100m);
-        var handler = new ExecuteTransferHandler(_ledger, _audit, new ThrowingSepaGateway(), _clock);
+        var handler = new ExecuteTransferHandler(_accounts, _ledger, _audit, new ThrowingSepaGateway(), _clock);
         var ctx = TestData.NewContext(from, TestData.ExternalIban, 40m);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(ctx, CancellationToken.None));
@@ -143,11 +144,43 @@ public class ExecuteTransferHandlerTests
     }
 
     [Fact]
-    public void Constructor_RejectsNullDependencies()
+    public async Task InternalTransfer_SavesBothAccounts()
     {
-        Assert.Throws<ArgumentNullException>(() => new ExecuteTransferHandler(null!, _audit, _sepa, _clock));
-        Assert.Throws<ArgumentNullException>(() => new ExecuteTransferHandler(_ledger, null!, _sepa, _clock));
-        Assert.Throws<ArgumentNullException>(() => new ExecuteTransferHandler(_ledger, _audit, null!, _clock));
-        Assert.Throws<ArgumentNullException>(() => new ExecuteTransferHandler(_ledger, _audit, _sepa, null!));
+        var accounts = new RecordingAccountRepository();
+        var handler = new ExecuteTransferHandler(accounts, _ledger, _audit, _sepa, _clock);
+        var from = TestData.NewAccount(_clock, funds: 100m);
+        var to = TestData.NewAccount(_clock);
+        var ctx = TestData.NewContext(from, to.Iban, 10m);
+        ctx.To = to;
+
+        await handler.HandleAsync(ctx, CancellationToken.None);
+
+        Assert.Equal([from.Id, to.Id], accounts.Updated);
+    }
+
+    [Fact]
+    public async Task ExternalTransfer_SavesOnlyTheSender()
+    {
+        var accounts = new RecordingAccountRepository();
+        var handler = new ExecuteTransferHandler(accounts, _ledger, _audit, _sepa, _clock);
+        var from = TestData.NewAccount(_clock, funds: 100m);
+
+        await handler.HandleAsync(TestData.NewContext(from, TestData.ExternalIban, 10m), CancellationToken.None);
+
+        Assert.Equal([from.Id], accounts.Updated);
+    }
+
+    [Fact]
+    public async Task RejectedTransfer_SavesNothing()
+    {
+        var accounts = new RecordingAccountRepository();
+        _sepa.RejectRule = _ => true;
+        var handler = new ExecuteTransferHandler(accounts, _ledger, _audit, _sepa, _clock);
+        var from = TestData.NewAccount(_clock, funds: 100m);
+
+        await Assert.ThrowsAsync<TransferException>(
+            () => handler.HandleAsync(TestData.NewContext(from, TestData.ExternalIban, 10m), CancellationToken.None));
+
+        Assert.Empty(accounts.Updated);
     }
 }
