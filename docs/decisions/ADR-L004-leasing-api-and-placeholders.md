@@ -1,0 +1,82 @@
+# ADR-L004: Leasing API, identity and KYC placeholders, and first payment at approval
+
+- **Status:** Proposed
+- **Date:** 2026-11-29
+- **Area / owner:** Leasing / member 4
+- **Spec deviation:** Yes. TOTP is required at approval, although spec §11.2 removed 2FA.
+
+## Context
+
+The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `status: "draft"`) and `POST /api/leasing/{id}/approve` (returns `status: "active"`). Several things the API needs don't exist yet or are unclear:
+- main has no signed-in user and no KYC service (module 1 owns both, and `EuroGlobe.Contracts` has neither);
+- the spec doesn't say when the first payment is taken: Fig. 2 checks the balance at approval, while the API example only shows a `first_billing` date;
+- §11.2 removed 2FA, but our implementation plan (`EuroGlobe Bank Implementation.pdf`) requires a TOTP to sign financial commitments;
+- there is no error format for leasing yet.
+
+## Decision
+
+**Placeholders, both inside the leasing module so they can be swapped when module 1 delivers:**
+- `ICurrentUser` reads the `X-User-Id` header (a non-empty Guid). Missing, repeated or invalid gives **401** `UNAUTHENTICATED`.
+- `IKycStatus` reads the list `Leasing:Kyc:UnverifiedUserIds`. A listed user gets **422** `KYC_INCOMPLETE` when asking for a quote; everyone else counts as verified.
+
+**Routes** (`api/leasing`, camelCase JSON, enums as names):
+
+| Request | Result |
+|---|---|
+| `GET vehicles` | the catalog |
+| `POST` `{ vehicleId, accountId, termMonths, annualKm, downPayment, insurance, extendedWarranty, travelCoverage }` | **201** with `Location` and the Draft contract |
+| `POST {id}/approve` `{ totpCode }` | **200** `{ id, status, monthlyFee, nextBillingDate, rejectionReason }`, both when approved (`Active`) and when a check refused it (`Rejected`) |
+| `GET` | my contracts, newest first |
+| `GET {id}` | one of my contracts |
+
+**Errors** are ProblemDetails with a `code` extension, the same shape as the demo endpoints (`ProblemWithCode`):
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `LEASING_VALIDATION` | the builder's errors (keyed by field), or a malformed body |
+| 401 | `UNAUTHENTICATED` | no valid `X-User-Id` |
+| 403 | `INVALID_TOTP` | wrong code at approval |
+| 404 | `LEASING_NOT_FOUND`, `VEHICLE_NOT_FOUND` | missing, or someone else's contract (they look the same, so ids can't be probed) |
+| 409 | `INVALID_LEASING_STATE` | approving a contract that isn't a draft |
+| 422 | `KYC_INCOMPLETE`, `ACCOUNT_NOT_OWNED`, `ACCOUNT_CURRENCY`, `PAYMENT_FAILED` | a well-formed request the rules refuse |
+
+**Quote:** user, then KYC, then vehicle, then the builder (ADR-L002), then the account check, then save and audit. The account must be one of the user's own (`GetAccountsAsync`) and in EUR.
+
+**Approval, in one database transaction:**
+1. Load the contract with `SELECT … FOR UPDATE`, so a second approval of the same contract waits and then gets 409 instead of a second debit. Return 404 if it's missing or not the user's.
+2. Check the TOTP (`IScaService`). Return 403 if it's wrong; no money is taken.
+3. The contract must be `Draft` (409).
+4. Run the facade (ADR-L003). If a check fails: `Reject(reason)`, audit, save, return `Rejected`.
+5. If all pass: debit the **first payment now**, with `DebitAsync(accountId, [LedgerLine(fee, Withdrawal, "Leasing {id} payment 1")], reference: contractId)`. Then `Activate(today)` and `RecordPayment(today)`, audit, save. The next billing date is one month later.
+6. If the debit throws (anything except cancellation), the contract stays `Draft` and the API returns 422 `PAYMENT_FAILED`. The customer can approve again. The accounts module's exceptions aren't in Contracts, so leasing can't tell them apart.
+
+The audit log records `LEASING_QUOTE_CREATED`, `LEASING_APPROVED` and `LEASING_REJECTED`.
+
+**Migrations:** the module has its own `__EFMigrationsHistory` in schema `leasing` and four seeded demo cars with fixed ids. Apply them once per database:
+
+```
+dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/EuroGlobe.Api --context LeasingDbContext
+```
+
+## Alternatives considered
+
+| Option | Why not |
+|---|---|
+| **Wait for module 1's identity** | Blocks the whole module. A header behind an interface is replaced in one registration. |
+| **First payment on the first billing date** | Fig. 2 checks the balance at approval. Charging then means the approval is backed by money, not just a balance read. |
+| **No TOTP, as spec §11.2** | Signing a multi-year commitment without strong authentication contradicts our implementation plan and PSD2-style SCA. |
+| **Return 422 for a rejected approval** | A refusal by the insurer or dealer is a valid business outcome with a stored reason, not a client error. |
+| **Optimistic concurrency (row version) instead of a row lock** | Would detect the second approval only at save time, after its debit had already happened. |
+| **Let the accounts exception through** | Gives a 500 for a common case (no money, frozen account). |
+
+## Consequences
+
+- Good:
+  - The spec's draft → active flow works end to end, and every refusal has a readable reason and a code.
+  - A double click on "approve" can't charge twice.
+- Bad / costs:
+  - Anyone who knows a user id can act as that user until real authentication exists. Acceptable for the demo only.
+  - The first payment is taken while the row lock is held, so a slow accounts call holds the lock for that time.
+  - If the app crashes after the debit but before the save, the money is taken and the contract is still a draft. The ledger entry's reference (the contract id) makes this visible (see ADR-L005).
+- Follow-ups:
+  - Replace `HeaderCurrentUser` and `ConfiguredKycStatus` once module 1 adds identity and KYC contracts.

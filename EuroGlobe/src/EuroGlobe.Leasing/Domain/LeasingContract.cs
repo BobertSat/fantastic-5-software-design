@@ -62,6 +62,11 @@ internal sealed class LeasingContract
         CreatedAt = createdAt;
     }
 
+    // For EF Core only.
+    private LeasingContract()
+    {
+    }
+
     public Guid Id { get; private set; } = Guid.NewGuid();
 
     public Guid UserId { get; private set; }

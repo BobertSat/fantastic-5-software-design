@@ -26,6 +26,8 @@ public sealed class LeasingOptions
     public InsurancePriceOptions InsurancePrices { get; set; } = new();
 
     public MockOptions Mocks { get; set; } = new();
+
+    public KycOptions Kyc { get; set; } = new();
 }
 
 public sealed class InsurancePriceOptions
@@ -42,6 +44,11 @@ public sealed class InsurancePriceOptions
 public sealed class MockOptions
 {
     public decimal MaxInsurableVehiclePrice { get; set; } = 100_000m;
+}
+
+public sealed class KycOptions
+{
+    public List<Guid> UnverifiedUserIds { get; set; } = [];
 }
 
 internal static class LeasingOptionsLoader

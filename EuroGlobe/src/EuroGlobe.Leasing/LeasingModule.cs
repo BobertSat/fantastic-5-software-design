@@ -21,10 +21,13 @@ public static class LeasingModule
         var options = LeasingOptionsLoader.Load(configuration);
         services.AddSingleton(options);
         services.AddSingleton<PaymentCalculator>();
-        services.AddTransient<LeasingContractBuilder>();
         services.AddScoped<IInsuranceService, MockInsuranceService>();
         services.AddScoped<IDealerService, MockDealerService>();
         services.AddScoped<LeasingFacade>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HeaderCurrentUser>();
+        services.AddSingleton<IKycStatus, ConfiguredKycStatus>();
+        services.AddScoped<ILeasingService, LeasingService>();
 
         var connectionString = configuration.GetConnectionString(ConnectionStringName);
         if (!string.IsNullOrWhiteSpace(connectionString))
