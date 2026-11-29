@@ -24,6 +24,8 @@ public sealed class LeasingOptions
     public decimal MoneyFactor { get; set; } = 0.000625m;
 
     public InsurancePriceOptions InsurancePrices { get; set; } = new();
+
+    public MockOptions Mocks { get; set; } = new();
 }
 
 public sealed class InsurancePriceOptions
@@ -35,6 +37,11 @@ public sealed class InsurancePriceOptions
     public decimal ExtendedWarranty { get; set; } = 15m;
 
     public decimal TravelCoverage { get; set; } = 8m;
+}
+
+public sealed class MockOptions
+{
+    public decimal MaxInsurableVehiclePrice { get; set; } = 100_000m;
 }
 
 internal static class LeasingOptionsLoader
@@ -126,6 +133,11 @@ internal static class LeasingOptionsLoader
         RequirePositive(options.InsurancePrices.Franchise, "Franchise");
         RequirePositive(options.InsurancePrices.ExtendedWarranty, "ExtendedWarranty");
         RequirePositive(options.InsurancePrices.TravelCoverage, "TravelCoverage");
+
+        if (options.Mocks.MaxInsurableVehiclePrice <= 0)
+        {
+            throw Invalid("Leasing:Mocks:MaxInsurableVehiclePrice must be greater than 0.");
+        }
     }
 
     private static void RequirePositive(decimal price, string name)

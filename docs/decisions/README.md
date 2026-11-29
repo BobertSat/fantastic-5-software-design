@@ -29,3 +29,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M001](ADR-M001-dbcontext-and-schema-per-module.md) | One DbContext and one PostgreSQL schema per module | Proposed | Yes |
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
+| [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |

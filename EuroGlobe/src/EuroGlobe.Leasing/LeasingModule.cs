@@ -1,3 +1,4 @@
+using EuroGlobe.Leasing.Application;
 using EuroGlobe.Leasing.Domain;
 using EuroGlobe.Leasing.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,9 @@ public static class LeasingModule
         services.AddSingleton(options);
         services.AddSingleton<PaymentCalculator>();
         services.AddTransient<LeasingContractBuilder>();
+        services.AddScoped<IInsuranceService, MockInsuranceService>();
+        services.AddScoped<IDealerService, MockDealerService>();
+        services.AddScoped<LeasingFacade>();
 
         var connectionString = configuration.GetConnectionString(ConnectionStringName);
         if (!string.IsNullOrWhiteSpace(connectionString))
