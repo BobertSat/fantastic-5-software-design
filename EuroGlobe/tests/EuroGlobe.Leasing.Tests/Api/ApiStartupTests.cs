@@ -8,7 +8,6 @@ using Microsoft.Extensions.Options;
 
 namespace EuroGlobe.Leasing.Tests.Api;
 
-/// <summary>The real API (<c>Program</c>) starts with the leasing module registered.</summary>
 public sealed class ApiStartupTests
 {
     [Fact]

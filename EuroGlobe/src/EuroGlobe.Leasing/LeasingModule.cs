@@ -1,3 +1,4 @@
+using EuroGlobe.Leasing.Domain;
 using EuroGlobe.Leasing.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,11 +15,12 @@ public static class LeasingModule
     internal const string MissingConnectionStringMessage =
         "The leasing module needs ConnectionStrings:EuroGlobe (see ADR-J005 for the local Docker setup).";
 
-    /// <summary>Registers the leasing module: its options and its DbContext in the <c>leasing</c> schema.</summary>
     public static IServiceCollection AddLeasingModule(this IServiceCollection services, IConfiguration configuration)
     {
-        var options = configuration.GetSection(LeasingOptions.SectionName).Get<LeasingOptions>() ?? new LeasingOptions();
+        var options = LeasingOptionsLoader.Load(configuration);
         services.AddSingleton(options);
+        services.AddSingleton<PaymentCalculator>();
+        services.AddTransient<LeasingContractBuilder>();
 
         var connectionString = configuration.GetConnectionString(ConnectionStringName);
         if (!string.IsNullOrWhiteSpace(connectionString))

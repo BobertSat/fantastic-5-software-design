@@ -12,7 +12,9 @@ internal static class LeasingTestContext
             .AddInMemoryCollection(values.Select(v => new KeyValuePair<string, string?>(v.Key, v.Value)))
             .Build();
 
-    /// <summary>The production registration (<c>AddLeasingModule</c>) with the given settings.</summary>
+    public static LeasingOptions DefaultOptions() => LeasingOptionsLoader.Load(Configuration());
+
+    // The production registration (AddLeasingModule) with the given settings.
     public static ServiceProvider BuildModule(params (string Key, string? Value)[] settings)
     {
         var services = new ServiceCollection();

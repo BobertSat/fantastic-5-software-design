@@ -1,6 +1,5 @@
 namespace EuroGlobe.Leasing.Domain;
 
-/// <summary>A car in the leasing catalog, sold through a dealer.</summary>
 internal sealed class Vehicle
 {
     public Guid Id { get; init; } = Guid.NewGuid();

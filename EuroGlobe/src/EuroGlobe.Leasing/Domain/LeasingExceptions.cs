@@ -1,19 +1,22 @@
 namespace EuroGlobe.Leasing.Domain;
 
-/// <summary>
-/// Base for every error the leasing module reports to callers. <see cref="Code"/> is a stable,
-/// machine-readable value the API can return, so clients don't have to parse messages.
-/// </summary>
-public abstract class LeasingException(string code, string message) : Exception(message)
+// Code is a stable, machine-readable value the API returns, so clients don't have to parse messages.
+public abstract class LeasingException(string code, string message, Exception? innerException = null)
+    : Exception(message, innerException)
 {
     public string Code { get; } = code;
 }
 
-/// <summary>The action is not allowed in the contract's current state (ADR-L001).</summary>
 public sealed class InvalidLeasingStateException(LeasingState state, string action)
     : LeasingException("INVALID_LEASING_STATE", $"Cannot {action}: the leasing contract is {state}.")
 {
     public LeasingState State { get; } = state;
 
     public string Action { get; } = action;
+}
+
+public sealed class LeasingValidationException(IReadOnlyDictionary<string, string[]> errors)
+    : LeasingException("LEASING_VALIDATION", "The leasing contract is not valid.")
+{
+    public IReadOnlyDictionary<string, string[]> Errors { get; } = errors;
 }

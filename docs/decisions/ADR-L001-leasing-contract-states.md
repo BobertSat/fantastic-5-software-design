@@ -25,7 +25,7 @@ The approval facade, the API and the monthly billing job all depend on one agree
   | (new) | quote created | `Draft` |
   | `Draft` | `Activate(firstBillingDate)`: all approval checks passed | `Active` |
   | `Draft` | `Reject(reason)`: an approval check failed, the reason is stored | `Rejected` |
-  | `Active` | `RecordPayment()`: one monthly fee collected | `Active` |
+  | `Active` | `RecordPayment(paidOn)`: one monthly fee collected, at most one a day | `Active` |
   | `Active` | `Close()`: only when every payment has been made | `Closed` |
 
 - `Rejected` and `Closed` are final.
@@ -58,4 +58,4 @@ The approval facade, the API and the monthly billing job all depend on one agree
 - Follow-ups:
   - The approval facade (commit 3) calls `Reject` with the failing check's reason.
   - The service (commit 4) calls `Activate` and then `RecordPayment` for the first payment, and maps `InvalidLeasingStateException` to HTTP 409.
-  - The billing job (commit 5) calls `RecordPayment`, then `Close` once the contract is fully paid.
+  - The billing job (commit 5) calls `RecordPayment`, then `Close` once the contract is fully paid. `RecordPayment` stores the payment day (`LastPaymentOn`), so the job never charges a contract twice on the same day (ADR-L005).
