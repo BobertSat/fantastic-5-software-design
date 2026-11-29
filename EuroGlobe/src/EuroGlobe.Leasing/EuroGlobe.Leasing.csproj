@@ -13,6 +13,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EuroGlobe.Contracts\EuroGlobe.Contracts.csproj" />
+    <!-- Only for AddRecurringJob (docs/jobs/how-to-write-a-job.md); the job itself uses Contracts only. -->
+    <ProjectReference Include="..\EuroGlobe.Jobs\EuroGlobe.Jobs.csproj" />
   </ItemGroup>
 
   <ItemGroup>

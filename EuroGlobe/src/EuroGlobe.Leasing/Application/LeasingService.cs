@@ -116,7 +116,7 @@ internal sealed class LeasingService(
 
         try
         {
-            await accounts.DebitAsync(contract.AccountId, [PaymentLine(contract, 1)], contract.Id, cancellationToken);
+            await LeasingPayments.DebitAsync(accounts, contract, 1, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -159,9 +159,6 @@ internal sealed class LeasingService(
             ? ToView(contract)
             : throw LeasingNotFoundException.Contract(contractId);
     }
-
-    internal static LedgerLine PaymentLine(LeasingContract contract, int paymentNumber) =>
-        new(contract.MonthlyFee, LedgerEntryType.Withdrawal, $"Leasing {contract.Id} payment {paymentNumber}");
 
     private Guid RequireUser() => currentUser.UserId ?? throw new LeasingUnauthenticatedException();
 

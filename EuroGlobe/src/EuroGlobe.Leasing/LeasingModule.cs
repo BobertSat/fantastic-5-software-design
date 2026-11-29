@@ -1,5 +1,6 @@
 using EuroGlobe.Leasing.Application;
 using EuroGlobe.Leasing.Domain;
+using EuroGlobe.Jobs;
 using EuroGlobe.Leasing.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,6 +35,10 @@ public static class LeasingModule
         {
             // Shared with the jobs module when both are registered: one database, one connection pool.
             services.TryAddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+
+            // Only with a database: the job registry builds every job at first use, and a job whose DbContext
+            // can't be created would break the job list for all modules (ADR-L005).
+            services.AddRecurringJob<LeasingBillingJob>();
         }
 
         // Registered even without a database so the API still starts for teammates without Docker;
