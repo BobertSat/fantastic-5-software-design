@@ -14,7 +14,7 @@ Each ADR cites the spec section/figure/screen and, where relevant, the point in 
 2. Fill in Status, Context, Decision, Alternatives, Consequences and Spec deviation.
 3. Add a row to the index below in the same PR as the code that introduces the decision.
 
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage. Other modules can add their own letter.
+Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **L** = Leasing. Other modules can add their own letter.
 
 ## Index
 
@@ -27,3 +27,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [J005](ADR-J005-dev-db-and-scheduler-default.md) | Scheduler off by default in Development; local Postgres per developer | Proposed | Gap filled |
 | [J006](ADR-J006-demo-admin-endpoints.md) | Demo/admin endpoints, Development only and switched off by default | Proposed | Yes |
 | [M001](ADR-M001-dbcontext-and-schema-per-module.md) | One DbContext and one PostgreSQL schema per module | Proposed | Yes |
+| [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |

@@ -1,0 +1,47 @@
+using EuroGlobe.Leasing.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+
+namespace EuroGlobe.Leasing;
+
+public static class LeasingModule
+{
+    public const string ConnectionStringName = "EuroGlobe";
+
+    internal const string MissingConnectionStringMessage =
+        "The leasing module needs ConnectionStrings:EuroGlobe (see ADR-J005 for the local Docker setup).";
+
+    /// <summary>Registers the leasing module: its options and its DbContext in the <c>leasing</c> schema.</summary>
+    public static IServiceCollection AddLeasingModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        var options = configuration.GetSection(LeasingOptions.SectionName).Get<LeasingOptions>() ?? new LeasingOptions();
+        services.AddSingleton(options);
+
+        var connectionString = configuration.GetConnectionString(ConnectionStringName);
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            // Shared with the jobs module when both are registered: one database, one connection pool.
+            services.TryAddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+        }
+
+        // Registered even without a database so the API still starts for teammates without Docker;
+        // only resolving the context fails, with a message that says what is missing.
+        services.AddDbContext<LeasingDbContext>((sp, db) =>
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(MissingConnectionStringMessage);
+            }
+
+            db.UseNpgsql(
+                    sp.GetRequiredService<NpgsqlDataSource>(),
+                    npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", LeasingDbContext.Schema))
+                .UseSnakeCaseNamingConvention();
+        });
+
+        return services;
+    }
+}
