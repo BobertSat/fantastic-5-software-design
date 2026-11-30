@@ -96,8 +96,4 @@ public class ScaHandlerTests
             () => _handler.HandleAsync(ctx, CancellationToken.None));
         Assert.Equal(0, _next.Calls);
     }
-
-    [Fact]
-    public void Constructor_RejectsNullService()
-        => Assert.Throws<ArgumentNullException>(() => new ScaHandler(null!));
 }

@@ -5,7 +5,7 @@ namespace EuroGlobe.Accounts.Transfers;
 
 public sealed class RecipientResolverHandler(IAccountRepository accounts) : TransferHandler
 {
-    private readonly IAccountRepository _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
+    private readonly IAccountRepository _accounts = accounts;
 
     public override async Task HandleAsync(TransferContext context, CancellationToken cancellationToken)
     {

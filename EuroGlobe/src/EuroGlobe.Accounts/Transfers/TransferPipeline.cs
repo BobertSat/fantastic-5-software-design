@@ -21,7 +21,7 @@ public sealed class TransferPipeline
              .SetNext(new RecipientResolverHandler(accounts))
              .SetNext(new BalanceHandler())
              .SetNext(new ScaHandler(sca))
-             .SetNext(new ExecuteTransferHandler(ledger, audit, sepa, clock));
+             .SetNext(new ExecuteTransferHandler(accounts, ledger, audit, sepa, clock));
 
         _first = first;
     }

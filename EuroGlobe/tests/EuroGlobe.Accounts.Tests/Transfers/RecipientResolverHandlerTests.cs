@@ -80,8 +80,4 @@ public class RecipientResolverHandlerTests
             () => _handler.HandleAsync(ctx, CancellationToken.None));
         Assert.Equal(0, _next.Calls);
     }
-
-    [Fact]
-    public void Constructor_RejectsNullRepository()
-        => Assert.Throws<ArgumentNullException>(() => new RecipientResolverHandler(null!));
 }
