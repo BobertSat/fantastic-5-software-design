@@ -33,3 +33,84 @@ Content-Type: application/json
   "amount": 200000,
   "termMonths": 300
 }
+
+# ---------------------------------------------------------------------------------------------------
+# Applying (SCR-06 -> SCR-07). The account must be the user's own active EUR account (ADR-M007).
+# NOTE: the API has no endpoint to open an account yet (member 2). Until it does, put the id of an
+# account owned by {{userId}} here; with any other id the application returns 403 FORBIDDEN.
+# ---------------------------------------------------------------------------------------------------
+@accountId = 00000000-0000-0000-0000-000000000000
+
+### Apply: the SCR-06 example -> 201 Approved (DTI 27.55 %, LTV 80 %) with the scoring report
+# @name apply
+POST {{baseUrl}}/api/mortgages
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "propertyValue": 250000,
+  "downPayment": 50000,
+  "amount": 200000,
+  "termMonths": 300,
+  "purpose": "Primary",
+  "netMonthlyIncome": 4800,
+  "existingMonthlyDebt": 250,
+  "accountId": "{{accountId}}",
+  "incomeProofDocumentRef": "uploads/bank_statement.pdf",
+  "creditCheckConsent": true
+}
+
+### Apply with too little income -> 201 Rejected, reason "Debt-to-income ratio ... above the 35 % limit"
+POST {{baseUrl}}/api/mortgages
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "propertyValue": 250000,
+  "downPayment": 50000,
+  "amount": 200000,
+  "termMonths": 300,
+  "purpose": "Primary",
+  "netMonthlyIncome": 2000,
+  "existingMonthlyDebt": 250,
+  "accountId": "{{accountId}}",
+  "incomeProofDocumentRef": "uploads/bank_statement.pdf",
+  "creditCheckConsent": true
+}
+
+### Apply with invalid fields -> 400 VALIDATION_FAILED listing every bad field
+POST {{baseUrl}}/api/mortgages
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "propertyValue": 250000,
+  "downPayment": 60000,
+  "amount": 200000,
+  "termMonths": 12,
+  "netMonthlyIncome": 4800,
+  "existingMonthlyDebt": 250,
+  "accountId": "{{accountId}}",
+  "incomeProofDocumentRef": "",
+  "creditCheckConsent": false
+}
+
+### My mortgages (newest first)
+GET {{baseUrl}}/api/mortgages
+X-User-Id: {{userId}}
+
+### One mortgage (uses the id from the "apply" request above)
+GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}
+X-User-Id: {{userId}}
+
+### Its scoring (SCR-07)
+GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/scoring
+X-User-Id: {{userId}}
+
+### Its history: UnderReview by the user, then Approved by the system
+GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/history
+X-User-Id: {{userId}}
+
+### Someone else's mortgage -> 403 FORBIDDEN
+GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}
+X-User-Id: 22222222-2222-2222-2222-222222222222
