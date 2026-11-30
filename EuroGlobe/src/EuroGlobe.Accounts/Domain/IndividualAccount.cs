@@ -1,3 +1,4 @@
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
 
 namespace EuroGlobe.Accounts.Domain;
@@ -43,6 +44,9 @@ public class IndividualAccount : IAccount
     }
 
     public decimal CalculateBalance() => Balance;
+
+    public AccountSummary ToSummary()
+        => new(Id, OwnerId, Iban, Currency, Type.ToString(), Balance, AvailableBalance, Status.ToString());
 
     public void ApplyFees()
     {

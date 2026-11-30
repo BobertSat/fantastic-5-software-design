@@ -103,9 +103,7 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
     }
 
     public async Task<IReadOnlyList<AccountSummary>> GetAccountsAsync(Guid userId, CancellationToken cancellationToken = default)
-        => (await _accounts.ListByOwnerAsync(userId, cancellationToken))
-            .Select(a => new AccountSummary(a.Id, a.OwnerId, a.Iban, a.Currency, a.Type.ToString(), a.Balance, a.AvailableBalance, a.Status.ToString()))
-            .ToList();
+        => (await _accounts.ListByOwnerAsync(userId, cancellationToken)).Select(a => a.ToSummary()).ToList();
 
     private async Task<IndividualAccount> RequireAsync(Guid id, CancellationToken ct)
         => await _accounts.GetByIdAsync(id, ct) ?? throw new AccountNotFoundException(id);
