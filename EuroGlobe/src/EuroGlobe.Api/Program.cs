@@ -3,8 +3,8 @@ using EuroGlobe.Accounts;
 using EuroGlobe.Api.Controllers.Demo;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Jobs;
-using EuroGlobe.Mortgages;
 using EuroGlobe.Messaging;
+using EuroGlobe.Mortgages;
 
 var builder = WebApplication.CreateBuilder(args);
 

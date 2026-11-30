@@ -21,7 +21,7 @@ ASP.NET Core serializes property names in camelCase by default. Without a conver
 - **Enum values are their C# names**, exactly as in Fig. 8: `"UnderReview"`, `"Approved"`, `"Rejected"`, `"Active"`, `"Delinquent"`, `"Closed"`. Likewise `"Fixed"`/`"Variable"`, `"Primary"`/`"BuyToLet"`, `"Repaid"`/`"Terminated"`, `"Scheduled"`/`"Paid"`/`"Overdue"`.
 - Each mortgage enum carries `[JsonConverter(typeof(JsonStringEnumConverter<T>))]`, so its JSON form is fixed **wherever** it is serialized. This needs no change to the global JSON settings in `Program.cs`, which member 2 owns.
 - The database also stores enums by name (`varchar(20)`), so data, API and spec Fig. 8 use the same words.
-- **Recommendation to the team:** add `JsonStringEnumConverter` globally in `AddControllers().AddJsonOptions(...)` so every module behaves the same. My per-enum attributes stay correct either way.
+- **Team-wide:** member 2 added `JsonStringEnumConverter` globally in `AddControllers().AddJsonOptions(...)` (PR #16), so every module's API now writes enums as names. The per-enum attributes stay anyway: they also apply when mortgage types are serialized outside MVC (logs, audit details, jsonb), and they keep the format correct if the global setting ever changes.
 
 ## Alternatives considered
 
@@ -29,7 +29,7 @@ ASP.NET Core serializes property names in camelCase by default. Without a conver
 |---|---|
 | **snake_case as in §9.3** | Every module and the React app would need a custom naming policy. The spec itself isn't consistent, and the state values it shows (`pending_review`) don't match its own state diagram. |
 | **Enums as numbers** (default) | Unreadable for clients, and fragile: reordering an enum silently changes the API. |
-| **A global enum converter set from my module** | It would silently change every teammate's API output from a mortgage registration call. That is a team decision, so I only recommend it. |
+| **A global enum converter set from my module** | It would silently change every teammate's API output from a mortgage registration call. That is a team decision, and the skeleton's owner has since made it (PR #16). |
 
 ## Consequences
 
