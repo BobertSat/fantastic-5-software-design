@@ -32,17 +32,19 @@ public sealed class CardPaymentService(ICardService cards, IAccountService accou
     public async Task<CardPaymentResult> ProcessAsync(Guid cardId, decimal amount, string currency, string merchant,
         CancellationToken cancellationToken = default)
     {
-        RoundUpDecorator transaction;
+        ITransaction transaction;
         try
         {
-            transaction = new RoundUpDecorator(new BaseTransaction(amount, currency, $"Card payment: {merchant}"));
+            transaction = new BaseTransaction(amount, currency, $"Card payment: {merchant}");
         }
         catch (ArgumentException ex)
         {
             return CardPaymentResult.Failed(ex.Message, amount, currency);
         }
 
-        var validation = await _cards.ValidateForPaymentAsync(cardId, transaction.TotalCharge, cancellationToken);
+        var withRoundUp = new RoundUpDecorator(transaction);
+
+        var validation = await _cards.ValidateForPaymentAsync(cardId, withRoundUp.TotalCharge, cancellationToken);
         if (!validation.IsValid)
             return CardPaymentResult.Failed(validation.FailureReason ?? "Card validation failed.", amount, transaction.Currency);
 
@@ -50,6 +52,12 @@ public sealed class CardPaymentService(ICardService cards, IAccountService accou
 
         try
         {
+            // Skip the round-up if the account can't cover it: investing must never fail a payment.
+            if (await _accounts.GetAvailableBalanceAsync(validation.AccountId, cancellationToken) >= withRoundUp.TotalCharge)
+            {
+                transaction = withRoundUp;
+            }
+
             await _accounts.DebitAsync(validation.AccountId, LedgerLinesFor(transaction, merchant), transactionId, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

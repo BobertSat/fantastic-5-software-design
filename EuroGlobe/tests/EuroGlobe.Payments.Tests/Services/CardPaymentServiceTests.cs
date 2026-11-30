@@ -48,6 +48,45 @@ public class CardPaymentServiceTests
     }
 
     [Fact]
+    public async Task RoundUpNotAffordable_ChargesOnlyThePurchase()
+    {
+        _accounts.AvailableBalance = 2.50m;
+
+        var result = await Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop");
+
+        Assert.True(result.Success);
+        Assert.Equal(0m, result.RoundUpAmount);
+        Assert.Equal(2.40m, result.TotalCharged);
+        var line = Assert.Single(Assert.Single(_accounts.Debits).Lines);
+        Assert.Equal(new LedgerLine(2.40m, LedgerEntryType.CardPayment, "Card payment: Shop"), line);
+        Assert.Equal(0m, Assert.IsType<PaymentCompleted>(Assert.Single(_events.Published)).RoundedAmount);
+    }
+
+    [Fact]
+    public async Task ExactlyEnoughForTheRoundUp_KeepsIt()
+    {
+        _accounts.AvailableBalance = 3.00m;
+
+        var result = await Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop");
+
+        Assert.Equal(0.60m, result.RoundUpAmount);
+        Assert.Equal(2, Assert.Single(_accounts.Debits).Lines.Count);
+    }
+
+    [Fact]
+    public async Task BalanceLookupFailure_FailsWithoutDebit()
+    {
+        _accounts.BalanceFailure = new InvalidOperationException("Account not found.");
+
+        var result = await Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop");
+
+        Assert.False(result.Success);
+        Assert.Equal("Account not found.", result.FailureReason);
+        Assert.Empty(_accounts.Debits);
+        Assert.Empty(_events.Published);
+    }
+
+    [Fact]
     public async Task CardIsValidatedForTheTotalIncludingRoundUp()
     {
         await Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop");
