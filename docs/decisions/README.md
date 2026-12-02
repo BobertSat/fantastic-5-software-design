@@ -34,3 +34,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [V001](ADR-V001-vault-and-member-states.md) | Vault and member states, and the approval threshold | Proposed | Yes |
 | [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the temporary gateway, and the vault API | Proposed | Yes |
 | [V003](ADR-V003-withdrawal-states.md) | Withdrawal request states | Proposed | Yes |
+| [V004](ADR-V004-approval-chain.md) | Approval chain for vault withdrawals | Proposed | Gap filled |
