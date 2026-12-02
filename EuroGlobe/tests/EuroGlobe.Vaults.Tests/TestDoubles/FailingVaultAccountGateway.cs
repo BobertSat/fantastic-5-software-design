@@ -1,0 +1,70 @@
+using EuroGlobe.Vaults.Application;
+
+namespace EuroGlobe.Vaults.Tests.TestDoubles;
+
+// Wraps the real in-memory gateway; a test can make chosen operations fail or slow down, and count calls.
+internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inner) : IVaultAccountGateway, IVaultDemoFunding
+{
+    private int _openCalls;
+
+    public InMemoryVaultAccountGateway Inner => inner;
+
+    public HashSet<string> Failing { get; } = [];
+
+    public TimeSpan OpenDelay { get; set; }
+
+    public int OpenCalls => Volatile.Read(ref _openCalls);
+
+    public async Task<VaultAccount> OpenGroupAccountAsync(Guid ownerId, string currency, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _openCalls);
+        if (OpenDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(OpenDelay, cancellationToken);
+        }
+
+        Check("Open");
+        return await inner.OpenGroupAccountAsync(ownerId, currency, cancellationToken);
+    }
+
+    public Task<decimal> GetBalanceAsync(Guid accountId, CancellationToken cancellationToken = default)
+    {
+        Check("Read");
+        return inner.GetBalanceAsync(accountId, cancellationToken);
+    }
+
+    public Task<decimal> GetAvailableBalanceAsync(Guid accountId, CancellationToken cancellationToken = default)
+    {
+        Check("Read");
+        return inner.GetAvailableBalanceAsync(accountId, cancellationToken);
+    }
+
+    public Task ReserveAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default)
+    {
+        Check("Reserve");
+        return inner.ReserveAsync(accountId, amount, cancellationToken);
+    }
+
+    public Task ReleaseAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default)
+    {
+        Check("Release");
+        return inner.ReleaseAsync(accountId, amount, cancellationToken);
+    }
+
+    public Task TransferReservedAsync(Guid accountId, string toIban, decimal amount, Guid reference, CancellationToken cancellationToken = default)
+    {
+        Check("Transfer");
+        return inner.TransferReservedAsync(accountId, toIban, amount, reference, cancellationToken);
+    }
+
+    public Task DepositAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default) =>
+        inner.DepositAsync(accountId, amount, cancellationToken);
+
+    private void Check(string operation)
+    {
+        if (Failing.Contains(operation))
+        {
+            throw new VaultAccountException(VaultAccountException.AccountNotFound, $"{operation} failed in the test.");
+        }
+    }
+}

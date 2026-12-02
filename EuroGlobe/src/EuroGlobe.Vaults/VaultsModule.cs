@@ -1,3 +1,4 @@
+using EuroGlobe.Vaults.Application;
 using EuroGlobe.Vaults.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,6 +35,14 @@ public static class VaultsModule
                 .UseSnakeCaseNamingConvention();
         });
 
+        services.AddHttpContextAccessor();
+        services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
+
+        // Temporary until Contracts can open group accounts (ADR-V002); a real gateway registered earlier wins.
+        services.TryAddSingleton<IVaultAccountGateway, InMemoryVaultAccountGateway>();
+
+        services.TryAddScoped<IVaultService, VaultService>();
+        services.TryAddScoped<IVaultDemoService, VaultDemoService>();
         return services;
     }
 }

@@ -126,12 +126,26 @@ public sealed class VaultTests
     }
 
     [Fact]
-    public void Invite_ByInvitedOrStranger_IsNotFound()
+    public void Invite_ByInvitedUser_IsNotVaultAdmin_ByStrangerOrDeclined_IsNotFound()
     {
         var vault = NewVault();
+        vault.Decline(Tomas, Now);
 
-        Assert.Throws<VaultNotFoundException>(() => vault.Invite(Laura, Guid.NewGuid(), MaxMembers, Now));
+        Assert.Throws<VaultForbiddenException>(() => vault.Invite(Laura, Guid.NewGuid(), MaxMembers, Now));
+        Assert.Throws<VaultNotFoundException>(() => vault.Invite(Tomas, Guid.NewGuid(), MaxMembers, Now));
         Assert.Throws<VaultNotFoundException>(() => vault.Invite(Guid.NewGuid(), Guid.NewGuid(), MaxMembers, Now));
+    }
+
+    [Fact]
+    public void IsVisibleTo_ActiveAndInvited_NotDeclinedOrStrangers()
+    {
+        var vault = NewVault();
+        vault.Decline(Tomas, Now);
+
+        Assert.True(vault.IsVisibleTo(Admin));
+        Assert.True(vault.IsVisibleTo(Laura));
+        Assert.False(vault.IsVisibleTo(Tomas));
+        Assert.False(vault.IsVisibleTo(Guid.NewGuid()));
     }
 
     [Fact]

@@ -53,4 +53,5 @@ public static class VaultErrorCodes
     public const string MaxMembersReached = "MAX_MEMBERS_REACHED";
     public const string NotEnoughMembers = "NOT_ENOUGH_MEMBERS";
     public const string ThresholdTooHigh = "THRESHOLD_TOO_HIGH";
+    public const string VaultAccountUnavailable = "VAULT_ACCOUNT_UNAVAILABLE";
 }

@@ -129,6 +129,9 @@ public sealed class Vault
 
     public bool IsActiveMember(Guid userId) => MemberOf(userId)?.Status == MemberStatus.Active;
 
+    // Active members and open invitations can see the vault; anyone else gets 404.
+    public bool IsVisibleTo(Guid userId) => MemberOf(userId) is { Status: not MemberStatus.Declined };
+
     public void Invite(Guid actorId, Guid userId, int maxMembers, DateTimeOffset now)
     {
         if (userId == Guid.Empty)
@@ -217,8 +220,9 @@ public sealed class Vault
 
     private void RequireAdmin(Guid actorId, string action)
     {
+        // Someone who can't see the vault gets 404, so its existence isn't revealed (ADR-V002).
         var actor = MemberOf(actorId);
-        if (actor is null || actor.Status != MemberStatus.Active)
+        if (actor is null || actor.Status == MemberStatus.Declined)
         {
             throw VaultNotFoundException.Vault(Id);
         }
