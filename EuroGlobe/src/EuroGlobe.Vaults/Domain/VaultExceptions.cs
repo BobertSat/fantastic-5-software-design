@@ -62,4 +62,6 @@ public static class VaultErrorCodes
     public const string AlreadyVoted = "ALREADY_VOTED";
     public const string WithdrawalExpired = "WITHDRAWAL_EXPIRED";
     public const string NotYetExpired = "NOT_YET_EXPIRED";
+    public const string InvalidTotp = "INVALID_TOTP";
+    public const string InsufficientFunds = "INSUFFICIENT_FUNDS";
 }

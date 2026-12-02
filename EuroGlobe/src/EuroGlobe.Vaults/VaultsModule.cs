@@ -1,4 +1,5 @@
 using EuroGlobe.Vaults.Application;
+using EuroGlobe.Vaults.Application.Withdrawals;
 using EuroGlobe.Vaults.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -43,6 +44,10 @@ public static class VaultsModule
 
         services.TryAddScoped<IVaultService, VaultService>();
         services.TryAddScoped<IVaultDemoService, VaultDemoService>();
+        services.TryAddSingleton<IVaultNotifier, LoggingVaultNotifier>();
+        services.TryAddScoped<WithdrawalChain>();
+        services.TryAddScoped<WithdrawalOutcomes>();
+        services.TryAddScoped<IWithdrawalService, WithdrawalService>();
         return services;
     }
 }

@@ -24,6 +24,8 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
 
     public TimeSpan OpenDelay { get; set; }
 
+    public TimeSpan TransferDelay { get; set; }
+
     public int OpenCalls => Volatile.Read(ref _openCalls);
 
     public async Task<VaultAccount> OpenGroupAccountAsync(Guid ownerId, string currency, CancellationToken cancellationToken = default)
@@ -62,10 +64,15 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
         return inner.ReleaseAsync(accountId, amount, cancellationToken);
     }
 
-    public Task TransferReservedAsync(Guid accountId, string toIban, decimal amount, Guid reference, CancellationToken cancellationToken = default)
+    public async Task TransferReservedAsync(Guid accountId, string toIban, decimal amount, Guid reference, CancellationToken cancellationToken = default)
     {
+        if (TransferDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(TransferDelay, cancellationToken);
+        }
+
         Check("Transfer");
-        return inner.TransferReservedAsync(accountId, toIban, amount, reference, cancellationToken);
+        await inner.TransferReservedAsync(accountId, toIban, amount, reference, cancellationToken);
     }
 
     public Task DepositAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default) =>
