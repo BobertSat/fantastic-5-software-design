@@ -13,7 +13,8 @@ internal static class TestContracts
         Guid? userId = null,
         Guid? accountId = null,
         Guid? vehicleId = null,
-        decimal monthlyFee = 428.42m) =>
+        decimal monthlyFee = 428.42m,
+        decimal downPayment = 5_620m) =>
         new(
             userId ?? Guid.NewGuid(),
             accountId ?? Guid.NewGuid(),
@@ -21,7 +22,7 @@ internal static class TestContracts
             termMonths,
             20_000,
             56_200m,
-            5_620m,
+            downPayment,
             39_340m,
             BaseInsuranceType.FullKasko,
             false,

@@ -20,7 +20,7 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
     {
         _harness = new LeasingHarness(await postgres.CreateDatabaseAsync());
         _user = _harness.CurrentUser.UserId!.Value;
-        _account = _harness.Accounts.AddAccount(_user, 1_000m);
+        _account = _harness.Accounts.AddAccount(_user, 10_000m);
     }
 
     public async Task DisposeAsync() => await _harness.DisposeAsync();
@@ -153,7 +153,7 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task Approve_AllChecksPass_DebitsFirstPaymentOnce_AndActivates()
+    public async Task Approve_AllChecksPass_DebitsDownPaymentAndFirstPaymentTogether_AndActivates()
     {
         var quote = await QuoteAsync();
 
@@ -163,15 +163,48 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal((LeasingState.Active, 428.42m, (DateOnly?)today.AddMonths(1), (string?)null),
             (result.Status, result.MonthlyFee, result.NextBillingDate, result.RejectionReason));
         var debit = Assert.Single(_harness.Accounts.Debits);
-        Assert.Equal((_account, 428.42m, (Guid?)quote.Id), (debit.AccountId, debit.Amount, debit.Reference));
-        var line = Assert.Single(debit.Lines);
-        Assert.Equal((LedgerEntryType.Withdrawal, $"Leasing {quote.Id} payment 1"), (line.Type, line.Description));
-        Assert.Equal(1_000m - 428.42m, _harness.Accounts.BalanceOf(_account));
+        Assert.Equal((_account, 6_048.42m, (Guid?)quote.Id), (debit.AccountId, debit.Amount, debit.Reference));
+        Assert.Equal(
+            new[]
+            {
+                new LedgerLine(5_620m, LedgerEntryType.Withdrawal, $"Leasing {quote.Id} down payment"),
+                new LedgerLine(428.42m, LedgerEntryType.Withdrawal, $"Leasing {quote.Id} payment 1"),
+            },
+            debit.Lines);
+        Assert.Equal(10_000m - 6_048.42m, _harness.Accounts.BalanceOf(_account));
 
         var stored = await LoadAsync(quote.Id);
         Assert.Equal((LeasingState.Active, 1, (DateOnly?)today, (DateOnly?)today.AddMonths(1), (DateOnly?)today),
             (stored.State, stored.PaymentsMade, stored.BillingAnchor, stored.NextBillingDate, stored.LastPaymentOn));
-        Assert.Equal("LEASING_APPROVED", _harness.Audit.Entries[^1].Action);
+        var audit = _harness.Audit.Entries[^1];
+        Assert.Equal(("LEASING_APPROVED", "Down payment 5620.00 EUR, payment 1 of 36: 428.42 EUR"), (audit.Action, audit.Details));
+    }
+
+    [Fact]
+    public async Task Approve_BalanceCoversTheFeeButNotTheDownPayment_IsRejected_AndTakesNoMoney()
+    {
+        _harness.Accounts.SetBalance(_account, 1_000m);
+        var quote = await QuoteAsync();
+
+        var result = await ApproveAsync(quote.Id);
+
+        Assert.Equal((LeasingState.Rejected, "Insufficient balance for the down payment and first payment"),
+            (result.Status, result.RejectionReason));
+        Assert.Empty(_harness.Accounts.Debits);
+        Assert.Equal(1_000m, _harness.Accounts.BalanceOf(_account));
+    }
+
+    [Fact]
+    public async Task Approve_ZeroDownPayment_DebitsOnlyPaymentOne()
+    {
+        var quote = await QuoteAsync(SpecQuote() with { DownPayment = 0m });
+
+        var result = await ApproveAsync(quote.Id);
+
+        Assert.Equal(LeasingState.Active, result.Status);
+        var line = Assert.Single(Assert.Single(_harness.Accounts.Debits).Lines);
+        Assert.Equal((result.MonthlyFee, $"Leasing {quote.Id} payment 1"), (line.Amount, line.Description));
+        Assert.Equal(10_000m - result.MonthlyFee, _harness.Accounts.BalanceOf(_account));
     }
 
     [Fact]
@@ -199,7 +232,7 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
 
     public static TheoryData<string, string> Rejections => new()
     {
-        { "balance", "Insufficient balance for the first payment" },
+        { "balance", "Insufficient balance for the down payment and first payment" },
         { "insurer", "Insurer declined: vehicle value above insurable limit" },
         { "dealer", "Dealer: vehicle not available" },
     };
@@ -300,6 +333,8 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task Approve_TwiceAtTheSameTime_DebitsOnce_AndTheOtherIsAConflict()
     {
+        // Enough for two approvals, so a broken lock would show up as a second debit, not a failed one.
+        _harness.Accounts.SetBalance(_account, 20_000m);
         var quote = await QuoteAsync();
         // Holds the first approval inside its row lock long enough for the second one to arrive.
         _harness.Sca.Delay = TimeSpan.FromMilliseconds(300);

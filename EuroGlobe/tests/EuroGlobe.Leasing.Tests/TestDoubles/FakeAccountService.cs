@@ -58,6 +58,13 @@ internal sealed class FakeAccountService(List<string>? calls = null) : IAccountS
     public Task DebitAsync(Guid accountId, IReadOnlyList<LedgerLine> lines, Guid? reference = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // Same rule as the accounts module: every line must be a positive amount.
+        if (lines.Count == 0 || lines.Any(l => l.Amount <= 0))
+        {
+            throw new ArgumentOutOfRangeException(nameof(lines), "Amount must be positive.");
+        }
+
         if (DebitFailure is { } failure)
         {
             throw failure;

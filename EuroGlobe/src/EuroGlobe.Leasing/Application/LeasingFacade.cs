@@ -9,7 +9,7 @@ namespace EuroGlobe.Leasing.Application;
 /// </summary>
 internal sealed class LeasingFacade(IAccountService accounts, IInsuranceService insurer, IDealerService dealer)
 {
-    internal const string InsufficientBalanceReason = "Insufficient balance for the first payment";
+    internal const string InsufficientBalanceReason = "Insufficient balance for the down payment and first payment";
 
     public async Task<ApprovalDecision> ApproveLeasingAsync(LeasingContract contract, Vehicle vehicle, CancellationToken cancellationToken = default)
     {
@@ -21,7 +21,7 @@ internal sealed class LeasingFacade(IAccountService accounts, IInsuranceService 
         }
 
         var available = await accounts.GetAvailableBalanceAsync(contract.AccountId, cancellationToken);
-        if (available < contract.MonthlyFee)
+        if (available < contract.DownPayment + contract.MonthlyFee)
         {
             return new ApprovalDecision(false, InsufficientBalanceReason);
         }

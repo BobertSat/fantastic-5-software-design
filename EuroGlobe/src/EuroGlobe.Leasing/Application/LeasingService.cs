@@ -11,7 +11,7 @@ namespace EuroGlobe.Leasing.Application;
 
 /// <summary>
 /// The leasing use cases: catalog, quote, approval and the customer's own contracts (ADR-L004).
-/// It applies the facade's decision: it rejects the contract, or takes the first payment and activates it.
+/// It applies the facade's decision: it rejects the contract, or takes the down payment and first payment and activates it.
 /// </summary>
 internal sealed class LeasingService(
     LeasingDbContext db,
@@ -116,14 +116,14 @@ internal sealed class LeasingService(
 
         try
         {
-            await LeasingPayments.DebitAsync(accounts, contract, 1, cancellationToken);
+            await LeasingPayments.DebitFirstPaymentAsync(accounts, contract, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // The accounts module's exceptions are not in Contracts, so any failure here means "not paid".
             logger.LogWarning(ex, "First payment for leasing contract {ContractId} failed", contract.Id);
             throw new LeasingRuleViolationException(LeasingRuleViolationException.PaymentFailed,
-                "The first payment could not be taken, so the lease was not activated.", ex);
+                "The down payment and first payment could not be taken, so the lease was not activated.", ex);
         }
 
         var today = clock.Today;
@@ -132,7 +132,8 @@ internal sealed class LeasingService(
 
         // The money has moved: finish the bookkeeping even if the request is cancelled now (ADR-L005).
         await audit.LogAsync(userId, "LEASING_APPROVED", EntityType, contract.Id.ToString(),
-            $"Payment 1 of {contract.TermMonths}: {Money(contract.MonthlyFee)} {LeasingCurrency}", CancellationToken.None);
+            $"Down payment {Money(contract.DownPayment)} {LeasingCurrency}, payment 1 of {contract.TermMonths}: {Money(contract.MonthlyFee)} {LeasingCurrency}",
+            CancellationToken.None);
         await db.SaveChangesAsync(CancellationToken.None);
         await transaction.CommitAsync(CancellationToken.None);
         return ToApproval(contract);

@@ -40,7 +40,7 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
             ("Leasing:Kyc:UnverifiedUserIds:0", _unverifiedUser.ToString()));
         _client = _api.CreateClient();
         _client.DefaultRequestHeaders.Add("X-User-Id", _user.ToString());
-        _account = _accounts.AddAccount(_user, 1_000m);
+        _account = _accounts.AddAccount(_user, 10_000m);
     }
 
     public async Task DisposeAsync()
@@ -147,7 +147,7 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Approve_Audi_IsActiveAndTheFirstFeeIsTaken()
+    public async Task Approve_Audi_IsActive_AndTheDownPaymentAndFirstFeeAreTaken()
     {
         var id = await CreateAsync();
 
@@ -160,7 +160,22 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(428.42m, body.GetProperty("monthlyFee").GetDecimal());
         Assert.Equal("2026-12-29", body.GetProperty("nextBillingDate").GetString());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("rejectionReason").ValueKind);
-        Assert.Equal(1_000m - 428.42m, _accounts.BalanceOf(_account));
+        Assert.Equal(10_000m - 5_620m - 428.42m, _accounts.BalanceOf(_account));
+    }
+
+    [Fact]
+    public async Task Approve_BalanceBelowDownPayment_IsRejectedWithItsReason()
+    {
+        _accounts.SetBalance(_account, 1_000m);
+        var id = await CreateAsync();
+
+        var response = await ApproveAsync(id);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Rejected", body.GetProperty("status").GetString());
+        Assert.Equal("Insufficient balance for the down payment and first payment", body.GetProperty("rejectionReason").GetString());
+        Assert.Empty(_accounts.Debits);
     }
 
     [Theory]

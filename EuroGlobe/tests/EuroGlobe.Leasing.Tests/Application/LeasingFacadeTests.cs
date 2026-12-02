@@ -21,7 +21,7 @@ public sealed class LeasingFacadeTests
         _insurer = new FakeInsuranceService(_calls);
         _dealer = new FakeDealerService(_calls);
         _facade = new LeasingFacade(_accounts, _insurer, _dealer);
-        _accountId = _accounts.AddAccount(Guid.NewGuid(), 1_000m);
+        _accountId = _accounts.AddAccount(Guid.NewGuid(), 10_000m);
         _contract = TestContracts.New(accountId: _accountId, vehicleId: _vehicle.Id);
     }
 
@@ -44,26 +44,37 @@ public sealed class LeasingFacadeTests
         Assert.Equal(new[] { "balance", "insurer", "dealer" }, _calls);
     }
 
+    // The spec example needs 5,620.00 down + 428.42 for payment 1 = 6,048.42.
     [Theory]
-    [InlineData(428.41)]
+    [InlineData(6_048.41)]
+    [InlineData(428.42)]
     [InlineData(0)]
-    public async Task BalanceBelowFirstPayment_IsRejected_AndNoLaterCheckRuns(decimal balance)
+    public async Task BalanceBelowDownPaymentPlusFirstPayment_IsRejected_AndNoLaterCheckRuns(decimal balance)
     {
         _accounts.SetBalance(_accountId, balance);
 
         var decision = await Approve();
 
         Assert.False(decision.Approved);
-        Assert.Equal("Insufficient balance for the first payment", decision.Reason);
+        Assert.Equal("Insufficient balance for the down payment and first payment", decision.Reason);
         Assert.Equal(new[] { "balance" }, _calls);
     }
 
     [Fact]
-    public async Task BalanceExactlyTheFirstPayment_IsEnough()
+    public async Task BalanceExactlyDownPaymentPlusFirstPayment_IsEnough()
     {
-        _accounts.SetBalance(_accountId, 428.42m);
+        _accounts.SetBalance(_accountId, 6_048.42m);
 
         Assert.True((await Approve()).Approved);
+    }
+
+    [Fact]
+    public async Task ZeroDownPayment_OnlyTheFirstPaymentIsNeeded()
+    {
+        var contract = TestContracts.New(accountId: _accountId, vehicleId: _vehicle.Id, downPayment: 0m);
+        _accounts.SetBalance(_accountId, 428.42m);
+
+        Assert.True((await _facade.ApproveLeasingAsync(contract, _vehicle)).Approved);
     }
 
     [Fact]
@@ -98,7 +109,7 @@ public sealed class LeasingFacadeTests
         Assert.Equal(LeasingState.Draft, _contract.State);
         Assert.Equal(0, _contract.PaymentsMade);
         Assert.Empty(_accounts.Debits);
-        Assert.Equal(1_000m, _accounts.BalanceOf(_accountId));
+        Assert.Equal(10_000m, _accounts.BalanceOf(_accountId));
     }
 
     [Fact]

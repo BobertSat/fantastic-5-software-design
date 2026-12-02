@@ -1,4 +1,4 @@
-# ADR-L004: Leasing API, identity and KYC placeholders, and first payment at approval
+# ADR-L004: Leasing API, identity and KYC placeholders, and down payment and first payment at approval
 
 - **Status:** Proposed
 - **Date:** 2026-11-29
@@ -10,6 +10,7 @@
 The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `status: "draft"`) and `POST /api/leasing/{id}/approve` (returns `status: "active"`). Several things the API needs don't exist yet or are unclear:
 - main has no signed-in user and no KYC service (module 1 owns both, and `EuroGlobe.Contracts` has neither);
 - the spec doesn't say when the first payment is taken: Fig. 2 checks the balance at approval, while the API example only shows a `first_billing` date;
+- the spec has a down payment (§2.1 Must 4, §9.3, SCR-12) that lowers the monthly fee, but never says when or by whom it is collected;
 - §11.2 removed 2FA, but our implementation plan (`EuroGlobe Bank Implementation.pdf`) requires a TOTP to sign financial commitments;
 - there is no error format for leasing yet.
 
@@ -47,7 +48,9 @@ The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `
 2. Check the TOTP (`IScaService`). Return 403 if it's wrong; no money is taken.
 3. The contract must be `Draft` (409).
 4. Run the facade (ADR-L003). If a check fails: `Reject(reason)`, audit, save, return `Rejected`.
-5. If all pass: debit the **first payment now**, with `DebitAsync(accountId, [LedgerLine(fee, Withdrawal, "Leasing {id} payment 1")], reference: contractId)`. Then `Activate(today)` and `RecordPayment(today)`, audit, save. The next billing date is one month later.
+5. If all pass: debit the **down payment and the first payment now**, in one all-or-nothing call: `DebitAsync(accountId, [LedgerLine(downPayment, Withdrawal, "Leasing {id} down payment"), LedgerLine(fee, Withdrawal, "Leasing {id} payment 1")], reference: contractId)`. The down-payment line is left out when it is 0, because the accounts module refuses a 0 line. Then `Activate(today)` and `RecordPayment(today)`, audit, save. The next billing date is one month later.
+
+   The bank collects the down payment, as part of financing the car; it is not paid to the dealer directly. The facade's balance check (ADR-L003) therefore asks for `DownPayment + MonthlyFee`.
 6. If the debit throws (anything except cancellation), the contract stays `Draft` and the API returns 422 `PAYMENT_FAILED`. The customer can approve again. The accounts module's exceptions aren't in Contracts, so leasing can't tell them apart.
 
 The audit log records `LEASING_QUOTE_CREATED`, `LEASING_APPROVED` and `LEASING_REJECTED`.
@@ -64,6 +67,8 @@ dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/
 |---|---|
 | **Wait for module 1's identity** | Blocks the whole module. A header behind an interface is replaced in one registration. |
 | **First payment on the first billing date** | Fig. 2 checks the balance at approval. Charging then means the approval is backed by money, not just a balance read. |
+| **Down payment paid to the dealer, outside the bank** | Nothing in the spec models a dealer payment, and the fee is already lowered by the down payment, so the bank must be sure it was paid. |
+| **Down payment and payment 1 as two separate debits** | The first could succeed and the second fail, leaving money taken and the contract still a draft. One call with two lines is all or nothing. |
 | **No TOTP, as spec §11.2** | Signing a multi-year commitment without strong authentication contradicts our implementation plan and PSD2-style SCA. |
 | **Return 422 for a rejected approval** | A refusal by the insurer or dealer is a valid business outcome with a stored reason, not a client error. |
 | **Optimistic concurrency (row version) instead of a row lock** | Would detect the second approval only at save time, after its debit had already happened. |
@@ -76,7 +81,8 @@ dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/
   - A double click on "approve" can't charge twice.
 - Bad / costs:
   - Anyone who knows a user id can act as that user until real authentication exists. Acceptable for the demo only.
-  - The first payment is taken while the row lock is held, so a slow accounts call holds the lock for that time.
+  - The down payment and first payment are taken while the row lock is held, so a slow accounts call holds the lock for that time.
+  - The customer needs the down payment plus one fee in the account at approval (6,048.42 EUR for the spec example), not just the fee.
   - If the app crashes after the debit but before the save, the money is taken and the contract is still a draft. The ledger entry's reference (the contract id) makes this visible (see ADR-L005).
 - Follow-ups:
   - Replace `HeaderCurrentUser` and `ConfiguredKycStatus` once module 1 adds identity and KYC contracts.

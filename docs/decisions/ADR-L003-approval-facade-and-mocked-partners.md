@@ -19,12 +19,12 @@ The spec doesn't say in which order the checks run, what each one accepts, or wh
 
   | # | Check | Rejects when | Reason |
   |---|---|---|---|
-  | 1 | Balance (`IAccountService.GetAvailableBalanceAsync`) | available balance < monthly fee | `Insufficient balance for the first payment` |
+  | 1 | Balance (`IAccountService.GetAvailableBalanceAsync`) | available balance < down payment + monthly fee | `Insufficient balance for the down payment and first payment` |
   | 2 | Insurer (`IInsuranceService`) | the mock: vehicle price > `Leasing:Mocks:MaxInsurableVehiclePrice` (default 100,000) | `Insurer declined: vehicle value above insurable limit` |
   | 3 | Dealer (`IDealerService`) | the mock: stock is 0 | `Dealer: vehicle not available` |
 
 - **Order:** our own, internal check first, then the outside parties. A customer who can't pay never causes a request to the insurer or the dealer, and the insurer is asked before the dealer is asked to hold a car.
-- **The facade only decides.** It never changes the contract and never moves money. The leasing service applies the decision: `Reject(reason)`, or debit the first payment and `Activate` (ADR-L004). This keeps the facade free of side effects, so it is safe to call and easy to test.
+- **The facade only decides.** It never changes the contract and never moves money. The leasing service applies the decision: `Reject(reason)`, or debit the down payment and first payment and `Activate` (ADR-L004). This keeps the facade free of side effects, so it is safe to call and easy to test.
 - The insurer and dealer are interfaces in the leasing module with mock implementations, registered in `AddLeasingModule`. A real integration replaces only the registration.
 - The dealer mock checks stock but doesn't reduce it, so the demo catalog never runs out. Reserving a car is the real dealer's job.
 - The balance check is read-only. It can still pass and the debit fail a moment later (another payment in between); ADR-L004 handles that case.
