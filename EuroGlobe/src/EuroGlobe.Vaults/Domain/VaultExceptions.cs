@@ -31,6 +31,9 @@ public sealed class VaultNotFoundException(string code, string message)
 {
     public static VaultNotFoundException Vault(Guid vaultId) =>
         new(VaultErrorCodes.VaultNotFound, $"Vault {vaultId} was not found.");
+
+    public static VaultNotFoundException Withdrawal(Guid withdrawalId) =>
+        new(VaultErrorCodes.WithdrawalNotFound, $"Withdrawal request {withdrawalId} was not found.");
 }
 
 // 409: not allowed in the current state, or a duplicate.
@@ -54,4 +57,9 @@ public static class VaultErrorCodes
     public const string NotEnoughMembers = "NOT_ENOUGH_MEMBERS";
     public const string ThresholdTooHigh = "THRESHOLD_TOO_HIGH";
     public const string VaultAccountUnavailable = "VAULT_ACCOUNT_UNAVAILABLE";
+    public const string WithdrawalNotFound = "WITHDRAWAL_NOT_FOUND";
+    public const string InvalidWithdrawalState = "INVALID_WITHDRAWAL_STATE";
+    public const string AlreadyVoted = "ALREADY_VOTED";
+    public const string WithdrawalExpired = "WITHDRAWAL_EXPIRED";
+    public const string NotYetExpired = "NOT_YET_EXPIRED";
 }

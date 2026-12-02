@@ -33,7 +33,18 @@ public sealed class ModuleTests
 
         var options = provider.GetRequiredService<IOptions<VaultsOptions>>().Value;
 
-        Assert.Equal((10, 2), (options.MaxMembers, options.DefaultThreshold));
+        Assert.Equal((10, 2, TimeSpan.FromHours(24)), (options.MaxMembers, options.DefaultThreshold, options.WithdrawalExpiry));
+    }
+
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("7.00:00:01")]
+    public void Options_InvalidWithdrawalExpiry_IsRejected(string expiry)
+    {
+        var result = new VaultsOptionsValidator().Validate(null, new VaultsOptions { WithdrawalExpiry = TimeSpan.Parse(expiry) });
+
+        Assert.True(result.Failed);
+        Assert.Contains("Vaults:WithdrawalExpiry", result.FailureMessage);
     }
 
     [Theory]
@@ -102,6 +113,8 @@ public sealed class ModuleTests
     [InlineData(VaultStatus.Forming, "\"Forming\"")]
     [InlineData(VaultRole.Admin, "\"Admin\"")]
     [InlineData(MemberStatus.Declined, "\"Declined\"")]
+    [InlineData(EuroGlobe.Vaults.Domain.Withdrawals.WithdrawalStatus.Expired, "\"Expired\"")]
+    [InlineData(EuroGlobe.Vaults.Domain.Withdrawals.WithdrawalDecision.Reject, "\"Reject\"")]
     public void Enums_SerializeAsNames(object value, string json)
     {
         Assert.Equal(json, JsonSerializer.Serialize(value, value.GetType()));
