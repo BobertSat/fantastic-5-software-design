@@ -36,3 +36,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [V003](ADR-V003-withdrawal-states.md) | Withdrawal request states | Proposed | Yes |
 | [V004](ADR-V004-approval-chain.md) | Approval chain for vault withdrawals | Proposed | Gap filled |
 | [V005](ADR-V005-withdrawal-api.md) | Withdrawal API, locking, notifications and a TOTP for every approver | Proposed | Yes |
+| [V006](ADR-V006-withdrawal-expiry-job.md) | Withdrawal expiry job | Proposed | Gap filled |

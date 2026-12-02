@@ -9,6 +9,8 @@ internal sealed class FakeVaultNotifier : IVaultNotifier
 
     public bool Throw { get; set; }
 
+    public Action? OnNotify { get; set; }
+
     public IReadOnlyList<VaultNotification> Sent
     {
         get { lock (_lock) { return [.. _sent]; } }
@@ -26,6 +28,7 @@ internal sealed class FakeVaultNotifier : IVaultNotifier
             _sent.Add(notification);
         }
 
+        OnNotify?.Invoke();
         return Task.CompletedTask;
     }
 }
