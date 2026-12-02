@@ -61,6 +61,37 @@ The audit log records `LEASING_QUOTE_CREATED`, `LEASING_APPROVED` and `LEASING_R
 dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/EuroGlobe.Api --context LeasingDbContext
 ```
 
+## Differences from the spec
+
+**API** (spec §9 example, SCR-11 to SCR-14):
+
+| Spec | Ours | Why |
+|---|---|---|
+| snake_case JSON (`vehicle_id`, `term_months`, `annual_km`, `down_payment`) | camelCase (`vehicleId`, `termMonths`, `annualKm`, `downPayment`) | the API's default, same as the other modules' endpoints |
+| String ids (`"veh_1"`, `"lsg_1"`, `#LSG-4019`) | Guids | team convention |
+| `"insurance": "full"` | `"FullKasko"` / `"Franchise"` | the two SCR-12 options, as enum names |
+| not in the request | adds `accountId`, `extendedWarranty`, `travelCoverage` | the SCR-14 direct-debit account; the Decorator add-ons |
+| Response `leasing_id`, `status: "draft"`, `monthly: 429.00` | `id`, `status: "Draft"`, `monthlyFee: 428.42` (the full contract view) | enum names (ADR-L001); the fee comes from our formula, which gives 428.42 for the spec example (ADR-L002) |
+| Approve: no body | `{ totpCode }` | the SCA deviation in this ADR |
+| Approve response `status`, `first_billing` | `id`, `status`, `monthlyFee`, `nextBillingDate`, `rejectionReason` | payment 1 is taken at approval, so the next billing is one month later; a rejection is a 200 with a reason |
+| Only the two `POST` routes | adds `GET vehicles`, `GET`, `GET {id}` | the SCR-11 catalog and SCR-14 views need them |
+| SCR-12 down payment pre-filled at 10% | no default; 0 is allowed (ADR-L002 range) | the client decides |
+
+**Tables** (spec Fig. 15, `LeasingContract`; ours are `leasing.leasing_contracts` and `leasing.vehicles`):
+
+| Spec | Ours | Why |
+|---|---|---|
+| `contract_id` | `id` | naming |
+| `car_model` VARCHAR(100) | `vehicle_id`, a foreign key to `leasing.vehicles` (model, VIN, price, dealer, stock) | the catalog, the dealer check and the insurer limit need more than a name |
+| `duration_months`, `annual_mileage_limit` | `term_months`, `annual_km` | shorter names, same meaning |
+| `insurance_option` (one text column) | `base_insurance`, `has_extended_warranty`, `has_travel_coverage`, `insurance_monthly_price` | the Decorator add-ons are stored separately, and the insurance price is kept for the fee breakdown |
+| no state column (`euroglobe.sql` has `status`) | `state` | the states in ADR-L001 |
+| links to the account only | adds `user_id` (`euroglobe.sql` also has it) | ownership checks and "my contracts" |
+| not in Fig. 15 | `down_payment`, `vehicle_price`, `residual_value` | pricing (ADR-L002); the down payment is also charged at approval |
+| not in Fig. 15 | `billing_anchor`, `next_billing_date`, `last_payment_on`, `payments_made`, `rejection_reason`, `created_at` | billing (ADR-L005), rejection reasons (ADR-L003), and listing newest first |
+
+`account_id` and `monthly_fee` (DECIMAL(19,2)) are the same as in Fig. 15.
+
 ## Alternatives considered
 
 | Option | Why not |
