@@ -32,3 +32,5 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M017](ADR-M017-current-user-and-kyc-placeholders.md) | Temporary current-user and KYC placeholders | Proposed | No |
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
 | [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
+| [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |
+| [S003](ADR-S003-registration-tracks-and-kyc-facade.md) | Registration tracks, KYC Facade with mocked providers, and the user data model | Proposed | Yes |

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using EuroGlobe.Accounts;
 using EuroGlobe.Api.Controllers.Demo;
 using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Identity;
 using EuroGlobe.Jobs;
 using EuroGlobe.Messaging;
 using EuroGlobe.Mortgages;
@@ -17,6 +18,7 @@ builder.Services.AddAccountsModule();
 builder.Services.AddEuroGlobeJobs(builder.Configuration, builder.Environment);
 builder.Services.AddDemoAdminEndpoints(builder.Configuration, builder.Environment);
 builder.Services.AddMortgagesModule(builder.Configuration);
+builder.Services.AddIdentityModule(builder.Configuration);
 
 var app = builder.Build();
 
@@ -31,6 +33,7 @@ else
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
