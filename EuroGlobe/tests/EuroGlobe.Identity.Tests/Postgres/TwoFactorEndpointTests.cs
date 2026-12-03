@@ -4,7 +4,6 @@ using EuroGlobe.Contracts.Events;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Identity.Application;
 using EuroGlobe.Identity.Domain;
-using EuroGlobe.Identity.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,13 +20,9 @@ public sealed class TwoFactorEndpointTests(PostgresFixture postgres)
     private static async Task<string?> CodeOf(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<ProblemDetails>())?.Extensions["code"]?.ToString();
 
-    private static long CurrentStep => Totp.StepAt(DateTimeOffset.UtcNow);
+    private static long CurrentStep => IdentityDbApi.CurrentStep;
 
-    /// <summary>
-    /// The code an authenticator app shows in time step <paramref name="step"/>. Tests pin the step, so a 30-second
-    /// boundary passing mid-test can't change which code is "already used" (the server accepts ±1 step).
-    /// </summary>
-    private static string CodeAt(string setupKey, long step) => Totp.Compute(Base32.Decode(setupKey.Replace("-", "")), step);
+    private static string CodeAt(string setupKey, long step) => IdentityDbApi.CodeAt(setupKey, step);
 
     private static async Task<TwoFactorSetup> BeginSetupAsync(HttpClient client)
     {
@@ -39,16 +34,8 @@ public sealed class TwoFactorEndpointTests(PostgresFixture postgres)
     private static Task<HttpResponseMessage> ConfirmAsync(HttpClient client, string? code) =>
         client.PostAsJsonAsync("/api/auth/2fa/confirm", new ConfirmTwoFactorRequest { Code = code }, IdentityDbApi.Json);
 
-    /// <summary>Registers, logs in and finishes the 2FA setup; returns the client, user id, setup key and the used step.</summary>
-    private static async Task<(HttpClient Client, Guid UserId, string SetupKey, long UsedStep)> OnboardAsync(IdentityDbApi api, RegisterRequest request)
-    {
-        var login = await api.RegisterAndLoginAsync(request);
-        var client = api.ClientWithToken(login.Token);
-        var setup = await BeginSetupAsync(client);
-        var step = CurrentStep;
-        (await ConfirmAsync(client, CodeAt(setup.SetupKey, step))).EnsureSuccessStatusCode();
-        return (client, login.UserId, setup.SetupKey, step);
-    }
+    private static Task<(HttpClient Client, Guid UserId, string SetupKey, long UsedStep)> OnboardAsync(IdentityDbApi api, RegisterRequest request) =>
+        api.OnboardAsync(request);
 
     [Fact]
     public async Task Setup_ReturnsASetupKeyAndQrLinkForTheUser()

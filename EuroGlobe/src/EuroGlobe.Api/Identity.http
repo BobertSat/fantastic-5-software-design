@@ -125,6 +125,70 @@ Content-Type: application/json
 # and register again with a new email -> 201, kycStatus Rejected, rejectionReasons [ "DOCUMENT_NOT_VERIFIED" ].
 
 # ---------------------------------------------------------------------------------------------------
+# Cards (SCR-21, ADR-S006). The user must be Verified (2FA set up). Put an account id of yours in @accountId
+# (open one with POST /api/accounts once member 2's endpoints are merged) and a card id in @cardId.
+@accountId = 00000000-0000-0000-0000-000000000000
+@cardId = 00000000-0000-0000-0000-000000000000
+
+### Issue a virtual card -> 201 with cardNumber (shown only now) and card.maskedNumber
+POST {{baseUrl}}/api/cards
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "accountId": "{{accountId}}",
+  "type": "Virtual",
+  "dailyLimit": 500
+}
+
+### Issue a physical card with a PIN -> 201 (PIN 1234 or 1111 -> 400)
+POST {{baseUrl}}/api/cards
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "accountId": "{{accountId}}",
+  "type": "Physical",
+  "pin": "2841"
+}
+
+### My cards (newest first, with spentToday)
+GET {{baseUrl}}/api/cards
+Authorization: Bearer {{token}}
+
+### Freeze (Instant Lock) -> Frozen; payments are declined with CARD_FROZEN
+POST {{baseUrl}}/api/cards/{{cardId}}/freeze
+Authorization: Bearer {{token}}
+
+### Unfreeze -> Active
+POST {{baseUrl}}/api/cards/{{cardId}}/unfreeze
+Authorization: Bearer {{token}}
+
+### Raise the daily limit: needs a fresh 2FA code (lowering doesn't) -> 200 / 422 SCA_FAILED
+PUT {{baseUrl}}/api/cards/{{cardId}}/limit
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "dailyLimit": 2000,
+  "totpCode": "123456"
+}
+
+### Change the PIN of a physical card via SCA -> 204
+POST {{baseUrl}}/api/cards/{{cardId}}/pin
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "newPin": "7302",
+  "totpCode": "123456"
+}
+
+### Cancel (permanent)
+POST {{baseUrl}}/api/cards/{{cardId}}/cancel
+Authorization: Bearer {{token}}
+
+# ---------------------------------------------------------------------------------------------------
 # Audit log (ADR-S005). Demo/admin endpoints: add  "Demo": { "EnableAdminEndpoints": true }  to
 # appsettings.Development.json first, and apply the audit migration (--context AuditDbContext).
 

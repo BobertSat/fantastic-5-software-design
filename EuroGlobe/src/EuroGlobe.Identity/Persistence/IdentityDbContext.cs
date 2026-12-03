@@ -1,3 +1,4 @@
+using EuroGlobe.Identity.Cards;
 using EuroGlobe.Identity.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -16,11 +17,14 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<KycRecord> KycRecords => Set<KycRecord>();
 
+    public DbSet<Card> Cards => Set<Card>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.Entity<User>(ConfigureUser);
         modelBuilder.Entity<KycRecord>(ConfigureKycRecord);
+        modelBuilder.Entity<Card>(ConfigureCard);
     }
 
     private static void ConfigureUser(EntityTypeBuilder<User> u)
@@ -52,5 +56,22 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
         k.Property(x => x.DocumentNumber).HasMaxLength(50);
         k.Property(x => x.Details).HasColumnType("jsonb");
         k.Property(x => x.RejectionReasons).HasColumnType("text[]");
+    }
+
+    private static void ConfigureCard(EntityTypeBuilder<Card> c)
+    {
+        c.ToTable("cards");
+        c.HasKey(x => x.Id);
+        c.Property(x => x.Id).ValueGeneratedNever();
+        c.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        c.HasIndex(x => x.AccountId);
+        c.Property(x => x.Type).HasConversion<string>().HasMaxLength(EnumLength);
+        c.Property(x => x.Status).HasConversion<string>().HasMaxLength(EnumLength);
+        c.Property(x => x.HolderName).HasMaxLength(200);
+        c.Property(x => x.MaskedNumber).HasMaxLength(19); // euroglobe.sql card_number_masked VARCHAR(19)
+        c.Property(x => x.DailyLimit).HasColumnType("numeric(19,2)");
+        c.Property(x => x.SpentOnDay).HasColumnType("numeric(19,2)");
+        c.Property(x => x.PinHash).HasMaxLength(255);
+        c.Property(x => x.Version).IsRowVersion(); // Npgsql maps this to the xmin system column
     }
 }

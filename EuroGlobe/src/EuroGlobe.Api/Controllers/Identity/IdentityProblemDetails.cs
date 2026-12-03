@@ -1,3 +1,4 @@
+using EuroGlobe.Identity.Cards;
 using EuroGlobe.Identity.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -54,14 +55,18 @@ public sealed class IdentityProblemDetailsAttribute : ExceptionFilterAttribute
     {
         IdentityValidationException => StatusCodes.Status400BadRequest,
         IdentityUnauthenticatedException or InvalidCredentialsException or TwoFactorLoginException => StatusCodes.Status401Unauthorized,
-        EmailAlreadyRegisteredException or TwoFactorStateException => StatusCodes.Status409Conflict,
-        TwoFactorCodeRejectedException => StatusCodes.Status422UnprocessableEntity,
+        CardAccessDeniedException => StatusCodes.Status403Forbidden,
+        CardNotFoundException => StatusCodes.Status404NotFound,
+        EmailAlreadyRegisteredException or TwoFactorStateException or InvalidCardStateException => StatusCodes.Status409Conflict,
+        TwoFactorCodeRejectedException or CardRuleViolationException => StatusCodes.Status422UnprocessableEntity,
         _ => null,
     };
 
     private static string TitleFor(int status) => status switch
     {
         StatusCodes.Status401Unauthorized => "Not signed in",
+        StatusCodes.Status403Forbidden => "Not allowed",
+        StatusCodes.Status404NotFound => "Not found",
         StatusCodes.Status422UnprocessableEntity => "Business rule failed",
         _ => "Conflict",
     };

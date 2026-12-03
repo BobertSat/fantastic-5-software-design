@@ -32,6 +32,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\EuroGlobe.Identity\EuroGlobe.Identity.csproj" />
     <ProjectReference Include="..\..\src\EuroGlobe.Api\EuroGlobe.Api.csproj" />
+    <!-- Member 2's CardPaymentService, to test the real payment flow against our ICardService. -->
+    <ProjectReference Include="..\..\src\EuroGlobe.Payments\EuroGlobe.Payments.csproj" />
   </ItemGroup>
 
   <ItemGroup>
