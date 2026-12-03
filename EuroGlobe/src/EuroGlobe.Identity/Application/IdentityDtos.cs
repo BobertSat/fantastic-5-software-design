@@ -99,6 +99,9 @@ public sealed class LoginRequest
     public string? Email { get; init; }
 
     public string? Password { get; init; }
+
+    /// <summary>The 6-digit authenticator code. Required once 2FA is set up (ADR-S004).</summary>
+    public string? TotpCode { get; init; }
 }
 
 /// <summary>Spec §9.3 login response, plus the expiry and KYC status (ADR-S002).</summary>
@@ -133,5 +136,30 @@ public sealed class UserProfile
 
     public string? Address { get; init; }
 
+    public required bool TwoFactorEnabled { get; init; }
+
     public required DateTimeOffset CreatedAt { get; init; }
+}
+
+/// <summary>SCR-02: what the authenticator app needs. The client draws <see cref="OtpAuthUri"/> as a QR code.</summary>
+public sealed class TwoFactorSetup
+{
+    /// <summary>The secret in groups of four, for typing it into the app by hand.</summary>
+    public required string SetupKey { get; init; }
+
+    /// <summary><c>otpauth://totp/...</c> link to show as a QR code.</summary>
+    public required string OtpAuthUri { get; init; }
+}
+
+/// <summary>SCR-02 "Verify &amp; Finish Onboarding": the first code from the app.</summary>
+public sealed class ConfirmTwoFactorRequest
+{
+    public string? Code { get; init; }
+}
+
+public sealed class TwoFactorStatus
+{
+    public required bool TwoFactorEnabled { get; init; }
+
+    public required KycStatus KycStatus { get; init; }
 }

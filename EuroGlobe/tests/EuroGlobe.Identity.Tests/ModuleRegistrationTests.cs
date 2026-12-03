@@ -40,6 +40,26 @@ public sealed class ModuleRegistrationTests
     }
 
     [Fact]
+    public async Task AddIdentityModule_ReplacesAMockScaServiceRegisteredBefore()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(TestSupport.Environment("Development"));
+        services.AddScoped<IScaService, AlwaysTrueSca>(); // what AddAccountsModule does today
+        services.AddIdentityModule(TestSupport.Configuration(("ConnectionStrings:EuroGlobe", "Host=localhost;Database=unused")));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        Assert.Single(services, d => d.ServiceType == typeof(IScaService));
+        Assert.Equal("TotpScaService", scope.ServiceProvider.GetRequiredService<IScaService>().GetType().Name);
+    }
+
+    private sealed class AlwaysTrueSca : IScaService
+    {
+        public Task<bool> VerifyTotpAsync(Guid userId, string totpCode, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    }
+
+    [Fact]
     public async Task AddIdentityModule_WithoutConnectionString_ExplainsWhatIsMissingOnUse()
     {
         await using var provider = TestSupport.BuildModule();

@@ -38,6 +38,8 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
         u.Property(x => x.Country).HasMaxLength(2);
         u.Property(x => x.Phone).HasMaxLength(30);
         u.Property(x => x.Address).HasMaxLength(200);
+        u.Property(x => x.TwoFactorSecret).HasMaxLength(64);
+        u.Property(x => x.Version).IsRowVersion(); // Npgsql maps this to the xmin system column
     }
 
     private static void ConfigureKycRecord(EntityTypeBuilder<KycRecord> k)

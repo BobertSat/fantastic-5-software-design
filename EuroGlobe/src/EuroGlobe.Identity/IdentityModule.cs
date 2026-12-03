@@ -22,8 +22,9 @@ public static class IdentityModule
         "The identity module needs ConnectionStrings:EuroGlobe (see ADR-J005 for the local Docker setup).";
 
     /// <summary>
-    /// Registers the identity module: options, the DbContext, registration and login, the mocked KYC providers,
-    /// JWT authentication and the shared <see cref="ICurrentUser"/> and <see cref="IKycStatusService"/>.
+    /// Registers the identity module: options, the DbContext, registration, login and 2FA, the mocked KYC providers,
+    /// JWT authentication and the shared <see cref="ICurrentUser"/>, <see cref="IKycStatusService"/> and
+    /// <see cref="IScaService"/>.
     /// The API must also call <c>app.UseAuthentication()</c>.
     /// </summary>
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
@@ -50,6 +51,7 @@ public static class IdentityModule
         services.TryAddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.TryAddSingleton<JwtSigningKey>();
         services.TryAddSingleton<JwtTokenService>();
+        services.TryAddSingleton<TotpVerifier>();
 
         // Mocked external checks (ADR-S003); a real provider registered earlier wins.
         services.TryAddSingleton<IDocumentVerifier, MockDocumentVerifier>();
@@ -59,6 +61,12 @@ public static class IdentityModule
 
         services.TryAddScoped<IRegistrationService, RegistrationService>();
         services.TryAddScoped<IAuthService, AuthService>();
+        services.TryAddScoped<ITwoFactorService, TwoFactorService>();
+
+        // The real SCA check replaces the Accounts module's mock that accepted any 6 digits (ADR-S004).
+        // Tests that need a fake still register their own in ConfigureTestServices, which runs after this.
+        services.RemoveAll<IScaService>();
+        services.AddScoped<IScaService, TotpScaService>();
 
         services.AddHttpContextAccessor();
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();

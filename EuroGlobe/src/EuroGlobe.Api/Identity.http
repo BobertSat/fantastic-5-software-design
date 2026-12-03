@@ -1,5 +1,6 @@
 # Identity API requests (VS / Rider / VS Code REST Client).
 # Run the API in Development. Register, then log in and copy the token into @token below.
+# Then set up 2FA (SCR-02) with an authenticator app to become Verified (ADR-S004).
 
 @baseUrl = http://localhost:5000
 @token = paste-the-token-from-login-here
@@ -92,6 +93,32 @@ Content-Type: application/json
 ### My profile -> 200 (401 UNAUTHENTICATED without a valid token)
 GET {{baseUrl}}/api/users/me
 Authorization: Bearer {{token}}
+
+### 2FA setup, step 1 (SCR-02) -> 200 with setupKey and otpAuthUri
+# In Google/Microsoft Authenticator choose "Enter a setup key" and type the setupKey (time-based).
+POST {{baseUrl}}/api/auth/2fa/setup
+Authorization: Bearer {{token}}
+
+### 2FA setup, step 2: the 6-digit code from the app -> 200, kycStatus Verified
+# A wrong or reused code -> 422 INVALID_TWO_FACTOR_CODE.
+POST {{baseUrl}}/api/auth/2fa/confirm
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "123456"
+}
+
+### Log in once 2FA is on: without totpCode -> 401 TWO_FACTOR_REQUIRED; with a fresh code -> 200
+# Each code works only once, so wait for the next one in the app.
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "jonas.k@euroglobe.lt",
+  "password": "secret123",
+  "totpCode": "123456"
+}
 
 # To try a KYC rejection, add to appsettings.Development.json:
 #   "Identity": { "Kyc": { "RejectedDocumentNumbers": [ "AB123456" ] } }

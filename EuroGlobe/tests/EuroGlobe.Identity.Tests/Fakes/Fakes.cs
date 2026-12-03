@@ -17,6 +17,24 @@ internal sealed class FakeTimeProvider(DateTimeOffset utcNow) : TimeProvider
     public override DateTimeOffset GetUtcNow() => UtcNow;
 }
 
+/// <summary>Remembers published events instead of delivering them.</summary>
+internal sealed class RecordingEventBus : IEventBus
+{
+    private readonly ConcurrentQueue<object> _events = new();
+
+    public IReadOnlyList<object> Events => _events.ToList();
+
+    public Task PublishAsync<TEvent>(TEvent @event) where TEvent : class
+    {
+        _events.Enqueue(@event);
+        return Task.CompletedTask;
+    }
+
+    public void Subscribe<TEvent>(Func<TEvent, CancellationToken, Task> handler) where TEvent : class
+    {
+    }
+}
+
 internal sealed record AuditEntry(Guid? UserId, string Action, string EntityType, string EntityId, string? Details);
 
 internal sealed class RecordingAuditLog : IAuditLog

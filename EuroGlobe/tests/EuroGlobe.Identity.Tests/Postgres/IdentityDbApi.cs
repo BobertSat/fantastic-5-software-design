@@ -20,6 +20,8 @@ internal sealed class IdentityDbApi(string connectionString, params (string Key,
 
     public RecordingAuditLog Audit { get; } = new();
 
+    public RecordingEventBus Events { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -31,7 +33,11 @@ internal sealed class IdentityDbApi(string connectionString, params (string Key,
             builder.UseSetting(key, value);
         }
 
-        builder.ConfigureTestServices(services => services.AddSingleton<IAuditLog>(Audit));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IAuditLog>(Audit);
+            services.AddSingleton<IEventBus>(Events);
+        });
     }
 
     public Task<HttpResponseMessage> RegisterAsync(RegisterRequest request) =>
@@ -47,6 +53,9 @@ internal sealed class IdentityDbApi(string connectionString, params (string Key,
         login.EnsureSuccessStatusCode();
         return (await login.Content.ReadFromJsonAsync<LoginResult>(Json))!;
     }
+
+    public Task<HttpResponseMessage> LoginAsync(string email, string password, string? totpCode) =>
+        CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest { Email = email, Password = password, TotpCode = totpCode }, Json);
 
     public HttpClient ClientWithToken(string token)
     {
