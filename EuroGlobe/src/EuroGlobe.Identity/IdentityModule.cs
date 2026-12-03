@@ -63,10 +63,14 @@ public static class IdentityModule
         services.TryAddScoped<IAuthService, AuthService>();
         services.TryAddScoped<ITwoFactorService, TwoFactorService>();
 
-        // The real SCA check replaces the Accounts module's mock that accepted any 6 digits (ADR-S004).
+        // The real SCA check replaces the Accounts module's mock that accepted any 6 digits (ADR-S004). It needs the
+        // database, so without one (teammates' in-memory API tests) the mock stays and those tests keep working.
         // Tests that need a fake still register their own in ConfigureTestServices, which runs after this.
-        services.RemoveAll<IScaService>();
-        services.AddScoped<IScaService, TotpScaService>();
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            services.RemoveAll<IScaService>();
+            services.AddScoped<IScaService, TotpScaService>();
+        }
 
         services.AddHttpContextAccessor();
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();

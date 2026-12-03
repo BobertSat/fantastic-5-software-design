@@ -32,7 +32,7 @@
 
 **Login.** Once 2FA is on, `POST /api/auth/login` also needs `totpCode`. Missing: 401 `TWO_FACTOR_REQUIRED` (the client then shows the code field and sends the request again). Wrong or reused: 401 `INVALID_TWO_FACTOR_CODE` and a `LOGIN_FAILED` audit entry. The password is still checked first, so a wrong password always gives `INVALID_CREDENTIALS`.
 
-**SCA for other modules.** `TotpScaService` is now the `IScaService`. It returns true only for a user with 2FA on and a fresh, correct code, and marks that code as used. `AddIdentityModule()` removes the Accounts mock registration and adds this one. Tests that want a fake still register their own in `ConfigureTestServices`, which runs later and wins; the Leasing and Vaults API tests already do this.
+**SCA for other modules.** `TotpScaService` is now the `IScaService`. It returns true only for a user with 2FA on and a fresh, correct code, and marks that code as used. `AddIdentityModule()` removes the Accounts mock registration and adds this one **when a database is configured**. Without a database the real check can't work, so the mock stays: teammates' in-memory API tests (e.g. the Accounts endpoint tests, which run without `ConnectionStrings:EuroGlobe`) keep working. Tests that want a fake still register their own in `ConfigureTestServices`, which runs later and wins; the Leasing and Vaults API tests already do this.
 
 **Time.** Codes use the real clock (`TimeProvider`), not `IClock`, like the login token (ADR-S002): a simulated clock must never change which code is valid.
 

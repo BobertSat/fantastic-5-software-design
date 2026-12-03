@@ -39,19 +39,21 @@ public sealed class ModuleRegistrationTests
         Assert.Equal(60, provider.GetRequiredService<IOptions<IdentityModuleOptions>>().Value.Jwt.LifetimeMinutes);
     }
 
-    [Fact]
-    public async Task AddIdentityModule_ReplacesAMockScaServiceRegisteredBefore()
+    [Theory]
+    [InlineData("Host=localhost;Database=unused", "TotpScaService")]
+    [InlineData("", "AlwaysTrueSca")] // no database: the mock stays, so in-memory API tests keep working
+    public async Task AddIdentityModule_ReplacesAMockScaServiceOnlyWhenADatabaseIsConfigured(string connectionString, string expected)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(TestSupport.Environment("Development"));
         services.AddScoped<IScaService, AlwaysTrueSca>(); // what AddAccountsModule does today
-        services.AddIdentityModule(TestSupport.Configuration(("ConnectionStrings:EuroGlobe", "Host=localhost;Database=unused")));
+        services.AddIdentityModule(TestSupport.Configuration(("ConnectionStrings:EuroGlobe", connectionString)));
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
 
         Assert.Single(services, d => d.ServiceType == typeof(IScaService));
-        Assert.Equal("TotpScaService", scope.ServiceProvider.GetRequiredService<IScaService>().GetType().Name);
+        Assert.Equal(expected, scope.ServiceProvider.GetRequiredService<IScaService>().GetType().Name);
     }
 
     private sealed class AlwaysTrueSca : IScaService
