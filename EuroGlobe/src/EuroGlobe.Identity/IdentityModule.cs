@@ -1,5 +1,6 @@
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Identity.Application;
+using EuroGlobe.Identity.Audit;
 using EuroGlobe.Identity.Domain;
 using EuroGlobe.Identity.Kyc;
 using EuroGlobe.Identity.Persistence;
@@ -23,8 +24,8 @@ public static class IdentityModule
 
     /// <summary>
     /// Registers the identity module: options, the DbContext, registration, login and 2FA, the mocked KYC providers,
-    /// JWT authentication and the shared <see cref="ICurrentUser"/>, <see cref="IKycStatusService"/> and
-    /// <see cref="IScaService"/>.
+    /// JWT authentication, the audit log and the shared <see cref="ICurrentUser"/>, <see cref="IKycStatusService"/>,
+    /// <see cref="IScaService"/> and (with a database) <see cref="IAuditLog"/>.
     /// The API must also call <c>app.UseAuthentication()</c>.
     /// </summary>
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
@@ -36,16 +37,17 @@ public static class IdentityModule
 
         // The app must still start without a database (teammates without Docker); only using it fails.
         var connectionString = configuration.GetConnectionString(ConnectionStringName);
-        services.AddDbContext<IdentityDbContext>(db =>
-        {
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                throw new InvalidOperationException(MissingConnectionStringMessage);
-            }
+        services.AddDbContext<IdentityDbContext>(db => UsePostgres(db, connectionString, IdentityDbContext.Schema));
+        services.AddDbContext<AuditDbContext>(db => UsePostgres(db, connectionString, AuditDbContext.Schema));
+        services.TryAddScoped<IAuditTrail, AuditTrail>();
 
-            db.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", IdentityDbContext.Schema))
-                .UseSnakeCaseNamingConvention();
-        });
+        // The append-only audit log replaces the Accounts module's console log (ADR-S005). Without a database
+        // (teammates' in-memory API tests) the console log stays, so those tests keep working.
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            services.RemoveAll<IAuditLog>();
+            services.AddScoped<IAuditLog, PostgresAuditLog>();
+        }
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -86,5 +88,16 @@ public static class IdentityModule
             });
 
         return services;
+    }
+
+    private static void UsePostgres(DbContextOptionsBuilder db, string? connectionString, string schema)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(MissingConnectionStringMessage);
+        }
+
+        db.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", schema))
+            .UseSnakeCaseNamingConvention();
     }
 }

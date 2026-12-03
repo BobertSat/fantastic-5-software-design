@@ -56,6 +56,26 @@ public sealed class ModuleRegistrationTests
         Assert.Equal(expected, scope.ServiceProvider.GetRequiredService<IScaService>().GetType().Name);
     }
 
+    [Fact]
+    public async Task AddIdentityModule_UsesTheDatabaseAuditLogOnlyWhenADatabaseIsConfigured()
+    {
+        static async Task<string> AuditLogTypeAsync(params (string Key, string? Value)[] settings)
+        {
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddSingleton(TestSupport.Environment("Development"));
+            services.AddSingleton<EuroGlobe.Contracts.Time.IClock>(new Fakes.FakeClock(DateTimeOffset.UtcNow));
+            services.AddScoped<IAuditLog, Fakes.RecordingAuditLog>(); // what AddAccountsModule does today (console log)
+            services.AddIdentityModule(TestSupport.Configuration(settings));
+            await using var provider = services.BuildServiceProvider();
+            await using var scope = provider.CreateAsyncScope();
+            return scope.ServiceProvider.GetRequiredService<IAuditLog>().GetType().Name;
+        }
+
+        Assert.Equal("PostgresAuditLog", await AuditLogTypeAsync(("ConnectionStrings:EuroGlobe", "Host=localhost;Database=unused")));
+        Assert.Equal("RecordingAuditLog", await AuditLogTypeAsync(("ConnectionStrings:EuroGlobe", "")));
+    }
+
     private sealed class AlwaysTrueSca : IScaService
     {
         public Task<bool> VerifyTotpAsync(Guid userId, string totpCode, CancellationToken cancellationToken = default) => Task.FromResult(true);
