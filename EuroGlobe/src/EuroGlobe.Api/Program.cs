@@ -15,7 +15,7 @@ builder.Services.AddControllers(options => options.Filters.Add<AccountProblemDet
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IEventBus, InMemoryEventBus>();
-builder.Services.AddAccountsModule();
+builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddEuroGlobeJobs(builder.Configuration, builder.Environment);
 builder.Services.AddDemoAdminEndpoints(builder.Configuration, builder.Environment);
 builder.Services.AddMortgagesModule(builder.Configuration);

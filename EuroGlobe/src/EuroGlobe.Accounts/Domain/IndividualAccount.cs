@@ -18,6 +18,12 @@ public class IndividualAccount : IAccount
 
     public decimal AvailableBalance => Balance - ReservedAmount;
 
+    private IndividualAccount() // EF Core
+    {
+        Iban = null!;
+        Currency = null!;
+    }
+
     public IndividualAccount(Guid ownerId, string iban, string currency, IClock clock, AccountType type = AccountType.Individual, decimal monthlyFee = 0m)
     {
         if (string.IsNullOrWhiteSpace(iban))
