@@ -8,7 +8,12 @@ public sealed class ScaHandler(IScaService sca) : TransferHandler
 
     public override async Task HandleAsync(TransferContext context, CancellationToken cancellationToken)
     {
-        var valid = await _sca.VerifyTotpAsync(context.From.OwnerId, context.TotpCode, cancellationToken);
+        if (string.IsNullOrWhiteSpace(context.TotpCode))
+        {
+            throw new TransferException(TransferFailure.ValidationFailed, "TOTP code is required.");
+        }
+
+        var valid = await _sca.VerifyTotpAsync(context.From.OwnerId, context.TotpCode.Trim(), cancellationToken);
         if (!valid)
         {
             throw new TransferException(TransferFailure.Forbidden, "Invalid TOTP code.");

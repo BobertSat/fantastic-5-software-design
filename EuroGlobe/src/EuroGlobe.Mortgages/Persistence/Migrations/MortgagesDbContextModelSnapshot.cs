@@ -175,6 +175,10 @@ namespace EuroGlobe.Mortgages.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_subscribed_to_euribor");
 
+                    b.Property<int>("LastTransitionSequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_transition_sequence");
+
                     b.Property<decimal?>("LtvRatio")
                         .HasColumnType("numeric(9,6)")
                         .HasColumnName("ltv_ratio");
@@ -345,6 +349,10 @@ namespace EuroGlobe.Mortgages.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("reason");
 
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
                     b.Property<string>("ToState")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -354,8 +362,9 @@ namespace EuroGlobe.Mortgages.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_mortgage_state_transitions");
 
-                    b.HasIndex("MortgageId", "At")
-                        .HasDatabaseName("ix_mortgage_state_transitions_mortgage_id_at");
+                    b.HasIndex("MortgageId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_mortgage_state_transitions_mortgage_id_sequence");
 
                     b.ToTable("mortgage_state_transitions", "mortgages");
                 });
