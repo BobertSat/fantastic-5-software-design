@@ -1,6 +1,8 @@
+using EuroGlobe.Accounts;
 using EuroGlobe.Identity.Audit;
 using EuroGlobe.Identity.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -31,6 +33,13 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using var scope = provider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database.MigrateAsync();
+
+        // Card tests use member 2's real Accounts module, which stores accounts in PostgreSQL when a connection string is set.
+        var accountsConfig = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:EuroGlobe"] = connectionString })
+            .Build();
+        await using var accounts = new ServiceCollection().AddAccountsModule(accountsConfig).BuildServiceProvider();
+        await accounts.MigrateAccountsDatabaseAsync();
 
         return connectionString;
     }

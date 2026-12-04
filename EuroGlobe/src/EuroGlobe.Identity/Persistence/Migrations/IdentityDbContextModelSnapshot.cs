@@ -24,6 +24,87 @@ namespace EuroGlobe.Identity.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("EuroGlobe.Identity.Cards.Card", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("DailyLimit")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("daily_limit");
+
+                    b.Property<DateOnly>("ExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expiry_date");
+
+                    b.Property<string>("HolderName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("holder_name");
+
+                    b.Property<string>("MaskedNumber")
+                        .IsRequired()
+                        .HasMaxLength(19)
+                        .HasColumnType("character varying(19)")
+                        .HasColumnName("masked_number");
+
+                    b.Property<string>("PinHash")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("pin_hash");
+
+                    b.Property<DateOnly?>("SpendingDay")
+                        .HasColumnType("date")
+                        .HasColumnName("spending_day");
+
+                    b.Property<decimal>("SpentOnDay")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("spent_on_day");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cards");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_cards_account_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_cards_user_id");
+
+                    b.ToTable("cards", "identity");
+                });
+
             modelBuilder.Entity("EuroGlobe.Identity.Domain.KycRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -165,6 +246,16 @@ namespace EuroGlobe.Identity.Persistence.Migrations
                         .HasDatabaseName("ix_users_email");
 
                     b.ToTable("users", "identity");
+                });
+
+            modelBuilder.Entity("EuroGlobe.Identity.Cards.Card", b =>
+                {
+                    b.HasOne("EuroGlobe.Identity.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cards_users_user_id");
                 });
 
             modelBuilder.Entity("EuroGlobe.Identity.Domain.KycRecord", b =>

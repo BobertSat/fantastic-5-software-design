@@ -1,6 +1,7 @@
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Identity.Application;
 using EuroGlobe.Identity.Audit;
+using EuroGlobe.Identity.Cards;
 using EuroGlobe.Identity.Domain;
 using EuroGlobe.Identity.Kyc;
 using EuroGlobe.Identity.Persistence;
@@ -24,8 +25,8 @@ public static class IdentityModule
 
     /// <summary>
     /// Registers the identity module: options, the DbContext, registration, login and 2FA, the mocked KYC providers,
-    /// JWT authentication, the audit log and the shared <see cref="ICurrentUser"/>, <see cref="IKycStatusService"/>,
-    /// <see cref="IScaService"/> and (with a database) <see cref="IAuditLog"/>.
+    /// JWT authentication, the audit log, cards and the shared <see cref="ICurrentUser"/>, <see cref="IKycStatusService"/>,
+    /// <see cref="ICardService"/>, <see cref="IScaService"/> and (with a database) <see cref="IAuditLog"/>.
     /// The API must also call <c>app.UseAuthentication()</c>.
     /// </summary>
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
@@ -64,6 +65,11 @@ public static class IdentityModule
         services.TryAddScoped<IRegistrationService, RegistrationService>();
         services.TryAddScoped<IAuthService, AuthService>();
         services.TryAddScoped<ITwoFactorService, TwoFactorService>();
+
+        // Cards (ADR-S006): management for the API, and the shared ICardService the Payments module calls.
+        services.TryAddSingleton<IPasswordHasher<Card>, PasswordHasher<Card>>();
+        services.TryAddScoped<ICardManagementService, CardManagementService>();
+        services.TryAddScoped<ICardService, CardPaymentAuthorizer>();
 
         // The real SCA check replaces the Accounts module's mock that accepted any 6 digits (ADR-S004). It needs the
         // database, so without one (teammates' in-memory API tests) the mock stays and those tests keep working.
