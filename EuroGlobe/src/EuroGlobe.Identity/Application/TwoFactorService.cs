@@ -25,6 +25,7 @@ public interface ITwoFactorService
 internal sealed class TwoFactorService(
     IdentityDbContext db,
     TotpVerifier totp,
+    IFieldEncryptor encryptor,
     IEventBus events,
     IAuditLog audit,
     IClock clock,
@@ -42,7 +43,7 @@ internal sealed class TwoFactorService(
         }
 
         var secret = Base32.Encode(Totp.NewSecret());
-        user.TwoFactorSecret = secret;
+        user.TwoFactorSecret = encryptor.Encrypt(secret, EncryptionPurpose.TwoFactorSecret);
         user.TwoFactorLastUsedStep = null;
         await db.SaveChangesAsync(cancellationToken);
 

@@ -20,7 +20,10 @@ internal sealed class User
 
     public KycStatus KycStatus { get; set; } = KycStatus.Pending;
 
-    /// <summary>Lithuanian personal code: the customer's own (local) or the legal representative's (business).</summary>
+    /// <summary>
+    /// Lithuanian personal code: the customer's own (local) or the legal representative's (business).
+    /// Stored AES-256 encrypted (ADR-S007).
+    /// </summary>
     public string? PersonalCode { get; set; }
 
     /// <summary>ISO 3166-1 alpha-2 country of residence.</summary>
@@ -32,7 +35,10 @@ internal sealed class User
 
     public DateTimeOffset CreatedAt { get; set; }
 
-    /// <summary>Base32 TOTP secret (RFC 6238), set when the 2FA setup starts (SCR-02). Table 8.1: <c>User.two_factor_secret</c>.</summary>
+    /// <summary>
+    /// Base32 TOTP secret (RFC 6238), set when the 2FA setup starts (SCR-02). Table 8.1: <c>User.two_factor_secret</c>.
+    /// Stored AES-256 encrypted (ADR-S007).
+    /// </summary>
     public string? TwoFactorSecret { get; set; }
 
     /// <summary>True once the user has confirmed the setup with a correct code.</summary>
@@ -59,6 +65,7 @@ internal sealed class KycRecord
 
     public DocumentType DocumentType { get; set; }
 
+    /// <summary>Stored AES-256 encrypted (ADR-S007).</summary>
     public string DocumentNumber { get; set; } = "";
 
     /// <summary>The track-specific registration details (SCR-01A/B/C) as JSON.</summary>

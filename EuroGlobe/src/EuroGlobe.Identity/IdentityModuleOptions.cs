@@ -10,6 +10,18 @@ public sealed class IdentityModuleOptions
     public JwtSettings Jwt { get; set; } = new();
 
     public KycMockSettings Kyc { get; set; } = new();
+
+    public EncryptionSettings Encryption { get; set; } = new();
+}
+
+/// <summary>Encryption at rest (ADR-S007).</summary>
+public sealed class EncryptionSettings
+{
+    /// <summary>
+    /// Base64 of 32 random bytes (AES-256). Never commit a real one. If empty, Development uses a fixed, public
+    /// development key; other environments can't read or write encrypted data until it is set.
+    /// </summary>
+    public string Key { get; set; } = "";
 }
 
 /// <summary>Login token settings (ADR-S002).</summary>
@@ -63,6 +75,11 @@ internal sealed class IdentityModuleOptionsValidator : IValidateOptions<Identity
         if (jwt.LifetimeMinutes is < 1 or > 1440)
         {
             errors.Add("Identity:Jwt:LifetimeMinutes must be between 1 and 1440.");
+        }
+
+        if (options.Encryption.Key.Length > 0 && !Security.AesGcmFieldEncryptor.IsValidKey(options.Encryption.Key))
+        {
+            errors.Add("Identity:Encryption:Key must be the Base64 of exactly 32 bytes (or empty in Development).");
         }
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);

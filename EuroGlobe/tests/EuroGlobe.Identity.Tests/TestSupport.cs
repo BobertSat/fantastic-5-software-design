@@ -2,6 +2,7 @@ using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
 using EuroGlobe.Identity.Application;
 using EuroGlobe.Identity.Domain;
+using EuroGlobe.Identity.Security;
 using EuroGlobe.Identity.Tests.Fakes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,11 @@ internal static class TestSupport
             .Build();
 
     public static IHostEnvironment Environment(string name) => new HostingEnvironment { EnvironmentName = name };
+
+    /// <summary>The real encryptor with the given Base64 key (empty: the Development key).</summary>
+    internal static AesGcmFieldEncryptor Encryptor(string key = "", string environment = "Development") =>
+        new(Microsoft.Extensions.Options.Options.Create(new IdentityModuleOptions { Encryption = new EncryptionSettings { Key = key } }),
+            Environment(environment));
 
     /// <summary>The production registration (<c>AddIdentityModule</c>) with fakes for teammates' services.</summary>
     public static ServiceProvider BuildModule(string environment, params (string Key, string? Value)[] settings)

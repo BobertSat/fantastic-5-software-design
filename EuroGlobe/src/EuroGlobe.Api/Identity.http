@@ -125,6 +125,30 @@ Content-Type: application/json
 # and register again with a new email -> 201, kycStatus Rejected, rejectionReasons [ "DOCUMENT_NOT_VERIFIED" ].
 
 # ---------------------------------------------------------------------------------------------------
+# KYC documents (SCR-01 "Upload ID / Passport", ADR-S007). PDF, JPG or PNG, at most 5 MB, stored encrypted.
+# Replace the path after "<" with a file on your computer.
+
+### Upload a document -> 201 (a text file renamed to .pdf -> 400: the type is read from the file itself)
+POST {{baseUrl}}/api/users/me/documents
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=EuroGlobeBoundary
+
+--EuroGlobeBoundary
+Content-Disposition: form-data; name="kind"
+
+IdentityDocument
+--EuroGlobeBoundary
+Content-Disposition: form-data; name="file"; filename="id_card_front.pdf"
+Content-Type: application/pdf
+
+< C:/Users/you/Documents/id_card_front.pdf
+--EuroGlobeBoundary--
+
+### My documents (metadata only)
+GET {{baseUrl}}/api/users/me/documents
+Authorization: Bearer {{token}}
+
+# ---------------------------------------------------------------------------------------------------
 # Cards (SCR-21, ADR-S006). The user must be Verified (2FA set up). Put an account id of yours in @accountId
 # (open one with POST /api/accounts once member 2's endpoints are merged) and a card id in @cardId.
 @accountId = 00000000-0000-0000-0000-000000000000

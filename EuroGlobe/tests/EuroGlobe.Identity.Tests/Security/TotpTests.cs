@@ -89,7 +89,7 @@ public sealed class TotpTests
     public void Verifier_AcceptsACodeOnce_ThenOnlyLaterSteps()
     {
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_015);
-        var verifier = new TotpVerifier(new FakeTimeProvider(now));
+        var verifier = new TotpVerifier(new FakeTimeProvider(now), TestSupport.Encryptor());
         var user = new User { TwoFactorSecret = Base32.Encode(RfcSecret) };
         var step = Totp.StepAt(now);
 
@@ -103,7 +103,7 @@ public sealed class TotpTests
     [Fact]
     public void Verifier_WithoutSecretOrCode_Rejects()
     {
-        var verifier = new TotpVerifier(TimeProvider.System);
+        var verifier = new TotpVerifier(TimeProvider.System, TestSupport.Encryptor());
 
         Assert.False(verifier.TryUse(new User(), "123456"));
         Assert.False(verifier.TryUse(new User { TwoFactorSecret = "MZXW6YTBOI" }, null));

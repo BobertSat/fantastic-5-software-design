@@ -1,4 +1,5 @@
 using EuroGlobe.Identity.Cards;
+using EuroGlobe.Identity.Documents;
 using EuroGlobe.Identity.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -56,7 +57,7 @@ public sealed class IdentityProblemDetailsAttribute : ExceptionFilterAttribute
         IdentityValidationException => StatusCodes.Status400BadRequest,
         IdentityUnauthenticatedException or InvalidCredentialsException or TwoFactorLoginException => StatusCodes.Status401Unauthorized,
         CardAccessDeniedException => StatusCodes.Status403Forbidden,
-        CardNotFoundException => StatusCodes.Status404NotFound,
+        CardNotFoundException or KycDocumentNotFoundException => StatusCodes.Status404NotFound,
         EmailAlreadyRegisteredException or TwoFactorStateException or InvalidCardStateException => StatusCodes.Status409Conflict,
         TwoFactorCodeRejectedException or CardRuleViolationException => StatusCodes.Status422UnprocessableEntity,
         _ => null,

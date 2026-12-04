@@ -105,6 +105,63 @@ namespace EuroGlobe.Identity.Persistence.Migrations
                     b.ToTable("cards", "identity");
                 });
 
+            modelBuilder.Entity("EuroGlobe.Identity.Documents.KycDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("sha256")
+                        .IsFixedLength();
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_kyc_documents");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_kyc_documents_user_id");
+
+                    b.ToTable("kyc_documents", "identity");
+                });
+
             modelBuilder.Entity("EuroGlobe.Identity.Domain.KycRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -126,8 +183,8 @@ namespace EuroGlobe.Identity.Persistence.Migrations
 
                     b.Property<string>("DocumentNumber")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
                         .HasColumnName("document_number");
 
                     b.Property<string>("DocumentType")
@@ -210,8 +267,8 @@ namespace EuroGlobe.Identity.Persistence.Migrations
                         .HasColumnName("password_hash");
 
                     b.Property<string>("PersonalCode")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
                         .HasColumnName("personal_code");
 
                     b.Property<string>("Phone")
@@ -228,8 +285,8 @@ namespace EuroGlobe.Identity.Persistence.Migrations
                         .HasColumnName("two_factor_last_used_step");
 
                     b.Property<string>("TwoFactorSecret")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
                         .HasColumnName("two_factor_secret");
 
                     b.Property<uint>("Version")
@@ -256,6 +313,16 @@ namespace EuroGlobe.Identity.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_cards_users_user_id");
+                });
+
+            modelBuilder.Entity("EuroGlobe.Identity.Documents.KycDocument", b =>
+                {
+                    b.HasOne("EuroGlobe.Identity.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_kyc_documents_users_user_id");
                 });
 
             modelBuilder.Entity("EuroGlobe.Identity.Domain.KycRecord", b =>
