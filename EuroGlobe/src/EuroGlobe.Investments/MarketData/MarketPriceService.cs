@@ -1,23 +1,30 @@
 ﻿using EuroGlobe.Contracts.Time;
 using EuroGlobe.Investments.Domain;
+using Microsoft.Extensions.Logging;
 
 namespace EuroGlobe.Investments.MarketData;
 
 public sealed class MarketPriceService : IMarketPriceService
 {
     public static readonly TimeSpan SourceTimeout = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan MaxFallbackAge = TimeSpan.FromHours(24);
 
     private readonly IAssetCatalog _catalog;
     private readonly IEnumerable<IPriceSource> _sources;
     private readonly IPriceQuoteStore _store;
     private readonly IClock _clock;
+    private readonly ILogger<MarketPriceService> _logger;
+    private readonly TimeSpan _sourceTimeout;
 
-    public MarketPriceService(IAssetCatalog catalog, IEnumerable<IPriceSource> sources, IPriceQuoteStore store, IClock clock)
+    public MarketPriceService(IAssetCatalog catalog, IEnumerable<IPriceSource> sources, IPriceQuoteStore store, IClock clock,
+        ILogger<MarketPriceService> logger, TimeSpan? sourceTimeout = null)
     {
         _catalog = catalog;
         _sources = sources;
         _store = store;
         _clock = clock;
+        _logger = logger;
+        _sourceTimeout = sourceTimeout ?? SourceTimeout;
     }
 
     public async Task<MarketPrice> GetCurrentPriceAsync(string assetSymbol, CancellationToken cancellationToken = default)
@@ -32,7 +39,7 @@ public sealed class MarketPriceService : IMarketPriceService
             try
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                timeout.CancelAfter(SourceTimeout);
+                timeout.CancelAfter(_sourceTimeout);
 
                 var price = await source.GetPriceEurAsync(asset, timeout.Token);
                 var quote = new PriceQuote(asset.Symbol, price, _clock.UtcNow, source.Name);
@@ -43,12 +50,15 @@ public sealed class MarketPriceService : IMarketPriceService
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
-                // External API failed or timed out: fall back to the last known price below.
+                _logger.LogWarning(ex, "Price source {Source} failed for {Asset}; using the last known price.", source.Name, asset.Symbol);
             }
         }
 
-        var last = await _store.GetLatestAsync(asset.Symbol, cancellationToken)
-            ?? throw new PriceUnavailableException(asset.Symbol);
+        var last = await _store.GetLatestAsync(asset.Symbol, cancellationToken);
+        if (last is null || last.IsStale(_clock.UtcNow, MaxFallbackAge))
+        {
+            throw new PriceUnavailableException(asset.Symbol);
+        }
 
         return new MarketPrice(last.AssetSymbol, last.PriceEur, last.FetchedAt, last.Source, true);
     }

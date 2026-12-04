@@ -19,8 +19,8 @@
 - `IMarketPriceService.GetCurrentPriceAsync(symbol)` is the only way the module gets a price.
 - It calls the matching `IPriceSource` with a **3-second timeout**.
 - On success, the price is saved as a `PriceQuote` (with source and time from `IClock`) and returned with `IsStale = false`.
-- On failure or timeout, it returns the **latest stored quote** with `IsStale = true`.
-- If no quote has ever been stored, it throws `PriceUnavailableException`.
+- On failure or timeout, it logs a warning and returns the **latest stored quote** with `IsStale = true`.
+- If no quote is stored, or the latest is more than **24 hours** old, it throws `PriceUnavailableException`.
 - If the **caller** cancels the request, the cancellation is passed on and no old price is returned.
 - Assets are listed in `IAssetCatalog` (BTC, SPY).
 
@@ -38,7 +38,7 @@
   - Investing and the dashboard keep working when an API is down.
   - The UI can show the price time and a "stale" marker.
 - Bad / costs:
-  - A buy may use an older price. This is acceptable for a demo bank and visible through `IsStale`.
+  - A buy may use a price up to 24 hours old. This is acceptable for a demo bank and visible through `IsStale`.
 - Follow-ups:
   - CoinGecko and Stooq price sources, plus a USD→EUR rate.
   - A price polling job (`IRecurringJob`).
