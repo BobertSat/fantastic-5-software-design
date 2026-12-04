@@ -27,7 +27,7 @@ public sealed class AccountProblemDetailsFilter(ProblemDetailsFactory problems) 
         AccountOperationException.ValidationFailed => StatusCodes.Status400BadRequest,
         AccountOperationException.GroupAccountDebit or AccountOperationException.TransferForbidden => StatusCodes.Status403Forbidden,
         AccountOperationException.AccountNotFound => StatusCodes.Status404NotFound,
-        AccountOperationException.AccountNotActive => StatusCodes.Status409Conflict,
+        AccountOperationException.AccountNotActive or AccountOperationException.ConcurrentUpdate => StatusCodes.Status409Conflict,
         _ => StatusCodes.Status422UnprocessableEntity,
     };
 

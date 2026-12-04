@@ -23,6 +23,7 @@
   | `TRANSFER_FORBIDDEN` | 403 | wrong TOTP |
   | `ACCOUNT_NOT_FOUND` | 404 | unknown account |
   | `ACCOUNT_NOT_ACTIVE` | 409 | blocked or closed account |
+  | `CONCURRENT_UPDATE` | 409 | the account was changed by another request at the same time (try again) |
   | `INSUFFICIENT_FUNDS` | 422 | not enough available (or reserved) money |
   | `CURRENCY_MISMATCH`, `TRANSFER_REJECTED` | 422 | wrong currency, SEPA rejected, SEPA in a non-EUR currency |
 

@@ -11,6 +11,7 @@ public class AccountProblemDetailsFilterTests
     [InlineData(AccountOperationException.TransferForbidden, 403)]
     [InlineData(AccountOperationException.AccountNotFound, 404)]
     [InlineData(AccountOperationException.AccountNotActive, 409)]
+    [InlineData(AccountOperationException.ConcurrentUpdate, 409)]
     [InlineData(AccountOperationException.InsufficientFunds, 422)]
     [InlineData(AccountOperationException.CurrencyMismatch, 422)]
     [InlineData(AccountOperationException.TransferRejected, 422)]

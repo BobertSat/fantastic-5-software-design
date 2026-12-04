@@ -55,6 +55,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, identity and KYC placeholders, and down payment and first payment at approval | Proposed | Yes |
 | [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
 | [A001](ADR-A001-account-errors.md) | Account errors carry a code and become problem details | Proposed | Yes |
+| [A002](ADR-A002-accounts-persistence.md) | Accounts and the ledger in PostgreSQL | Proposed | Partly |
 | [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |
 | [A004](ADR-A004-transfers-chain-and-sepa.md) | Transfers as a Chain of Responsibility; SEPA is instant and EUR only | Proposed | Gap filled |
 | [A005](ADR-A005-composite-and-vault-accounts.md) | Composite totals per currency; vault money in a group account | Proposed | Yes |

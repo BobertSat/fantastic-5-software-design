@@ -26,6 +26,10 @@ public sealed class AccountNotFoundException(Guid accountId) : DomainException(A
 {
 }
 
+public sealed class AccountConcurrencyException(Guid accountId) : DomainException(ConcurrentUpdate, $"Account {accountId} was changed at the same time; please try again.")
+{
+}
+
 public sealed class GroupAccountDebitException(Guid accountId) : DomainException(GroupAccountDebit, $"Account {accountId} is a group account; money leaves it only through an approved withdrawal.")
 {
 }
