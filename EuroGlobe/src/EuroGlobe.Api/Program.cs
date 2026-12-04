@@ -3,6 +3,7 @@ using EuroGlobe.Accounts;
 using EuroGlobe.Api.Controllers.Demo;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Jobs;
+using EuroGlobe.Leasing;
 using EuroGlobe.Messaging;
 using EuroGlobe.Mortgages;
 
@@ -17,6 +18,7 @@ builder.Services.AddAccountsModule();
 builder.Services.AddEuroGlobeJobs(builder.Configuration, builder.Environment);
 builder.Services.AddDemoAdminEndpoints(builder.Configuration, builder.Environment);
 builder.Services.AddMortgagesModule(builder.Configuration);
+builder.Services.AddLeasingModule(builder.Configuration);
 
 var app = builder.Build();
 

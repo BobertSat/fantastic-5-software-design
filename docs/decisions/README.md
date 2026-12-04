@@ -14,7 +14,7 @@ Each ADR cites the spec section/figure/screen and, where relevant, the point in 
 2. Fill in Status, Context, Decision, Alternatives, Consequences and Spec deviation.
 3. Add a row to the index below in the same PR as the code that introduces the decision.
 
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage. Other modules can add their own letter.
+Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing. Other modules can add their own letter.
 
 ## Index
 
@@ -40,3 +40,11 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
 | [M019](ADR-M019-added-mortgage-endpoints.md) | Mortgage endpoints added beyond the spec (running list) | Proposed | Yes |
 | [M020](ADR-M020-limits-no-fees-due-day.md) | Amount and term limits, no fees, due day clamped to 28 | Proposed | Gap filled |
+| [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
+| [I002](ADR-I002-strategy-allocation-and-price-sources.md) | Strategy pattern for round-up allocation and price sources | Proposed | Gap filled |
+| [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |
+| [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
+| [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
+| [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
+| [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, identity and KYC placeholders, and down payment and first payment at approval | Proposed | Yes |
+| [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
