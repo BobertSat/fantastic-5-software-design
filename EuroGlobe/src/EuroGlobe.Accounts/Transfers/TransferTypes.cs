@@ -1,5 +1,4 @@
 using EuroGlobe.Accounts.Domain;
-using System.Security.Principal;
 
 namespace EuroGlobe.Accounts.Transfers;
 
