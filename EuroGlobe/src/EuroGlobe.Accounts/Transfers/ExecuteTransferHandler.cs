@@ -23,7 +23,14 @@ public sealed class ExecuteTransferHandler(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        context.From.Debit(context.Amount);
+        if (context.FromReserved)
+        {
+            context.From.DebitReserved(context.Amount);
+        }
+        else
+        {
+            context.From.Debit(context.Amount);
+        }
 
         try
         {
@@ -47,6 +54,10 @@ public sealed class ExecuteTransferHandler(
             try
             {
                 context.From.Credit(context.Amount);
+                if (context.FromReserved)
+                {
+                    context.From.Reserve(context.Amount);
+                }
             }
             catch
             {
@@ -74,7 +85,7 @@ public sealed class ExecuteTransferHandler(
             "TRANSFER_SENT",
             "Account",
             context.From.Id.ToString(),
-            $"{formattedAmount} {context.Currency} to {context.ToIban} (transfer {context.TransferId}, {(context.IsExternal ? "external" : "internal")})",
+            $"{formattedAmount} {context.Currency} to {context.ToIban} (transfer {context.TransferId}, {(context.IsExternal ? "external" : "internal")}{(context.FromReserved ? ", reserved payout approved outside Accounts, no owner SCA" : "")})",
             cancellationToken);
 
         if (context.To is not null)

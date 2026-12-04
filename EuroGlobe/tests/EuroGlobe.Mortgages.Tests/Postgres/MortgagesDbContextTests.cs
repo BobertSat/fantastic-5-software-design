@@ -1,6 +1,7 @@
 using EuroGlobe.Mortgages.Domain;
 using EuroGlobe.Mortgages.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -19,47 +20,39 @@ public sealed class MortgagesDbContextTests(PostgresFixture postgres) : IDisposa
         return () => provider.CreateScope().ServiceProvider.GetRequiredService<MortgagesDbContext>();
     }
 
-    private static Mortgage FullMortgage() => new()
+    /// <summary>A Delinquent mortgage with every column filled, reached through the real lifecycle.</summary>
+    private static Mortgage FullMortgage()
     {
-        UserId = Guid.NewGuid(),
-        AccountId = Guid.NewGuid(),
-        PropertyValue = 250_000m,
-        DownPayment = 50_000m,
-        PrincipalAmount = 200_000m,
-        TermMonths = 300,
-        Purpose = MortgagePurpose.BuyToLet,
-        NetMonthlyIncome = 4_800m,
-        ExistingMonthlyDebt = 250m,
-        IncomeProofDocumentRef = "docs/bank_statement.pdf",
-        CreditCheckConsent = true,
-        CreditScore = 785,
-        LtvRatio = 0.8m,
-        DtiRatio = 0.275521m,
-        StressDtiRatio = 0.312345m,
-        ScoringReport = new ScoringReport
+        var mortgage = Mortgage.Submit(
+            Guid.NewGuid(),
+            new MortgageApplicationData(Guid.NewGuid(), 250_000m, 50_000m, 200_000m, 300, MortgagePurpose.BuyToLet,
+                4_800m, 250m, "docs/bank_statement.pdf", CreditCheckConsent: true),
+            new StateChange(Now.AddMonths(-5), "user:test"));
+        mortgage.Approve(new StateChange(Now.AddMonths(-5).AddMinutes(1), StateChange.SystemActor, "Scoring passed"));
+        mortgage.SelectRate(new RateSelection(RateType.Variable, 0.0415m, 0.014m, 1_072.32m), Now.AddMonths(-5));
+        mortgage.Sign(new StateChange(Now.AddMonths(-4), "user:test"));
+        mortgage.MarkOverdue(new DateOnly(2026, 11, 28), new StateChange(Now, StateChange.SystemActor, "Installment 4 overdue"));
+
+        mortgage.CreditScore = 785;
+        mortgage.LtvRatio = 0.8m;
+        mortgage.DtiRatio = 0.275521m;
+        mortgage.StressDtiRatio = 0.312345m;
+        mortgage.ScoringReport = new ScoringReport
         {
             Rules =
             [
                 new ScoringRuleResult { Name = "LTV", Value = 0.8m, Limit = 0.85m, Passed = true },
                 new ScoringRuleResult { Name = "StressTest", Value = 0.312345m, Limit = 0.35m, Passed = true, Informational = true },
             ],
-        },
-        RejectionReasons = ["first reason", "second reason"],
-        State = MortgageState.Delinquent,
-        RateType = RateType.Variable,
-        AnnualRate = 0.0415m,
-        Margin = 0.014m,
-        MonthlyPayment = 1_072.32m,
-        RemainingPrincipal = 198_420.55m,
-        RemainingTermMonths = 296,
-        NextDueDate = new DateOnly(2026, 12, 28),
-        IsSubscribedToEuribor = true,
-        SignedAt = Now.AddMonths(-4),
-        DisbursedAt = Now.AddMonths(-4),
-        DelinquentSince = new DateOnly(2026, 11, 28),
-        CreatedAt = Now.AddMonths(-5),
-        UpdatedAt = Now,
-    };
+        };
+        mortgage.RejectionReasons = ["first reason", "second reason"];
+        mortgage.RemainingPrincipal = 198_420.55m;
+        mortgage.RemainingTermMonths = 296;
+        mortgage.NextDueDate = new DateOnly(2026, 12, 28);
+        mortgage.IsSubscribedToEuribor = true;
+        mortgage.DisbursedAt = Now.AddMonths(-4);
+        return mortgage;
+    }
 
     [Fact]
     public async Task Migration_FreshDatabase_CreatesMortgagesSchemaTablesAndOwnHistory()
@@ -119,11 +112,6 @@ public sealed class MortgagesDbContextTests(PostgresFixture postgres) : IDisposa
             Seq = 2, DueDate = new DateOnly(2026, 9, 28), PrincipalPart = 381.46m, InterestPart = 690.86m, Amount = 1_072.32m,
             Status = InstallmentStatus.Overdue,
         });
-        mortgage.StateTransitions.Add(new StateTransition { FromState = null, ToState = MortgageState.UnderReview, At = Now, Actor = "user:x" });
-        mortgage.StateTransitions.Add(new StateTransition
-        {
-            FromState = MortgageState.Active, ToState = MortgageState.Delinquent, Reason = "Installment 2 overdue", At = Now, Actor = "system",
-        });
         mortgage.RateChanges.Add(new RateChange
         {
             OldEuribor = 0.0275m, NewEuribor = 0.03m, OldRate = 0.0415m, NewRate = 0.044m, OldPayment = 1_072.32m, NewPayment = 1_100.01m, At = Now,
@@ -167,8 +155,10 @@ public sealed class MortgagesDbContextTests(PostgresFixture postgres) : IDisposa
         Assert.Equal((InstallmentStatus.Paid, 1_072.32m, new DateOnly(2026, 8, 28)), (paid.Status, paid.PaidAmount, paid.DueDate));
         Assert.Null(loaded.Installments.Single(i => i.Seq == 2).PaidAt);
 
-        Assert.Contains(loaded.StateTransitions, t => t.FromState is null && t.ToState == MortgageState.UnderReview);
-        Assert.Contains(loaded.StateTransitions, t => t.ToState == MortgageState.Delinquent && t.Reason == "Installment 2 overdue" && t.Actor == "system");
+        Assert.Equal(
+            [(null, MortgageState.UnderReview), (MortgageState.UnderReview, MortgageState.Approved), (MortgageState.Approved, MortgageState.Active), (MortgageState.Active, MortgageState.Delinquent)],
+            loaded.StateTransitions.OrderBy(t => t.At).Select(t => ((MortgageState?)t.FromState, t.ToState)));
+        Assert.Contains(loaded.StateTransitions, t => t.ToState == MortgageState.Delinquent && t.Reason == "Installment 4 overdue" && t.Actor == "system");
         var change = Assert.Single(loaded.RateChanges);
         Assert.Equal((0.03m, 0.044m, 1_100.01m), (change.NewEuribor, change.NewRate, change.NewPayment));
         Assert.Equal(0.0275m, (await read.EuriborRates.SingleAsync()).Rate);
@@ -195,7 +185,69 @@ public sealed class MortgagesDbContextTests(PostgresFixture postgres) : IDisposa
     }
 
     [Fact]
-    public async Task Save_ConcurrentUpdateOfSameMortgage_SecondWriterGetsConcurrencyError()
+    public async Task Save_TransitionsInOneRequest_GetSequenceInTheOrderTheyHappened()
+    {
+        var newContext = await NewDatabaseAsync();
+        var mortgage = FullMortgage();
+        await using (var db = newContext())
+        {
+            db.Mortgages.Add(mortgage);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = newContext();
+        var loaded = await read.Mortgages.Include(m => m.StateTransitions).SingleAsync();
+
+        Assert.Equal(4, loaded.LastTransitionSequence);
+        Assert.Equal(
+            [MortgageState.UnderReview, MortgageState.Approved, MortgageState.Active, MortgageState.Delinquent],
+            loaded.StateTransitions.OrderBy(t => t.Sequence).Select(t => t.ToState));
+    }
+
+    [Fact]
+    public async Task Migration_AddTransitionSequence_NumbersExistingTransitionsPerMortgage()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync(migrate: false);
+        await using var provider = TestSupport.BuildModule(("ConnectionStrings:EuroGlobe", connectionString));
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MortgagesDbContext>();
+            await db.GetInfrastructure().GetRequiredService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>()
+                .MigrateAsync("20261128122148_InitialCreate");
+            await db.Database.ExecuteSqlRawAsync(@"
+                INSERT INTO mortgages.mortgages (id, user_id, account_id, property_value, down_payment, principal_amount, term_months, purpose,
+                    net_monthly_income, existing_monthly_debt, income_proof_document_ref, credit_check_consent, rejection_reasons, state,
+                    remaining_principal, remaining_term_months, is_subscribed_to_euribor, created_at, updated_at)
+                VALUES ('00000000-0000-0000-0000-0000000000a1', gen_random_uuid(), gen_random_uuid(), 250000, 50000, 200000, 300, 'Primary',
+                    4800, 250, 'doc', true, ARRAY[]::text[], 'Approved', 200000, 300, false, now(), now());
+                INSERT INTO mortgages.mortgage_state_transitions (id, mortgage_id, from_state, to_state, at, actor) VALUES
+                    ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000a1', 'UnderReview', 'Approved', '2026-11-30T09:00:00Z', 'system'),
+                    ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', NULL, 'UnderReview', '2026-11-30T09:00:00Z', 'user:x');");
+
+            await db.Database.MigrateAsync();
+        }
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT sequence, to_state FROM mortgages.mortgage_state_transitions ORDER BY sequence", connection);
+        var rows = new List<(int, string)>();
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                rows.Add((reader.GetInt32(0), reader.GetString(1)));
+            }
+        }
+
+        // Equal timestamps: ties are broken by id, so the backfill is deterministic.
+        Assert.Equal([(1, "UnderReview"), (2, "Approved")], rows);
+        await using var last = new NpgsqlCommand("SELECT last_transition_sequence FROM mortgages.mortgages", connection);
+        Assert.Equal(2, (int)(await last.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
+    public async Task Save_ConcurrentUpdateOfSameMortgage_SecondWriterIsRejected()
     {
         var newContext = await NewDatabaseAsync();
         var mortgage = FullMortgage();
@@ -209,11 +261,17 @@ public sealed class MortgagesDbContextTests(PostgresFixture postgres) : IDisposa
         await using var second = newContext();
         var a = await first.Mortgages.SingleAsync();
         var b = await second.Mortgages.SingleAsync();
-        a.State = MortgageState.Active;
+        a.Regularize(new StateChange(Now, StateChange.SystemActor));
         await first.SaveChangesAsync();
-        b.State = MortgageState.Closed;
+        b.Terminate(new StateChange(Now, StateChange.AdminActor));
 
-        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+        // Either guard can fire first: xmin (DbUpdateConcurrencyException) or the unique transition number
+        // (DbUpdateException). Both reject the second writer; the first writer's change is kept.
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => second.SaveChangesAsync());
+        await using var check = newContext();
+        var stored = await check.Mortgages.Include(m => m.StateTransitions).SingleAsync();
+        Assert.Equal(MortgageState.Active, stored.State);
+        Assert.Equal(5, stored.StateTransitions.Count);
     }
 
     [Fact]

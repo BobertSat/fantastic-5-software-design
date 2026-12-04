@@ -16,5 +16,11 @@ public interface IAccountService
 
     Task<Guid> TransferAsync(Guid fromAccountId, string toIban, decimal amount, string currency, string totpCode, CancellationToken cancellationToken = default);
 
+    Task<AccountSummary> OpenGroupAccountAsync(Guid ownerId, string currency, CancellationToken cancellationToken = default);
+
+    // Pays out reserved money without the owner's TOTP (approved elsewhere, e.g. vault signers).
+    // The reference is the transfer id; calling again with the same reference pays nothing and returns it.
+    Task<Guid> TransferReservedAsync(Guid fromAccountId, string toIban, decimal amount, Guid reference, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<AccountSummary>> GetAccountsAsync(Guid userId, CancellationToken cancellationToken = default);
 }
