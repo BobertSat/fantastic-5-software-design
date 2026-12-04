@@ -116,6 +116,97 @@ namespace EuroGlobe.Vaults.Persistence.Migrations
                     b.ToTable("vault_members", "vaults");
                 });
 
+            modelBuilder.Entity("EuroGlobe.Vaults.Domain.Withdrawals.WithdrawalApproval", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("decision");
+
+                    b.HasKey("RequestId", "UserId")
+                        .HasName("pk_withdrawal_approvals");
+
+                    b.ToTable("withdrawal_approvals", "vaults");
+                });
+
+            modelBuilder.Entity("EuroGlobe.Vaults.Domain.Withdrawals.WithdrawalRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("ToIban")
+                        .IsRequired()
+                        .HasMaxLength(34)
+                        .HasColumnType("character varying(34)")
+                        .HasColumnName("to_iban");
+
+                    b.Property<Guid>("VaultId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vault_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_withdrawal_requests");
+
+                    b.HasIndex("VaultId")
+                        .HasDatabaseName("ix_withdrawal_requests_vault_id");
+
+                    b.HasIndex("Status", "ExpiresAt")
+                        .HasDatabaseName("ix_withdrawal_requests_status_expires_at");
+
+                    b.ToTable("withdrawal_requests", "vaults");
+                });
+
             modelBuilder.Entity("EuroGlobe.Vaults.Domain.VaultMember", b =>
                 {
                     b.HasOne("EuroGlobe.Vaults.Domain.Vault", null)
@@ -126,9 +217,34 @@ namespace EuroGlobe.Vaults.Persistence.Migrations
                         .HasConstraintName("fk_vault_members_vaults_vault_id");
                 });
 
+            modelBuilder.Entity("EuroGlobe.Vaults.Domain.Withdrawals.WithdrawalApproval", b =>
+                {
+                    b.HasOne("EuroGlobe.Vaults.Domain.Withdrawals.WithdrawalRequest", null)
+                        .WithMany("Approvals")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_withdrawal_approvals_withdrawal_requests_request_id");
+                });
+
+            modelBuilder.Entity("EuroGlobe.Vaults.Domain.Withdrawals.WithdrawalRequest", b =>
+                {
+                    b.HasOne("EuroGlobe.Vaults.Domain.Vault", null)
+                        .WithMany()
+                        .HasForeignKey("VaultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_withdrawal_requests_vaults_vault_id");
+                });
+
             modelBuilder.Entity("EuroGlobe.Vaults.Domain.Vault", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("EuroGlobe.Vaults.Domain.Withdrawals.WithdrawalRequest", b =>
+                {
+                    b.Navigation("Approvals");
                 });
 #pragma warning restore 612, 618
         }

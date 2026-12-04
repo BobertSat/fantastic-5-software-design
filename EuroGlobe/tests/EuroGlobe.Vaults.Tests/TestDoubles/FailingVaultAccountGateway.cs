@@ -22,6 +22,14 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
         get { lock (_lock) { return [.. _calls]; } }
     }
 
+    public TimeSpan OpenDelay { get; set; }
+
+    public TimeSpan TransferDelay { get; set; }
+
+    public TimeSpan ReleaseDelay { get; set; }
+
+    // A release of exactly this amount fails, so a test can make one request fail and others succeed.
+    public decimal? FailReleaseOf { get; set; }
     public HashSet<string> Failing { get; } = [];
 
     public TimeSpan OpenDelay { get; set; }
@@ -58,6 +66,31 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
         return inner.ReserveAsync(accountId, amount, cancellationToken);
     }
 
+    public async Task ReleaseAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default)
+    {
+        if (ReleaseDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(ReleaseDelay, cancellationToken);
+        }
+
+        Check("Release");
+        if (FailReleaseOf == amount)
+        {
+            throw new VaultAccountException(VaultAccountException.AccountNotFound, "Release failed in the test.");
+        }
+
+        await inner.ReleaseAsync(accountId, amount, cancellationToken);
+    }
+
+    public async Task TransferReservedAsync(Guid accountId, string toIban, decimal amount, Guid reference, CancellationToken cancellationToken = default)
+    {
+        if (TransferDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(TransferDelay, cancellationToken);
+        }
+
+        Check("Transfer");
+        await inner.TransferReservedAsync(accountId, toIban, amount, reference, cancellationToken);
     public Task ReleaseAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default)
     {
         Check("Release");

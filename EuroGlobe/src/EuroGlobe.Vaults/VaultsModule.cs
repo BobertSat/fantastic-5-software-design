@@ -1,3 +1,6 @@
+using EuroGlobe.Jobs;
+using EuroGlobe.Vaults.Application;
+using EuroGlobe.Vaults.Application.Withdrawals;
 using EuroGlobe.Vaults.Application;
 using EuroGlobe.Vaults.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +46,17 @@ public static class VaultsModule
 
         services.TryAddScoped<IVaultService, VaultService>();
         services.TryAddScoped<IVaultDemoService, VaultDemoService>();
+        services.TryAddSingleton<IVaultNotifier, LoggingVaultNotifier>();
+        services.TryAddScoped<WithdrawalChain>();
+        services.TryAddScoped<WithdrawalOutcomes>();
+        services.TryAddScoped<IWithdrawalService, WithdrawalService>();
+
+        // Only with a database: the job registry builds every job at first use, and a job whose DbContext
+        // can't be created would break the job list for all modules (ADR-V006).
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            services.AddRecurringJob<WithdrawalExpiryJob>();
+        }
         return services;
     }
 }

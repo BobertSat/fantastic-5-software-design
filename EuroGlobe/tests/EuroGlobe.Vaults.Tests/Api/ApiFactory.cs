@@ -22,6 +22,8 @@ internal sealed class ApiFactory(string connectionString, params (string Key, st
 
     public FakeClock Clock { get; } = new(Now);
 
+    public FakeVaultNotifier Notifier { get; } = new();
+
     public HttpClient ClientFor(Guid userId)
     {
         var client = CreateClient();
@@ -51,6 +53,8 @@ internal sealed class ApiFactory(string connectionString, params (string Key, st
             services.AddSingleton<IVaultAccountGateway>(Gateway);
             services.AddSingleton<IAuditLog>(Audit);
             services.AddSingleton<IClock>(Clock);
+            services.AddSingleton<IScaService>(new FakeScaService());
+            services.AddSingleton<IVaultNotifier>(Notifier);
         });
     }
 }
