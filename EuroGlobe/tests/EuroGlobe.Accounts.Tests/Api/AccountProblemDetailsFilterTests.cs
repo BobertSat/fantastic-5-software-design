@@ -13,6 +13,7 @@ public class AccountProblemDetailsFilterTests
     [InlineData(AccountOperationException.AccountNotActive, 409)]
     [InlineData(AccountOperationException.ConcurrentUpdate, 409)]
     [InlineData(AccountOperationException.InsufficientFunds, 422)]
+    [InlineData(AccountOperationException.KycNotVerified, 422)]
     [InlineData(AccountOperationException.CurrencyMismatch, 422)]
     [InlineData(AccountOperationException.TransferRejected, 422)]
     public void EveryCode_HasItsStatus(string code, int status)

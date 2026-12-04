@@ -8,6 +8,7 @@ public class AccountOperationException(string code, string message) : Exception(
     public const string AccountNotActive = "ACCOUNT_NOT_ACTIVE";
     public const string ConcurrentUpdate = "CONCURRENT_UPDATE";
     public const string InsufficientFunds = "INSUFFICIENT_FUNDS";
+    public const string KycNotVerified = "KYC_NOT_VERIFIED";
     public const string CurrencyMismatch = "CURRENCY_MISMATCH";
     public const string GroupAccountDebit = "GROUP_ACCOUNT_DEBIT";
     public const string TransferForbidden = "TRANSFER_FORBIDDEN";

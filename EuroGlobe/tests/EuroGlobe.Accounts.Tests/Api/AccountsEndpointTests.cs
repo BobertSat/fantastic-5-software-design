@@ -4,18 +4,43 @@ using System.Text.Json;
 using EuroGlobe.Accounts.Domain;
 using EuroGlobe.Contracts.Interfaces;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EuroGlobe.Accounts.Tests.Api;
 
+// Test-only stand-in for the login token: the caller is whoever the X-User-Id header names.
+internal sealed class HeaderCurrentUser(IHttpContextAccessor http) : ICurrentUser
+{
+    public Guid? UserId => Guid.TryParse(http.HttpContext?.Request.Headers["X-User-Id"].ToString(), out var id) ? id : null;
+}
+
+// Everyone is KYC-verified unless listed.
+public sealed class FakeKycStatus : IKycStatusService
+{
+    public HashSet<Guid> Unverified { get; } = [];
+
+    public Task<bool> IsVerifiedAsync(Guid userId, CancellationToken cancellationToken = default)
+        => Task.FromResult(!Unverified.Contains(userId));
+}
+
 public sealed class AccountsApi : WebApplicationFactory<Program>
 {
+    public FakeKycStatus Kyc { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:EuroGlobe", "");
         builder.UseSetting("Jobs:SchedulerEnabled", "false");
         builder.UseSetting("Demo:EnableAdminEndpoints", "true");
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddScoped<ICurrentUser, HeaderCurrentUser>();
+            services.AddSingleton<IKycStatusService>(Kyc);
+        });
     }
 
     public HttpClient ClientFor(Guid userId)
@@ -119,6 +144,17 @@ public class AccountsEndpointTests(AccountsApi api) : IClassFixture<AccountsApi>
         var response = await api.ClientFor(Guid.NewGuid()).PostAsJsonAsync($"/api/admin/accounts/{Guid.NewGuid()}/deposit", new { amount = 10m });
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Open_WithoutKyc_Is422Problem()
+    {
+        var userId = Guid.NewGuid();
+        api.Kyc.Unverified.Add(userId);
+
+        var response = await api.ClientFor(userId).PostAsJsonAsync("/api/accounts", new { currency = "EUR" });
+
+        await AssertProblemAsync(response, HttpStatusCode.UnprocessableEntity, "KYC_NOT_VERIFIED");
     }
 
     [Theory]
