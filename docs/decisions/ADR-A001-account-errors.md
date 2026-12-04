@@ -25,6 +25,7 @@
   | `ACCOUNT_NOT_ACTIVE` | 409 | blocked or closed account |
   | `CONCURRENT_UPDATE` | 409 | the account was changed by another request at the same time (try again) |
   | `INSUFFICIENT_FUNDS` | 422 | not enough available (or reserved) money |
+  | `KYC_NOT_VERIFIED` | 422 | opening an account or transferring before KYC is verified (spec §11.1) |
   | `CURRENCY_MISMATCH`, `TRANSFER_REJECTED` | 422 | wrong currency, SEPA rejected, SEPA in a non-EUR currency |
 
 - **API:** `AccountProblemDetailsFilter`, registered for every controller, turns an `AccountOperationException` into problem+json in the ADR-M018 shape (`type`, `title`, `status`, `detail`, `traceId`, `code`). Other exceptions are left alone, so the modules' own filters (mortgages, leasing, vaults) keep working.
