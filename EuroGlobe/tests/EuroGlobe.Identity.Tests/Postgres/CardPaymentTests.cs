@@ -152,15 +152,15 @@ public sealed class CardPaymentTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Payment_DebitFails_TheLimitStaysReservedUnlessReleased()
+    public async Task Payment_DebitFails_TheLimitIsReleased()
     {
-        // Documents today's CardPaymentService behaviour (ADR-S006): it doesn't call ReleaseAsync yet.
+        // CardPaymentService calls ReleaseAsync when the debit fails (ADR-S006, ADR-P001).
         var s = await SetupAsync(balance: 0m, limit: 100m);
         await using var api = s.Api;
 
         var result = await PayAsync(s, 50m);
 
         Assert.False(result.Success);
-        Assert.Equal(50m, await SpentTodayAsync(s));
+        Assert.Equal(0m, await SpentTodayAsync(s));
     }
 }

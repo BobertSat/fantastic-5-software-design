@@ -40,11 +40,10 @@ internal sealed class RealApi(string connectionString) : WebApplicationFactory<P
     }
 }
 
-[Collection(PostgresCollection.Name)]
-public class OnboardingToTransferTests(PostgresFixture postgres)
+internal static class Onboarding
 {
     // RFC 6238, as an authenticator app computes it (member 1's Totp: SHA-1, 30 s, 6 digits).
-    private static string Totp(string setupKey, long step)
+    internal static string Totp(string setupKey, long step)
     {
         var secret = Base32(setupKey.Replace("-", ""));
         Span<byte> counter = stackalloc byte[8];
@@ -73,12 +72,55 @@ public class OnboardingToTransferTests(PostgresFixture postgres)
         return [.. bytes];
     }
 
-    private static async Task<JsonElement> JsonAsync(HttpResponseMessage response)
+    internal static async Task<JsonElement> JsonAsync(HttpResponseMessage response)
     {
         Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
+    internal sealed record Customer(HttpClient Client, Guid UserId, string SetupKey, long Step);
+
+    // Registers (SCR-01A), logs in and finishes 2FA (SCR-02) with a real code; the user is then KYC-verified.
+    internal static async Task<Customer> OnboardAsync(RealApi api, string email)
+    {
+        var anonymous = api.CreateClient();
+        var step = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
+        await JsonAsync(await anonymous.PostAsJsonAsync("/api/users/register", new
+        {
+            legalType = "Local", fullName = "Jonas Kazlauskas", email, password = "secret123",
+            country = "LT", phone = "+37060012345", address = "Gedimino pr. 12-4, Vilnius",
+            kyc = new { documentType = "IdCard", documentNumber = "AB123456", consent = true },
+            local = new { personalCode = "39405120001" },
+        }));
+        var login = await JsonAsync(await anonymous.PostAsJsonAsync("/api/auth/login", new { email, password = "secret123" }));
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("token").GetString());
+        var setupKey = (await JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("setupKey").GetString()!;
+        await JsonAsync(await client.PostAsJsonAsync("/api/auth/2fa/confirm", new { code = Totp(setupKey, step) }));
+        return new Customer(client, login.GetProperty("userId").GetGuid(), setupKey, step);
+    }
+
+    // The primary EUR account that Accounts opens when Identity publishes UserVerified.
+    internal static async Task<Guid> PrimaryAccountAsync(HttpClient client)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var accounts = await client.GetFromJsonAsync<List<JsonElement>>("/api/accounts");
+            if (accounts!.Count > 0)
+            {
+                return accounts[0].GetProperty("id").GetGuid();
+            }
+
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("The primary account was not opened.");
+    }
+}
+
+[Collection(PostgresCollection.Name)]
+public class OnboardingToTransferTests(PostgresFixture postgres)
+{
     [Fact]
     public async Task RegisterVerifyLogin_GetsAPrimaryAccount_ThatCanReceiveAndSendMoney()
     {
@@ -88,14 +130,14 @@ public class OnboardingToTransferTests(PostgresFixture postgres)
         var step = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
 
         // Register (SCR-01A) and log in: KYC is still Pending.
-        await JsonAsync(await anonymous.PostAsJsonAsync("/api/users/register", new
+        await Onboarding.JsonAsync(await anonymous.PostAsJsonAsync("/api/users/register", new
         {
             legalType = "Local", fullName = "Jonas Kazlauskas", email = "jonas@example.com", password = "secret123",
             country = "LT", phone = "+37060012345", address = "Gedimino pr. 12-4, Vilnius",
             kyc = new { documentType = "IdCard", documentNumber = "AB123456", consent = true },
             local = new { personalCode = "39405120001" },
         }));
-        var login = await JsonAsync(await anonymous.PostAsJsonAsync("/api/auth/login", new { email = "jonas@example.com", password = "secret123" }));
+        var login = await Onboarding.JsonAsync(await anonymous.PostAsJsonAsync("/api/auth/login", new { email = "jonas@example.com", password = "secret123" }));
         var userId = login.GetProperty("userId").GetGuid();
         var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("token").GetString());
@@ -105,8 +147,8 @@ public class OnboardingToTransferTests(PostgresFixture postgres)
         Assert.Equal(HttpStatusCode.UnprocessableEntity, beforeKyc.StatusCode);
 
         // Set up 2FA (SCR-02): the user becomes Verified and Accounts opens the primary EUR account.
-        var setupKey = (await JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("setupKey").GetString()!;
-        await JsonAsync(await client.PostAsJsonAsync("/api/auth/2fa/confirm", new { code = Totp(setupKey, step) }));
+        var setupKey = (await Onboarding.JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("setupKey").GetString()!;
+        await Onboarding.JsonAsync(await client.PostAsJsonAsync("/api/auth/2fa/confirm", new { code = Onboarding.Totp(setupKey, step) }));
 
         JsonElement primary = default;
         for (var i = 0; i < 100 && primary.ValueKind == JsonValueKind.Undefined; i++)
@@ -120,9 +162,9 @@ public class OnboardingToTransferTests(PostgresFixture postgres)
         var accountId = primary.GetProperty("id").GetGuid();
 
         // Fund it, then send money with the next authenticator code (the real TOTP check).
-        await JsonAsync(await client.PostAsJsonAsync($"/api/admin/accounts/{accountId}/deposit", new { amount = 100m }));
-        var transfer = await JsonAsync(await client.PostAsJsonAsync($"/api/accounts/{accountId}/transfers",
-            new { toIban = "DE89370400440532013000", amount = 25m, currency = "EUR", totpCode = Totp(setupKey, step + 1) }));
+        await Onboarding.JsonAsync(await client.PostAsJsonAsync($"/api/admin/accounts/{accountId}/deposit", new { amount = 100m }));
+        var transfer = await Onboarding.JsonAsync(await client.PostAsJsonAsync($"/api/accounts/{accountId}/transfers",
+            new { toIban = "DE89370400440532013000", amount = 25m, currency = "EUR", totpCode = Onboarding.Totp(setupKey, step + 1) }));
         Assert.Equal("completed", transfer.GetProperty("status").GetString());
 
         var account = await client.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}");
