@@ -64,10 +64,10 @@ public class LedgerLineTests
     {
         var acc = await _env.NewAccountAsync(100m);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => Service.DebitAsync(acc.Id, Array.Empty<LedgerLine>()));
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+        await Assert.ThrowsAsync<AccountValidationException>(() => Service.DebitAsync(acc.Id, Array.Empty<LedgerLine>()));
+        await Assert.ThrowsAsync<AccountValidationException>(
             () => Service.DebitAsync(acc.Id, [new LedgerLine(0m, LedgerEntryType.Withdrawal, "x")]));
-        await Assert.ThrowsAsync<ArgumentException>(
+        await Assert.ThrowsAsync<AccountValidationException>(
             () => Service.DebitAsync(acc.Id, [new LedgerLine(1.234m, LedgerEntryType.Withdrawal, "x")]));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
             () => Service.DebitAsync(acc.Id, [new LedgerLine(1m, (LedgerEntryType)99, "x")]));

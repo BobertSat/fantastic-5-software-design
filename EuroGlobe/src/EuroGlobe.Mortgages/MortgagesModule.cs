@@ -1,5 +1,7 @@
 using EuroGlobe.Mortgages.Application;
+using EuroGlobe.Mortgages.Euribor;
 using EuroGlobe.Mortgages.Persistence;
+using EuroGlobe.Mortgages.Scoring;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +44,25 @@ public static class MortgagesModule
         services.AddHttpContextAccessor();
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
         services.TryAddSingleton<IMortgageKycGate, AlwaysVerifiedKycGate>();
+
+        // Scoped: from Phase 8 the central bank adapter reads Euribor from the database.
+        services.TryAddScoped<ICentralBankAdapter, CentralBankAdapter>();
+        services.TryAddScoped<InterestStrategyFactory>();
+        services.TryAddScoped<IMortgageQuoteService, MortgageQuoteService>();
+
+        // Scoring (SCR-07). The registration order is the order of the rows on SCR-07.
+        services.TryAddSingleton<ICreditBureauService, MockCreditBureauService>();
+        services.TryAddEnumerable(
+        [
+            ServiceDescriptor.Scoped<IScoringRule, CreditBureauRule>(),
+            ServiceDescriptor.Scoped<IScoringRule, DtiRule>(),
+            ServiceDescriptor.Scoped<IScoringRule, LtvRule>(),
+            ServiceDescriptor.Scoped<IScoringRule, StressTestRule>(),
+        ]);
+        services.TryAddScoped<MortgageScorer>();
+
+        // Needs IAccountService and IAuditLog (Accounts module) and IClock (AddEuroGlobeJobs).
+        services.TryAddScoped<IMortgageService, MortgageService>();
 
         return services;
     }
