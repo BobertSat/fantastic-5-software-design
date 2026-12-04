@@ -58,13 +58,14 @@ public sealed class CardPaymentTests(PostgresFixture postgres)
         var s = await SetupAsync();
         await using var api = s.Api;
 
-        var result = await PayAsync(s, 2.40m); // SCR-22: EUR 2.40 + 0.60 round-up = 3.00
+        // SCR-22: EUR 2.40. Only the purchase is charged and checked; Investments charges the 0.60 round-up itself (ADR-I001).
+        var result = await PayAsync(s, 2.40m);
 
         Assert.True(result.Success, result.FailureReason);
-        Assert.Equal(3.00m, result.TotalCharged);
-        Assert.Equal(3.00m, await SpentTodayAsync(s));
+        Assert.Equal(2.40m, result.TotalCharged);
+        Assert.Equal(2.40m, await SpentTodayAsync(s));
         await using var scope = s.Api.Services.CreateAsyncScope();
-        Assert.Equal(997.00m, await scope.ServiceProvider.GetRequiredService<IAccountService>().GetBalanceAsync(s.AccountId));
+        Assert.Equal(997.60m, await scope.ServiceProvider.GetRequiredService<IAccountService>().GetBalanceAsync(s.AccountId));
     }
 
     [Fact]
