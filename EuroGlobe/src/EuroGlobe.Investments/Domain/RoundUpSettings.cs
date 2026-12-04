@@ -7,7 +7,7 @@ public class RoundUpSettings
     public const int MaxMultiplier = 10;
     public const string DefaultAssetSymbol = "BTC";
 
-    private List<AssetAllocation> _allocations = new();
+    private List<AssetAllocation> _allocations = [];
 
     public Guid UserId { get; private set; }
     public bool Enabled { get; private set; }

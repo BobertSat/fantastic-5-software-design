@@ -35,6 +35,7 @@ public sealed class TransferContext(
     public string TotpCode { get; set; } = totpCode ?? string.Empty;
     public Guid TransferId { get; } = transferId;
     public IndividualAccount? To { get; set; }
+    public bool FromReserved { get; init; }
     public bool IsExternal => To is null;
 }
 

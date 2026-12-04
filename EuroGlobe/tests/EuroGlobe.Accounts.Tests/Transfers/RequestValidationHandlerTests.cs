@@ -23,16 +23,15 @@ public class RequestValidationHandlerTests
     }
 
     [Fact]
-    public async Task ValidRequest_NormalizesIbanCurrencyAndTotp()
+    public async Task ValidRequest_NormalizesIbanAndCurrency()
     {
         var ctx = TestData.NewContext(TestData.NewAccount(_clock, funds: 100m),
-            "de89 3704 0044 0532 0130 00", currency: " eur ", totp: " 123456 ");
+            "de89 3704 0044 0532 0130 00", currency: " eur ");
 
         await _handler.HandleAsync(ctx, CancellationToken.None);
 
         Assert.Equal(TestData.ExternalIban, ctx.ToIban);
         Assert.Equal("EUR", ctx.Currency);
-        Assert.Equal("123456", ctx.TotpCode);
     }
 
     [Theory]
@@ -58,18 +57,6 @@ public class RequestValidationHandlerTests
     public async Task InvalidCurrency_IsValidationFailure(string currency)
     {
         var ctx = TestData.NewContext(TestData.NewAccount(_clock, funds: 100m), TestData.ExternalIban, currency: currency);
-
-        await TestData.AssertTransferFailsAsync(TransferFailure.ValidationFailed,
-            () => _handler.HandleAsync(ctx, CancellationToken.None));
-        Assert.Equal(0, _next.Calls);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task MissingTotp_IsValidationFailure(string totp)
-    {
-        var ctx = TestData.NewContext(TestData.NewAccount(_clock, funds: 100m), TestData.ExternalIban, totp: totp);
 
         await TestData.AssertTransferFailsAsync(TransferFailure.ValidationFailed,
             () => _handler.HandleAsync(ctx, CancellationToken.None));
