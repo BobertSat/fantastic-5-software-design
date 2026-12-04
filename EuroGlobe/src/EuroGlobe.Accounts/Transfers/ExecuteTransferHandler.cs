@@ -85,7 +85,7 @@ public sealed class ExecuteTransferHandler(
             "TRANSFER_SENT",
             "Account",
             context.From.Id.ToString(),
-            $"{formattedAmount} {context.Currency} to {context.ToIban} (transfer {context.TransferId}, {(context.IsExternal ? "external" : "internal")})",
+            $"{formattedAmount} {context.Currency} to {context.ToIban} (transfer {context.TransferId}, {(context.IsExternal ? "external" : "internal")}{(context.FromReserved ? ", reserved payout approved outside Accounts, no owner SCA" : "")})",
             cancellationToken);
 
         if (context.To is not null)

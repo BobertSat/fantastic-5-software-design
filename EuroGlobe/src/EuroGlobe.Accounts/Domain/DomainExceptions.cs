@@ -19,3 +19,7 @@ public sealed class CurrencyMismatchException(string expected, string actual) : 
 public sealed class AccountNotFoundException(Guid accountId) : DomainException($"Account {accountId} was not found.")
 {
 }
+
+public sealed class GroupAccountDebitException(Guid accountId) : DomainException($"Account {accountId} is a group account; money leaves it only through an approved withdrawal.")
+{
+}

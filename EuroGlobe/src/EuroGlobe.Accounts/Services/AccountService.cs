@@ -57,6 +57,7 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
         await RunLockedAsync(async () =>
         {
             var acc = await RequireAsync(accountId, cancellationToken);
+            RejectGroupAccount(acc);
             acc.Debit(lines.Sum(l => l.Amount));
 
             foreach (var line in lines)
@@ -96,6 +97,11 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
             var from = await _accounts.GetByIdAsync(fromAccountId, cancellationToken)
                 ?? throw new TransferException(TransferFailure.NotFound, $"Account {fromAccountId} was not found.");
 
+            if (from.Type == AccountType.Group)
+            {
+                throw new TransferException(TransferFailure.Forbidden, "Money leaves a group account only through an approved withdrawal.");
+            }
+
             var ctx = new TransferContext(from, toIban, amount, currency, totpCode, transferId);
             await _pipeline.RunAsync(ctx, cancellationToken);
         }, cancellationToken);
@@ -127,7 +133,16 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
     }
 
     public async Task<IReadOnlyList<AccountSummary>> GetAccountsAsync(Guid userId, CancellationToken cancellationToken = default)
-        => (await _accounts.ListByOwnerAsync(userId, cancellationToken)).Select(a => a.ToSummary()).ToList();
+        => [.. (await _accounts.ListByOwnerAsync(userId, cancellationToken)).Select(a => a.ToSummary())];
+
+    // Group (vault) accounts are spent only by TransferReservedAsync, after the vault's signers approved.
+    private static void RejectGroupAccount(IndividualAccount account)
+    {
+        if (account.Type == AccountType.Group)
+        {
+            throw new GroupAccountDebitException(account.Id);
+        }
+    }
 
     private async Task<IndividualAccount> RequireAsync(Guid id, CancellationToken ct)
         => await _accounts.GetByIdAsync(id, ct) ?? throw new AccountNotFoundException(id);

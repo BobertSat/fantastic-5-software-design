@@ -1,6 +1,7 @@
 using EuroGlobe.Accounts.Domain;
 using EuroGlobe.Accounts.Services;
 using EuroGlobe.Accounts.Transfers;
+using EuroGlobe.Contracts.Interfaces;
 
 namespace EuroGlobe.Accounts.Tests.Services;
 
@@ -126,6 +127,65 @@ public class VaultSupportTests
 
         await TestData.AssertTransferFailsAsync(TransferFailure.ValidationFailed,
             () => Service.TransferReservedAsync(vault.Id, "NOT-AN-IBAN", 10m, Guid.NewGuid()));
+    }
+
+    private async Task<Guid> FundedGroupAccountAsync(decimal funds, decimal reserved = 0m)
+    {
+        var group = await Service.OpenGroupAccountAsync(Guid.NewGuid(), "EUR");
+        await Service.CreditAsync(group.Id, funds, "deposit");
+        if (reserved > 0)
+        {
+            await Service.ReserveAsync(group.Id, reserved);
+        }
+
+        return group.Id;
+    }
+
+    [Fact]
+    public async Task GroupAccount_CannotBeDebitedDirectly()
+    {
+        var group = await FundedGroupAccountAsync(100m);
+
+        await Assert.ThrowsAsync<GroupAccountDebitException>(() => Service.DebitAsync(group, 10m, "lease"));
+        await Assert.ThrowsAsync<GroupAccountDebitException>(
+            () => Service.DebitAsync(group, [new LedgerLine(10m, LedgerEntryType.CardPayment, "card")]));
+
+        Assert.Equal(100m, await Service.GetBalanceAsync(group));
+    }
+
+    [Fact]
+    public async Task GroupAccount_CannotTransferOut_EvenWithTheOwnersTotp()
+    {
+        var group = await FundedGroupAccountAsync(100m);
+
+        await TestData.AssertTransferFailsAsync(TransferFailure.Forbidden,
+            () => Service.TransferAsync(group, TestData.ExternalIban, 10m, "EUR", "123456"));
+
+        Assert.Equal(100m, await Service.GetBalanceAsync(group));
+        Assert.Equal(0, _env.Sca.Calls);
+    }
+
+    [Fact]
+    public async Task GroupAccount_PaysOutReservedMoney_AndTheAuditSaysSoWasApprovedElsewhere()
+    {
+        var group = await FundedGroupAccountAsync(100m, reserved: 40m);
+        var reference = Guid.NewGuid();
+
+        await Service.TransferReservedAsync(group, TestData.ExternalIban, 40m, reference);
+
+        Assert.Equal(60m, await Service.GetBalanceAsync(group));
+        var sent = Assert.Single(_env.Audit.Entries, e => e.Action == "TRANSFER_SENT");
+        Assert.Contains("reserved payout approved outside Accounts, no owner SCA", sent.Details);
+    }
+
+    [Fact]
+    public async Task NormalTransfer_AuditDoesNotMentionAReservedPayout()
+    {
+        var from = await _env.NewAccountAsync(100m);
+
+        await Service.TransferAsync(from.Id, TestData.ExternalIban, 10m, "EUR", "123456");
+
+        Assert.DoesNotContain("reserved payout", Assert.Single(_env.Audit.Entries, e => e.Action == "TRANSFER_SENT").Details);
     }
 
     [Fact]
