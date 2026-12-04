@@ -58,8 +58,7 @@ public sealed class CardPaymentTests(PostgresFixture postgres)
         var s = await SetupAsync();
         await using var api = s.Api;
 
-        // SCR-22: EUR 2.40. Only the purchase is charged and checked; Investments charges the 0.60 round-up itself (ADR-I001).
-        var result = await PayAsync(s, 2.40m);
+        var result = await PayAsync(s, 2.40m); // SCR-22: EUR 2.40; the 0.60 round-up is charged by Investments (ADR-I001)
 
         Assert.True(result.Success, result.FailureReason);
         Assert.Equal(2.40m, result.TotalCharged);
@@ -153,15 +152,15 @@ public sealed class CardPaymentTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Payment_DebitFails_TheLimitStaysReservedUnlessReleased()
+    public async Task Payment_DebitFails_TheLimitIsReleased()
     {
-        // Documents today's CardPaymentService behaviour (ADR-S006): it doesn't call ReleaseAsync yet.
+        // CardPaymentService calls ReleaseAsync when the debit fails (ADR-S006, ADR-P001).
         var s = await SetupAsync(balance: 0m, limit: 100m);
         await using var api = s.Api;
 
         var result = await PayAsync(s, 50m);
 
         Assert.False(result.Success);
-        Assert.Equal(50m, await SpentTodayAsync(s));
+        Assert.Equal(0m, await SpentTodayAsync(s));
     }
 }

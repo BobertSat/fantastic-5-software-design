@@ -34,7 +34,15 @@ public static class AccountServiceCollectionExtensions
         services.AddScoped<ISepaGateway, MockSepaGateway>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<AccountManagementService>();
+        services.AddHostedService<PrimaryAccountOpener>();
 
         return services;
+    }
+
+    // Applies the accounts migrations: for other modules' tests that start the real Accounts module on a new database.
+    public static async Task MigrateAccountsDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.MigrateAsync(cancellationToken);
     }
 }

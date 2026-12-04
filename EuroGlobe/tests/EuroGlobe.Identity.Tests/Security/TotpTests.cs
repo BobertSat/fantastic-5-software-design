@@ -1,112 +1,69 @@
-using System.Text;
-using EuroGlobe.Identity.Domain;
-using EuroGlobe.Identity.Security;
-using EuroGlobe.Identity.Tests.Fakes;
+# Architecture Decision Records
 
-namespace EuroGlobe.Identity.Tests.Security;
+We record every architecture/design decision here, including:
 
-public sealed class TotpTests
-{
-    // RFC 6238 Appendix B: the SHA-1 seed "12345678901234567890".
-    private static readonly byte[] RfcSecret = Encoding.ASCII.GetBytes("12345678901234567890");
+- deviations from the EuroGlobe spec (`first-lab-assignment.pdf`),
+- gaps in the spec that we fill,
+- parts of the spec we disagree with.
 
-    [Theory]
-    [InlineData(59L, "94287082")]
-    [InlineData(1111111109L, "07081804")]
-    [InlineData(1111111111L, "14050471")]
-    [InlineData(1234567890L, "89005924")]
-    [InlineData(2000000000L, "69279037")]
-    [InlineData(20000000000L, "65353130")]
-    public void Compute_MatchesTheRfc6238TestVectors(long unixSeconds, string expected)
-    {
-        var step = Totp.StepAt(DateTimeOffset.FromUnixTimeSeconds(unixSeconds));
+Each ADR cites the spec section/figure/screen and, where relevant, the point in our `Evaluation.pdf`.
 
-        Assert.Equal(expected, Totp.Compute(RfcSecret, step, digits: 8));
-        Assert.Equal(expected[^6..], Totp.Compute(RfcSecret, step)); // 6 digits are the last 6 of the 8
-    }
+## How to add one
 
-    [Theory]
-    [InlineData("", "")]
-    [InlineData("f", "MY")]
-    [InlineData("fo", "MZXQ")]
-    [InlineData("foo", "MZXW6")]
-    [InlineData("foob", "MZXW6YQ")]
-    [InlineData("fooba", "MZXW6YTB")]
-    [InlineData("foobar", "MZXW6YTBOI")]
-    public void Base32_MatchesTheRfc4648TestVectors(string text, string base32)
-    {
-        Assert.Equal(base32, Base32.Encode(Encoding.ASCII.GetBytes(text)));
-        Assert.Equal(text, Encoding.ASCII.GetString(Base32.Decode(base32)));
-    }
+1. Copy [`_template.md`](_template.md) to `ADR-<prefix><###>-<slug>.md`. Number them in order within the prefix.
+2. Fill in Status, Context, Decision, Alternatives, Consequences and Spec deviation.
+3. Add a row to the index below in the same PR as the code that introduces the decision.
 
-    [Fact]
-    public void Base32_DecodeAcceptsLowerCaseAndPadding_AndRejectsOtherCharacters()
-    {
-        Assert.Equal("foobar", Encoding.ASCII.GetString(Base32.Decode("mzxw6ytboi======")));
-        Assert.Throws<FormatException>(() => Base32.Decode("MZXW1"));
-    }
+Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **P** = Payments, **S** = Identity & Security. Other modules can add their own letter.
 
-    [Fact]
-    public void MatchingStep_AcceptsOneStepEitherSide_ButNotTwo()
-    {
-        var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_015);
-        var step = Totp.StepAt(now);
+## Index
 
-        Assert.Equal(step, Totp.MatchingStep(RfcSecret, Totp.Compute(RfcSecret, step), now));
-        Assert.Equal(step - 1, Totp.MatchingStep(RfcSecret, Totp.Compute(RfcSecret, step - 1), now));
-        Assert.Equal(step + 1, Totp.MatchingStep(RfcSecret, Totp.Compute(RfcSecret, step + 1), now));
-        Assert.Null(Totp.MatchingStep(RfcSecret, Totp.Compute(RfcSecret, step - 2), now));
-        Assert.Null(Totp.MatchingStep(RfcSecret, Totp.Compute(RfcSecret, step + 2), now));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("12345")]
-    [InlineData("1234567")]
-    [InlineData("12a456")]
-    public void MatchingStep_NotSixDigits_IsNull(string code)
-    {
-        Assert.Null(Totp.MatchingStep(RfcSecret, code, DateTimeOffset.UtcNow));
-    }
-
-    [Fact]
-    public void NewSecret_Is160BitsAndRandom()
-    {
-        Assert.Equal(20, Totp.NewSecret().Length);
-        Assert.NotEqual(Totp.NewSecret(), Totp.NewSecret());
-    }
-
-    [Fact]
-    public void SetupKeyAndUri_HaveTheFormatAuthenticatorAppsExpect()
-    {
-        Assert.Equal("MZXW-6YTB-OI", Totp.FormatSetupKey("MZXW6YTBOI"));
-        Assert.Equal(
-            "otpauth://totp/EuroGlobe:jonas%40example.com?secret=MZXW6YTBOI&issuer=EuroGlobe&algorithm=SHA1&digits=6&period=30",
-            Totp.OtpAuthUri("EuroGlobe", "jonas@example.com", "MZXW6YTBOI"));
-    }
-
-    [Fact]
-    public void Verifier_AcceptsACodeOnce_ThenOnlyLaterSteps()
-    {
-        var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_015);
-        var verifier = new TotpVerifier(new FakeTimeProvider(now), TestSupport.Encryptor());
-        var user = new User { TwoFactorSecret = Base32.Encode(RfcSecret) };
-        var step = Totp.StepAt(now);
-
-        Assert.True(verifier.TryUse(user, Totp.Compute(RfcSecret, step)));
-        Assert.Equal(step, user.TwoFactorLastUsedStep);
-        Assert.False(verifier.TryUse(user, Totp.Compute(RfcSecret, step))); // replay
-        Assert.False(verifier.TryUse(user, Totp.Compute(RfcSecret, step - 1))); // older
-        Assert.True(verifier.TryUse(user, " " + Totp.Compute(RfcSecret, step + 1) + " "));
-    }
-
-    [Fact]
-    public void Verifier_WithoutSecretOrCode_Rejects()
-    {
-        var verifier = new TotpVerifier(TimeProvider.System, TestSupport.Encryptor());
-
-        Assert.False(verifier.TryUse(new User(), "123456"));
-        Assert.False(verifier.TryUse(new User { TwoFactorSecret = "MZXW6YTBOI" }, null));
-        Assert.False(verifier.TryUse(new User { TwoFactorSecret = "MZXW6YTBOI" }, "000000x"));
-    }
-}
+| ADR | Title | Status | Spec deviation |
+|---|---|---|---|
+| [J001](ADR-J001-own-job-scheduler.md) | Our own lightweight recurring-job scheduler | Accepted | Gap filled |
+| [J002](ADR-J002-iclock-and-simulated-clock.md) | `IClock` in Contracts (with a simulated clock), not `TimeProvider` | Accepted | Gap filled |
+| [J003](ADR-J003-advisory-lock-overlap-guard.md) | PostgreSQL advisory lock as the cross-instance overlap guard | Proposed | Gap filled |
+| [J004](ADR-J004-ci-coverage-gate.md) | CI coverage gate for Part 3 (jobs + mortgages) | Proposed | No |
+| [J005](ADR-J005-dev-db-and-scheduler-default.md) | Scheduler off by default in Development; local Postgres per developer | Proposed | Gap filled |
+| [J006](ADR-J006-demo-admin-endpoints.md) | Demo/admin endpoints, Development only and switched off by default | Proposed | Yes |
+| [M001](ADR-M001-dbcontext-and-schema-per-module.md) | One DbContext and one PostgreSQL schema per module | Proposed | Yes |
+| [M002](ADR-M002-camelcase-json-and-enum-names.md) | camelCase JSON and enum values as names | Proposed | Yes |
+| [M003](ADR-M003-guid-ids.md) | UUID ids, generated by the application as UUIDv7 | Proposed | Partly |
+| [M004](ADR-M004-annuity-formula-and-rates.md) | Annuity formula, rounding and default rates | Proposed | Gap filled |
+| [M005](ADR-M005-dti-basis-and-stress-test.md) | DTI uses the higher installment; the stress test is informational | Proposed | Gap filled |
+| [M006](ADR-M006-state-machine-and-auto-approval.md) | Mortgage state machine, state names and automatic approval | Proposed | Yes |
+| [M007](ADR-M007-application-request-fields.md) | The application request carries what scoring needs; the rate is chosen later | Proposed | Yes |
+| [M008](ADR-M008-fixed-rate-whole-term.md) | A fixed rate stays fixed for the whole term | Proposed | Gap filled |
+| [M014](ADR-M014-credit-bureau-mock.md) | Deterministic, configurable credit-bureau mock | Proposed | Gap filled |
+| [M015](ADR-M015-income-proof.md) | Proof of income is a required document reference plus explicit consent | Proposed | Gap filled |
+| [M017](ADR-M017-current-user-and-kyc-placeholders.md) | Temporary current-user and KYC placeholders | Proposed | No |
+| [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
+| [V001](ADR-V001-vault-and-member-states.md) | Vault and member states, and the approval threshold | Proposed | Yes |
+| [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the temporary gateway, and the vault API | Proposed | Yes |
+| [V003](ADR-V003-withdrawal-states.md) | Withdrawal request states | Proposed | Yes |
+| [V004](ADR-V004-approval-chain.md) | Approval chain for vault withdrawals | Proposed | Gap filled |
+| [V005](ADR-V005-withdrawal-api.md) | Withdrawal API, locking, notifications and a TOTP for every approver | Proposed | Yes |
+| [V006](ADR-V006-withdrawal-expiry-job.md) | Withdrawal expiry job | Proposed | Gap filled |
+| [M019](ADR-M019-added-mortgage-endpoints.md) | Mortgage endpoints added beyond the spec (running list) | Proposed | Yes |
+| [M020](ADR-M020-limits-no-fees-due-day.md) | Amount and term limits, no fees, due day clamped to 28 | Proposed | Gap filled |
+| [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
+| [I002](ADR-I002-strategy-allocation-and-price-sources.md) | Strategy pattern for round-up allocation and price sources | Proposed | Gap filled |
+| [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |
+| [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
+| [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
+| [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
+| [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, identity and KYC placeholders, and down payment and first payment at approval | Proposed | Yes |
+| [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
+| [A001](ADR-A001-account-errors.md) | Account errors carry a code and become problem details | Proposed | Yes |
+| [A002](ADR-A002-accounts-persistence.md) | Accounts and the ledger in PostgreSQL | Proposed | Partly |
+| [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |
+| [A004](ADR-A004-transfers-chain-and-sepa.md) | Transfers as a Chain of Responsibility; SEPA is instant and EUR only | Proposed | Gap filled |
+| [A005](ADR-A005-composite-and-vault-accounts.md) | Composite totals per currency; vault money in a group account | Proposed | Yes |
+| [P001](ADR-P001-card-payments.md) | Card payments through the API; round-up announced, not charged | Proposed | Yes |
+| [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
+| [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |
+| [S003](ADR-S003-registration-tracks-and-kyc-facade.md) | Registration tracks, KYC Facade with mocked providers, and the user data model | Proposed | Yes |
+| [S004](ADR-S004-totp-2fa-and-sca.md) | TOTP two-factor authentication, onboarding verification and the real SCA check | Proposed | Partly |
+| [S005](ADR-S005-append-only-hash-chained-audit-log.md) | Append-only, hash-chained audit log in PostgreSQL | Proposed | Gap filled |
+| [S006](ADR-S006-cards.md) | Card issuance, the card State machine and the payment authorisation for the Payments module | Proposed | Yes |
+| [S007](ADR-S007-encryption-at-rest-and-kyc-documents.md) | AES-256-GCM encryption at rest and KYC document storage | Proposed | Partly |

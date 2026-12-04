@@ -8,6 +8,7 @@ internal sealed class FakeCardService : ICardService
     public Guid UserId { get; } = Guid.NewGuid();
     public string? RejectReason { get; set; }
     public decimal? LastAmount { get; private set; }
+    public List<decimal> Released { get; } = [];
 
     public Task<CardValidationResult> ValidateForPaymentAsync(Guid cardId, decimal amount, CancellationToken cancellationToken = default)
     {
@@ -15,6 +16,12 @@ internal sealed class FakeCardService : ICardService
         return Task.FromResult(RejectReason is null
             ? new CardValidationResult(true, AccountId, UserId)
             : new CardValidationResult(false, Guid.Empty, Guid.Empty, RejectReason));
+    }
+
+    public Task ReleaseAsync(Guid cardId, decimal amount, CancellationToken cancellationToken = default)
+    {
+        Released.Add(amount);
+        return Task.CompletedTask;
     }
 }
 
