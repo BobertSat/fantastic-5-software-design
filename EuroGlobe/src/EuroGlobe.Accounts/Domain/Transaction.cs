@@ -12,16 +12,34 @@ public enum TransactionType
 }
 
 
-public class Transaction(Guid accountId, TransactionType type, decimal amount, string currency,
-    string description, IClock clock, string? counterpartyIban = null, Guid? reference = null)
+public class Transaction
 {
-    public Guid Id { get; } = Guid.NewGuid();
-    public Guid AccountId { get; } = accountId;
-    public TransactionType Type { get; } = type;
-    public decimal Amount { get; } = amount; // Ledger entry. Amount is signed: negative = money out, positive = money in
-    public string Currency { get; } = currency;
-    public string Description { get; } = description;
-    public string? CounterpartyIban { get; } = counterpartyIban;
-    public Guid? Reference { get; } = reference;
-    public DateTimeOffset CreatedAt { get; } = clock.UtcNow;
+    public Transaction(Guid accountId, TransactionType type, decimal amount, string currency,
+        string description, IClock clock, string? counterpartyIban = null, Guid? reference = null)
+    {
+        AccountId = accountId;
+        Type = type;
+        Amount = amount;
+        Currency = currency;
+        Description = description;
+        CounterpartyIban = counterpartyIban;
+        Reference = reference;
+        CreatedAt = clock.UtcNow;
+    }
+
+    private Transaction() // EF Core
+    {
+        Currency = null!;
+        Description = null!;
+    }
+
+    public Guid Id { get; private set; } = Guid.NewGuid();
+    public Guid AccountId { get; private set; }
+    public TransactionType Type { get; private set; }
+    public decimal Amount { get; private set; } // Ledger entry. Amount is signed: negative = money out, positive = money in
+    public string Currency { get; private set; }
+    public string Description { get; private set; }
+    public string? CounterpartyIban { get; private set; }
+    public Guid? Reference { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
 }

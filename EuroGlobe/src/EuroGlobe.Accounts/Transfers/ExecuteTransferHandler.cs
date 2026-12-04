@@ -23,7 +23,14 @@ public sealed class ExecuteTransferHandler(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        context.From.Debit(context.Amount);
+        if (context.FromReserved)
+        {
+            context.From.DebitReserved(context.Amount);
+        }
+        else
+        {
+            context.From.Debit(context.Amount);
+        }
 
         try
         {
@@ -47,6 +54,10 @@ public sealed class ExecuteTransferHandler(
             try
             {
                 context.From.Credit(context.Amount);
+                if (context.FromReserved)
+                {
+                    context.From.Reserve(context.Amount);
+                }
             }
             catch
             {
@@ -56,25 +67,9 @@ public sealed class ExecuteTransferHandler(
             throw;
         }
 
-        await _accounts.UpdateAsync(context.From, cancellationToken);
-        if (context.To is not null)
-        {
-            await _accounts.UpdateAsync(context.To, cancellationToken);
-        }
-
-        var formattedAmount = context.Amount.ToString("0.00", CultureInfo.InvariantCulture);
-
         await _ledger.AddAsync(
             new Transaction(context.From.Id, TransactionType.Transfer, -context.Amount, context.Currency,
                 $"Transfer to {context.ToIban}", _clock, context.ToIban, context.TransferId),
-            cancellationToken);
-
-        await _audit.LogAsync(
-            context.From.OwnerId,
-            "TRANSFER_SENT",
-            "Account",
-            context.From.Id.ToString(),
-            $"{formattedAmount} {context.Currency} to {context.ToIban} (transfer {context.TransferId}, {(context.IsExternal ? "external" : "internal")})",
             cancellationToken);
 
         if (context.To is not null)
@@ -83,7 +78,27 @@ public sealed class ExecuteTransferHandler(
                 new Transaction(context.To.Id, TransactionType.Transfer, context.Amount, context.Currency,
                     $"Transfer from {context.From.Iban}", _clock, context.From.Iban, context.TransferId),
                 cancellationToken);
+        }
 
+        // Saves both balances and both ledger entries together.
+        await _accounts.UpdateAsync(context.From, cancellationToken);
+        if (context.To is not null)
+        {
+            await _accounts.UpdateAsync(context.To, cancellationToken);
+        }
+
+        var formattedAmount = context.Amount.ToString("0.00", CultureInfo.InvariantCulture);
+
+        await _audit.LogAsync(
+            context.From.OwnerId,
+            "TRANSFER_SENT",
+            "Account",
+            context.From.Id.ToString(),
+            $"{formattedAmount} {context.Currency} to {context.ToIban} (transfer {context.TransferId}, {(context.IsExternal ? "external" : "internal")}{(context.FromReserved ? ", reserved payout approved outside Accounts, no owner SCA" : "")})",
+            cancellationToken);
+
+        if (context.To is not null)
+        {
             await _audit.LogAsync(
                 context.To.OwnerId,
                 "TRANSFER_RECEIVED",
