@@ -18,6 +18,7 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
     private readonly IAuditLog _audit = audit;
     private readonly IClock _clock = clock;
     private readonly TransferPipeline _pipeline = new(accounts, ledger, audit, sca, sepa, clock);
+    private readonly AccountManagementService _management = new(accounts, audit, clock);
 
     public async Task<decimal> GetBalanceAsync(Guid accountId, CancellationToken cancellationToken = default)
         => (await RequireAsync(accountId, cancellationToken)).Balance;
@@ -100,6 +101,29 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
         }, cancellationToken);
 
         return transferId;
+    }
+
+    public async Task<AccountSummary> OpenGroupAccountAsync(Guid ownerId, string currency, CancellationToken cancellationToken = default)
+        => (await _management.CreateAsync(ownerId, currency, AccountType.Group, cancellationToken)).ToSummary();
+
+    public async Task<Guid> TransferReservedAsync(Guid fromAccountId, string toIban, decimal amount, Guid reference,
+        CancellationToken cancellationToken = default)
+    {
+        await RunLockedAsync(async () =>
+        {
+            if (await _ledger.HasReferenceAsync(fromAccountId, reference, cancellationToken))
+            {
+                return;
+            }
+
+            var from = await _accounts.GetByIdAsync(fromAccountId, cancellationToken)
+                ?? throw new TransferException(TransferFailure.NotFound, $"Account {fromAccountId} was not found.");
+
+            var ctx = new TransferContext(from, toIban, amount, from.Currency, string.Empty, reference) { FromReserved = true };
+            await _pipeline.RunReservedPayoutAsync(ctx, cancellationToken);
+        }, cancellationToken);
+
+        return reference;
     }
 
     public async Task<IReadOnlyList<AccountSummary>> GetAccountsAsync(Guid userId, CancellationToken cancellationToken = default)

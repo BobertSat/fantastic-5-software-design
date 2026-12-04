@@ -23,7 +23,14 @@ public sealed class ExecuteTransferHandler(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        context.From.Debit(context.Amount);
+        if (context.FromReserved)
+        {
+            context.From.DebitReserved(context.Amount);
+        }
+        else
+        {
+            context.From.Debit(context.Amount);
+        }
 
         try
         {
@@ -47,6 +54,10 @@ public sealed class ExecuteTransferHandler(
             try
             {
                 context.From.Credit(context.Amount);
+                if (context.FromReserved)
+                {
+                    context.From.Reserve(context.Amount);
+                }
             }
             catch
             {

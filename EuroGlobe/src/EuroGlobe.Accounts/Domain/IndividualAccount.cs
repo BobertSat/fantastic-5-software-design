@@ -92,6 +92,20 @@ public class IndividualAccount : IAccount
         ReservedAmount += amount;
     }
 
+    public void DebitReserved(decimal amount)
+    {
+        ValidateAmount(amount);
+        EnsureActive();
+
+        if (amount > ReservedAmount)
+        {
+            throw new InvalidOperationException("Cannot pay out more than is reserved.");
+        }
+
+        ReservedAmount -= amount;
+        Balance -= amount;
+    }
+
     public void Release(decimal amount)
     {
         ValidateAmount(amount);

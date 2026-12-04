@@ -2,6 +2,7 @@ using EuroGlobe.Accounts.Services;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Mortgages.Application;
 using Microsoft.AspNetCore.Mvc;
+using ICurrentUser = EuroGlobe.Mortgages.Application.ICurrentUser;
 
 namespace EuroGlobe.Api.Controllers.Accounts;
 
