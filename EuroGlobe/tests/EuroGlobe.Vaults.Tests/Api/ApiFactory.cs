@@ -1,0 +1,60 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Contracts.Time;
+using EuroGlobe.Vaults.Application;
+using EuroGlobe.Vaults.Tests.TestDoubles;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace EuroGlobe.Vaults.Tests.Api;
+
+// The real API (Program) in memory against a test database; other modules' services are fakes.
+internal sealed class ApiFactory(string connectionString, params (string Key, string Value)[] overrides) : WebApplicationFactory<Program>
+{
+    public static readonly DateTimeOffset Now = new(2026, 12, 2, 9, 0, 0, TimeSpan.Zero);
+
+    public FailingVaultAccountGateway Gateway { get; } = new(new InMemoryVaultAccountGateway());
+
+    public FakeAuditLog Audit { get; } = new();
+
+    public FakeClock Clock { get; } = new(Now);
+
+    public FakeVaultNotifier Notifier { get; } = new();
+
+    public HttpClient ClientFor(Guid userId)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add("X-User-Id", userId.ToString());
+        return client;
+    }
+
+    public static async Task<JsonElement> ReadProblemAsync(HttpResponseMessage response)
+    {
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("ConnectionStrings:EuroGlobe", connectionString);
+        builder.UseSetting("Jobs:SchedulerEnabled", "false");
+        builder.UseSetting("Demo:EnableAdminEndpoints", "false");
+        foreach (var (key, value) in overrides)
+        {
+            builder.UseSetting(key, value);
+        }
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IVaultAccountGateway>(Gateway);
+            services.AddSingleton<IAuditLog>(Audit);
+            services.AddSingleton<IClock>(Clock);
+            services.AddSingleton<IScaService>(new FakeScaService());
+            services.AddSingleton<IVaultNotifier>(Notifier);
+        });
+    }
+}

@@ -1,22 +1,27 @@
 using System.Text.Json.Serialization;
 using EuroGlobe.Accounts;
+using EuroGlobe.Api.Controllers.Accounts;
 using EuroGlobe.Api.Controllers.Demo;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Jobs;
+using EuroGlobe.Leasing;
 using EuroGlobe.Messaging;
 using EuroGlobe.Mortgages;
+using EuroGlobe.Vaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options => options.Filters.Add<AccountProblemDetailsFilter>())
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IEventBus, InMemoryEventBus>();
-builder.Services.AddAccountsModule();
+builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddEuroGlobeJobs(builder.Configuration, builder.Environment);
 builder.Services.AddDemoAdminEndpoints(builder.Configuration, builder.Environment);
 builder.Services.AddMortgagesModule(builder.Configuration);
+builder.Services.AddVaultsModule(builder.Configuration);
+builder.Services.AddLeasingModule(builder.Configuration);
 
 var app = builder.Build();
 

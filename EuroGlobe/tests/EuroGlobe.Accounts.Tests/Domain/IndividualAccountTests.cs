@@ -71,6 +71,43 @@ public class IndividualAccountTests
     }
 
     [Fact]
+    public void DebitReserved_LowersBalanceAndReservedTogether()
+    {
+        var account = new IndividualAccount(_testOwnerId, TestIban, TestCurrency, _clock);
+        account.Credit(100m);
+        account.Reserve(100m);
+
+        account.DebitReserved(40m);
+
+        Assert.Equal(60m, account.Balance);
+        Assert.Equal(60m, account.ReservedAmount);
+        Assert.Equal(0m, account.AvailableBalance);
+    }
+
+    [Fact]
+    public void DebitReserved_CannotExceedTheReservedAmount()
+    {
+        var account = new IndividualAccount(_testOwnerId, TestIban, TestCurrency, _clock);
+        account.Credit(100m);
+        account.Reserve(30m);
+
+        Assert.Throws<InvalidOperationException>(() => account.DebitReserved(30.01m));
+        Assert.Equal(100m, account.Balance);
+        Assert.Equal(30m, account.ReservedAmount);
+    }
+
+    [Fact]
+    public void DebitReserved_OnBlockedAccount_Throws()
+    {
+        var account = new IndividualAccount(_testOwnerId, TestIban, TestCurrency, _clock);
+        account.Credit(100m);
+        account.Reserve(30m);
+        account.Block();
+
+        Assert.Throws<AccountNotActiveException>(() => account.DebitReserved(10m));
+    }
+
+    [Fact]
     public void Block_ChangesStatusToBlocked()
     {
         var account = new IndividualAccount(_testOwnerId, TestIban, TestCurrency, _clock);

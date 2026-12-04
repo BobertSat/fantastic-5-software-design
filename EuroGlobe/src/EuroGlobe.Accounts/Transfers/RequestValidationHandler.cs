@@ -20,12 +20,6 @@ public sealed class RequestValidationHandler : TransferHandler
                 "Currency must be a 3-letter ISO code.");
         }
 
-        if (string.IsNullOrWhiteSpace(context.TotpCode))
-        {
-            throw new TransferException(TransferFailure.ValidationFailed,
-                "TOTP code is required.");
-        }
-
         if (string.IsNullOrWhiteSpace(context.ToIban) || !IbanGenerator.IsValid(context.ToIban))
         {
             throw new TransferException(TransferFailure.ValidationFailed,
@@ -34,7 +28,6 @@ public sealed class RequestValidationHandler : TransferHandler
 
         context.ToIban = context.ToIban.Replace(" ", string.Empty).ToUpperInvariant();
         context.Currency = context.Currency.Trim().ToUpperInvariant();
-        context.TotpCode = context.TotpCode.Trim();
 
         if (string.Equals(context.ToIban, context.From.Iban, StringComparison.OrdinalIgnoreCase))
         {
