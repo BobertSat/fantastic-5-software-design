@@ -51,7 +51,6 @@ public sealed class VaultPersistenceTests(PostgresFixture postgres)
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'vaults' ORDER BY table_name");
 
         Assert.Equal(["__EFMigrationsHistory", "vault_members", "vaults", "withdrawal_approvals", "withdrawal_requests"], tables);
-        Assert.Equal(["__EFMigrationsHistory", "vault_members", "vaults"], tables);
     }
 
     [Theory]
