@@ -34,6 +34,7 @@ public static class AccountServiceCollectionExtensions
         services.AddScoped<ISepaGateway, MockSepaGateway>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<AccountManagementService>();
+        services.AddHostedService<PrimaryAccountOpener>();
 
         return services;
     }
