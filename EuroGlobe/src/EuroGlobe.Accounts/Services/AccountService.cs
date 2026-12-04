@@ -165,19 +165,19 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
     {
         if (lines.Count == 0)
         {
-            throw new ArgumentException("At least one ledger line is required.", nameof(lines));
+            throw new AccountValidationException("At least one ledger line is required.");
         }
 
         foreach (var line in lines)
         {
             if (line.Amount <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(lines), "Amount must be positive.");
+                throw new AccountValidationException("Amount must be positive.");
             }
 
             if (decimal.Round(line.Amount, 2) != line.Amount)
             {
-                throw new ArgumentException("Amount cannot have more than 2 decimal places.", nameof(lines));
+                throw new AccountValidationException("Amount cannot have more than 2 decimal places.");
             }
 
             // Reject unknown types before any money moves.

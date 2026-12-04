@@ -18,6 +18,12 @@ public class IndividualAccount : IAccount
 
     public decimal AvailableBalance => Balance - ReservedAmount;
 
+    private IndividualAccount() // EF Core
+    {
+        Iban = null!;
+        Currency = null!;
+    }
+
     public IndividualAccount(Guid ownerId, string iban, string currency, IClock clock, AccountType type = AccountType.Individual, decimal monthlyFee = 0m)
     {
         if (string.IsNullOrWhiteSpace(iban))
@@ -27,7 +33,7 @@ public class IndividualAccount : IAccount
 
         if (string.IsNullOrWhiteSpace(currency) || currency.Length != 3)
         {
-            throw new ArgumentException("Currency must be a 3-letter ISO code.", nameof(currency));
+            throw new AccountValidationException("Currency must be a 3-letter ISO code.");
         }
 
         if (monthlyFee < 0)
@@ -156,12 +162,12 @@ public class IndividualAccount : IAccount
     {
         if (amount <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(amount), "Amount must be positive.");
+            throw new AccountValidationException("Amount must be positive.");
         }
 
         if (decimal.Round(amount, 2) != amount)
         {
-            throw new ArgumentException("Amount cannot have more than 2 decimal places.", nameof(amount));
+            throw new AccountValidationException("Amount cannot have more than 2 decimal places.");
         }
     }
 }
