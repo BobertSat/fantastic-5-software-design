@@ -18,4 +18,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EuroGlobe.Payments\EuroGlobe.Payments.csproj" />
+    <ProjectReference Include="..\..\src\EuroGlobe.Contracts\EuroGlobe.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>
