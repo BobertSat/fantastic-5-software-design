@@ -1,0 +1,72 @@
+using EuroGlobe.Mortgages.Application;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EuroGlobe.Api.Controllers.Mortgages;
+
+/// <summary>Smart Mortgage endpoints (spec §9.2, SCR-06 to SCR-10). Thin: the module does the work.</summary>
+[Route("api/mortgages")]
+public sealed class MortgagesController(ICurrentUser currentUser) : MortgageControllerBase
+{
+    /// <summary>
+    /// Story 1 / SCR-08: monthly payment, total interest and total cost for the fixed and the variable rate.
+    /// Nothing is stored.
+    /// </summary>
+    [HttpPost("quote")]
+    [ProducesResponseType<MortgageQuote>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<MortgageQuote> Quote(QuoteRequest request, [FromServices] IMortgageQuoteService quotes, CancellationToken cancellationToken)
+    {
+        currentUser.RequireUserId();
+        return await quotes.QuoteAsync(request, cancellationToken);
+    }
+
+    /// <summary>
+    /// SCR-06 → SCR-07: apply. The application is scored immediately and comes back Approved or Rejected,
+    /// with the scoring report (ADR-M006).
+    /// </summary>
+    [HttpPost]
+    [ProducesResponseType<MortgageDetails>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Apply(ApplyForMortgageRequest request, [FromServices] IMortgageService mortgages, CancellationToken cancellationToken)
+    {
+        var mortgage = await mortgages.ApplyAsync(currentUser.RequireUserId(), request, cancellationToken);
+        return CreatedAtAction(nameof(Get), new { id = mortgage.Id }, mortgage);
+    }
+
+    /// <summary>The signed-in customer's mortgages, newest first.</summary>
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<MortgageListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public Task<IReadOnlyList<MortgageListItem>> List([FromServices] IMortgageService mortgages, CancellationToken cancellationToken) =>
+        mortgages.ListAsync(currentUser.RequireUserId(), cancellationToken);
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<MortgageDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<MortgageDetails> Get(Guid id, [FromServices] IMortgageService mortgages, CancellationToken cancellationToken) =>
+        mortgages.GetAsync(currentUser.RequireUserId(), id, cancellationToken);
+
+    /// <summary>SCR-07: the automated risk scoring.</summary>
+    [HttpGet("{id:guid}/scoring")]
+    [ProducesResponseType<ScoringResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<ScoringResult> Scoring(Guid id, [FromServices] IMortgageService mortgages, CancellationToken cancellationToken) =>
+        mortgages.GetScoringAsync(currentUser.RequireUserId(), id, cancellationToken);
+
+    /// <summary>Every state change with who made it and why (audit trail, ADR-M006).</summary>
+    [HttpGet("{id:guid}/history")]
+    [ProducesResponseType<IReadOnlyList<StateTransitionView>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<IReadOnlyList<StateTransitionView>> History(Guid id, [FromServices] IMortgageService mortgages, CancellationToken cancellationToken) =>
+        mortgages.GetHistoryAsync(currentUser.RequireUserId(), id, cancellationToken);
+}
