@@ -1,3 +1,4 @@
+using EuroGlobe.Identity.Audit;
 using EuroGlobe.Identity.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,7 +7,7 @@ using Testcontainers.PostgreSql;
 
 namespace EuroGlobe.Identity.Tests.Postgres;
 
-/// <summary>One PostgreSQL 17 container for all database tests; each test gets its own fresh, migrated database.</summary>
+/// <summary>One PostgreSQL 17 container for all database tests; each test gets its own fresh database with the identity and audit migrations.</summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17").Build();
@@ -29,6 +30,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using var provider = TestSupport.BuildModule(("ConnectionStrings:EuroGlobe", connectionString));
         await using var scope = provider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database.MigrateAsync();
 
         return connectionString;
     }

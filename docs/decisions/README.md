@@ -63,3 +63,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |
 | [S003](ADR-S003-registration-tracks-and-kyc-facade.md) | Registration tracks, KYC Facade with mocked providers, and the user data model | Proposed | Yes |
 | [S004](ADR-S004-totp-2fa-and-sca.md) | TOTP two-factor authentication, onboarding verification and the real SCA check | Proposed | Partly |
+| [S005](ADR-S005-append-only-hash-chained-audit-log.md) | Append-only, hash-chained audit log in PostgreSQL | Proposed | Gap filled |

@@ -123,3 +123,13 @@ Content-Type: application/json
 # To try a KYC rejection, add to appsettings.Development.json:
 #   "Identity": { "Kyc": { "RejectedDocumentNumbers": [ "AB123456" ] } }
 # and register again with a new email -> 201, kycStatus Rejected, rejectionReasons [ "DOCUMENT_NOT_VERIFIED" ].
+
+# ---------------------------------------------------------------------------------------------------
+# Audit log (ADR-S005). Demo/admin endpoints: add  "Demo": { "EnableAdminEndpoints": true }  to
+# appsettings.Development.json first, and apply the audit migration (--context AuditDbContext).
+
+### Newest audit entries (default 50, max 500); add ?userId=... for one user
+GET {{baseUrl}}/api/admin/audit?take=20
+
+### Verify the hash chain -> { "valid": true, "entriesChecked": N, "firstBrokenSequence": null }
+GET {{baseUrl}}/api/admin/audit/verify
