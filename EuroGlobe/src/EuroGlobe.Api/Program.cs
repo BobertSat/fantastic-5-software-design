@@ -26,7 +26,6 @@ builder.Services.AddMortgagesModule(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddVaultsModule(builder.Configuration);
 builder.Services.AddLeasingModule(builder.Configuration);
-builder.Services.AddIdentityModule(builder.Configuration);
 
 var app = builder.Build();
 
