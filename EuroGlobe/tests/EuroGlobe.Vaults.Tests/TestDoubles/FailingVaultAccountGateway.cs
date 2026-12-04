@@ -9,6 +9,19 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
 
     public InMemoryVaultAccountGateway Inner => inner;
 
+    private readonly Lock _lock = new();
+    private readonly List<string> _calls = [];
+
+    public HashSet<string> Failing { get; } = [];
+
+    // Operations that throw an unexpected (non-account) error instead.
+    public HashSet<string> Crashing { get; } = [];
+
+    public IReadOnlyList<string> Calls
+    {
+        get { lock (_lock) { return [.. _calls]; } }
+    }
+
     public HashSet<string> Failing { get; } = [];
 
     public TimeSpan OpenDelay { get; set; }
@@ -62,6 +75,16 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
 
     private void Check(string operation)
     {
+        lock (_lock)
+        {
+            _calls.Add(operation);
+        }
+
+        if (Crashing.Contains(operation))
+        {
+            throw new InvalidOperationException($"{operation} crashed in the test.");
+        }
+
         if (Failing.Contains(operation))
         {
             throw new VaultAccountException(VaultAccountException.AccountNotFound, $"{operation} failed in the test.");
