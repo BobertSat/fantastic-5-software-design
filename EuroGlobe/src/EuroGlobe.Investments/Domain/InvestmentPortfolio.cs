@@ -2,7 +2,8 @@
 
 public class InvestmentPortfolio
 {
-    private readonly List<Holding> _holdings = new();
+    private readonly List<Holding> _holdings = [];
+    private readonly HashSet<(Guid TransactionId, string Asset)> _appliedRoundUps = [];
 
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
@@ -39,6 +40,12 @@ public class InvestmentPortfolio
             throw new ArgumentException("Order belongs to a different user.", nameof(order));
         }
 
+        // A replayed PaymentCompleted creates new orders, so de-duplicate by transaction and asset.
+        if (order.SourceTransactionId is Guid transactionId && !_appliedRoundUps.Add((transactionId, order.AssetSymbol)))
+        {
+            return;
+        }
+
         var holding = FindHolding(order.AssetSymbol);
 
         if (holding is null)
@@ -52,12 +59,7 @@ public class InvestmentPortfolio
 
     public void Sell(string assetSymbol, decimal units)
     {
-        var holding = FindHolding(assetSymbol);
-
-        if (holding is null)
-        {
-            throw new InvalidOperationException($"No holding for asset {assetSymbol}.");
-        }
+        var holding = FindHolding(assetSymbol) ?? throw new InvalidOperationException($"No holding for asset {assetSymbol}.");
 
         holding.Sell(units);
     }

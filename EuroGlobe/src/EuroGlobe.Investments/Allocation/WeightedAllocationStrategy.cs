@@ -17,6 +17,11 @@ public sealed class WeightedAllocationStrategy : IAllocationStrategy
             throw new ArgumentException("At least one allocation is required.", nameof(allocations));
         }
 
+        if (list.Select(a => a.AssetSymbol).Distinct().Count() != list.Count)
+        {
+            throw new ArgumentException("Each asset can appear only once.", nameof(allocations));
+        }
+
         if (list.Sum(a => a.Percent) != 100m)
         {
             throw new ArgumentException("Allocation percentages must add up to 100.", nameof(allocations));

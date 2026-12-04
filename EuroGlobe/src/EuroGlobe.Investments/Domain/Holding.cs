@@ -24,7 +24,7 @@ public class Holding
         AssetSymbol = assetSymbol.ToUpperInvariant();
     }
 
-    public void AddPurchase(InvestmentOrder order)
+    internal void AddPurchase(InvestmentOrder order)
     {
         ArgumentNullException.ThrowIfNull(order);
 
@@ -42,7 +42,7 @@ public class Holding
         CostBasisEur += order.AmountEur;
     }
 
-    public void Sell(decimal units)
+    internal void Sell(decimal units)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(units);
 

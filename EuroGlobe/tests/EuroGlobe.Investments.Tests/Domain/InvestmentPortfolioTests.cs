@@ -65,6 +65,31 @@ public class InvestmentPortfolioTests
     }
 
     [Fact]
+    public void ApplyOrder_SameRoundUpTwice_AddsUnitsOnce()
+    {
+        var portfolio = new InvestmentPortfolio(UserId);
+        var transactionId = Guid.NewGuid();
+
+        portfolio.ApplyOrder(InvestmentOrder.CreateRoundUp(UserId, transactionId, "BTC", 0.60m, 50000m, Now));
+        portfolio.ApplyOrder(InvestmentOrder.CreateRoundUp(UserId, transactionId, "BTC", 0.60m, 50000m, Now));
+
+        Assert.Equal(0.60m, portfolio.TotalInvestedEur);
+    }
+
+    [Fact]
+    public void ApplyOrder_OneRoundUpSplitOverTwoAssets_AppliesBoth()
+    {
+        var portfolio = new InvestmentPortfolio(UserId);
+        var transactionId = Guid.NewGuid();
+
+        portfolio.ApplyOrder(InvestmentOrder.CreateRoundUp(UserId, transactionId, "BTC", 0.48m, 50000m, Now));
+        portfolio.ApplyOrder(InvestmentOrder.CreateRoundUp(UserId, transactionId, "SPY", 0.12m, 500m, Now));
+
+        Assert.Equal(2, portfolio.Holdings.Count);
+        Assert.Equal(0.60m, portfolio.TotalInvestedEur);
+    }
+
+    [Fact]
     public void ApplyOrder_FromDifferentUser_Throws()
     {
         var portfolio = new InvestmentPortfolio(UserId);

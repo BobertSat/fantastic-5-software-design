@@ -72,6 +72,12 @@ public class AllocationStrategyTests
     }
 
     [Fact]
+    public void Weighted_DuplicateAsset_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => Weighted(("BTC", 50m), ("btc", 50m)));
+    }
+
+    [Fact]
     public void Weighted_Empty_Throws()
     {
         Assert.Throws<ArgumentException>(() => new WeightedAllocationStrategy(Array.Empty<AssetAllocation>()));

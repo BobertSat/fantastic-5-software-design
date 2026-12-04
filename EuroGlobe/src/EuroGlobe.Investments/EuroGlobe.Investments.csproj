@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="EuroGlobe.Investments.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\EuroGlobe.Contracts\EuroGlobe.Contracts.csproj" />
   </ItemGroup>
 
