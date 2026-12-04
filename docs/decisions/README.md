@@ -38,6 +38,12 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M015](ADR-M015-income-proof.md) | Proof of income is a required document reference plus explicit consent | Proposed | Gap filled |
 | [M017](ADR-M017-current-user-and-kyc-placeholders.md) | Temporary current-user and KYC placeholders | Proposed | No |
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
+| [V001](ADR-V001-vault-and-member-states.md) | Vault and member states, and the approval threshold | Proposed | Yes |
+| [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the temporary gateway, and the vault API | Proposed | Yes |
+| [V003](ADR-V003-withdrawal-states.md) | Withdrawal request states | Proposed | Yes |
+| [V004](ADR-V004-approval-chain.md) | Approval chain for vault withdrawals | Proposed | Gap filled |
+| [V005](ADR-V005-withdrawal-api.md) | Withdrawal API, locking, notifications and a TOTP for every approver | Proposed | Yes |
+| [V006](ADR-V006-withdrawal-expiry-job.md) | Withdrawal expiry job | Proposed | Gap filled |
 | [M019](ADR-M019-added-mortgage-endpoints.md) | Mortgage endpoints added beyond the spec (running list) | Proposed | Yes |
 | [M020](ADR-M020-limits-no-fees-due-day.md) | Amount and term limits, no fees, due day clamped to 28 | Proposed | Gap filled |
 | [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
