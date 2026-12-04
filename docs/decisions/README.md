@@ -14,11 +14,7 @@ Each ADR cites the spec section/figure/screen and, where relevant, the point in 
 2. Fill in Status, Context, Decision, Alternatives, Consequences and Spec deviation.
 3. Add a row to the index below in the same PR as the code that introduces the decision.
 
-<<<<<<< HEAD
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **S** = Identity & Security. Other modules can add their own letter.
-=======
 Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **S** = Identity & Security. Other modules can add their own letter.
->>>>>>> main
 
 ## Index
 
@@ -42,12 +38,6 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M015](ADR-M015-income-proof.md) | Proof of income is a required document reference plus explicit consent | Proposed | Gap filled |
 | [M017](ADR-M017-current-user-and-kyc-placeholders.md) | Temporary current-user and KYC placeholders | Proposed | No |
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
-<<<<<<< HEAD
-| [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
-| [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |
-| [S003](ADR-S003-registration-tracks-and-kyc-facade.md) | Registration tracks, KYC Facade with mocked providers, and the user data model | Proposed | Yes |
-| [S004](ADR-S004-totp-2fa-and-sca.md) | TOTP two-factor authentication, onboarding verification and the real SCA check | Proposed | Partly |
-=======
 | [V001](ADR-V001-vault-and-member-states.md) | Vault and member states, and the approval threshold | Proposed | Yes |
 | [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the temporary gateway, and the vault API | Proposed | Yes |
 | [V003](ADR-V003-withdrawal-states.md) | Withdrawal request states | Proposed | Yes |
@@ -72,4 +62,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
 | [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |
 | [S003](ADR-S003-registration-tracks-and-kyc-facade.md) | Registration tracks, KYC Facade with mocked providers, and the user data model | Proposed | Yes |
->>>>>>> main
+| [S004](ADR-S004-totp-2fa-and-sca.md) | TOTP two-factor authentication, onboarding verification and the real SCA check | Proposed | Partly |
