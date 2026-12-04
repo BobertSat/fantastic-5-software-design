@@ -92,6 +92,47 @@ public class CardPaymentServiceTests
     }
 
     [Fact]
+    public async Task FailedDebit_ReleasesTheCardLimit_AndPassesTheAccountCodeOn()
+    {
+        _accounts.DebitFailure = new AccountOperationException(AccountOperationException.InsufficientFunds, "Not enough money.");
+
+        var result = await Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop");
+
+        Assert.False(result.Success);
+        Assert.Equal(AccountOperationException.InsufficientFunds, result.FailureCode);
+        Assert.Equal([2.40m], _cards.Released);
+    }
+
+    [Fact]
+    public async Task SomeoneElsesCard_IsRefused_AndTheLimitReleased()
+    {
+        var result = await Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop", payerId: Guid.NewGuid());
+
+        Assert.False(result.Success);
+        Assert.Equal(CardPaymentResult.CardNotYours, result.FailureCode);
+        Assert.Equal([2.40m], _cards.Released);
+        Assert.Empty(_accounts.Debits);
+    }
+
+    [Fact]
+    public async Task TheCardsOwner_CanPay()
+        => Assert.True((await Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop", payerId: _cards.UserId)).Success);
+
+    [Fact]
+    public async Task NonEurPayment_HasNoRoundUp()
+    {
+        var result = await Service.ProcessAsync(_cardId, 2.40m, "USD", "Shop");
+
+        Assert.True(result.Success);
+        Assert.Equal(0m, result.RoundUpAmount);
+        Assert.Equal(0m, Assert.IsType<PaymentCompleted>(Assert.Single(_events.Published)).RoundedAmount);
+    }
+
+    [Fact]
+    public async Task InvalidAmount_IsValidationFailed()
+        => Assert.Equal(AccountOperationException.ValidationFailed, (await Service.ProcessAsync(_cardId, 0m, "EUR", "Shop")).FailureCode);
+
+    [Fact]
     public async Task EventBusFailure_DoesNotFailThePayment()
     {
         _events.Fail = true;
@@ -109,7 +150,7 @@ public class CardPaymentServiceTests
         cts.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop", cts.Token));
+            () => Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop", cancellationToken: cts.Token));
     }
 
     [Fact]
