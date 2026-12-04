@@ -124,6 +124,7 @@ public class AccountsEndpointTests(AccountsApi api) : IClassFixture<AccountsApi>
     [Theory]
     [InlineData("EU")]
     [InlineData("EURO")]
+    [InlineData("XYZ")]
     public async Task Open_WithInvalidCurrency_Is400Problem(string currency)
     {
         var response = await api.ClientFor(Guid.NewGuid()).PostAsJsonAsync("/api/accounts", new { currency });
@@ -151,6 +152,22 @@ public class AccountsEndpointTests(AccountsApi api) : IClassFixture<AccountsApi>
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(code, problem.GetProperty("code").GetString());
         Assert.Equal((int)status, problem.GetProperty("status").GetInt32());
+    }
+
+    [Fact]
+    public async Task Balance_ShowsOneTotalPerCurrency()
+    {
+        var client = api.ClientFor(Guid.NewGuid());
+        foreach (var (currency, amount) in new[] { ("EUR", 100m), ("EUR", 50m), ("USD", 20m) })
+        {
+            var account = await OpenAsync(client, currency);
+            await client.PostAsJsonAsync($"/api/admin/accounts/{account.Id}/deposit", new { amount });
+        }
+
+        var balances = await client.GetFromJsonAsync<List<JsonElement>>("/api/accounts/balance");
+
+        Assert.Equal([("EUR", 150m), ("USD", 20m)],
+            balances!.Select(b => (b.GetProperty("currency").GetString()!, b.GetProperty("balance").GetDecimal())));
     }
 
     [Fact]

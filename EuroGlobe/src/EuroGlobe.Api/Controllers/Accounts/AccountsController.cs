@@ -37,6 +37,14 @@ public sealed class AccountsController(ICurrentUser currentUser, AccountManageme
             ? Ok(await accounts.GetAccountsAsync(userId, cancellationToken))
             : Unauthorized();
 
+    [HttpGet("balance")]
+    [ProducesResponseType<IReadOnlyList<CurrencyBalance>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Balance(CancellationToken cancellationToken)
+        => currentUser.UserId is { } userId
+            ? Ok(await management.GetBalancesByCurrencyAsync(userId, cancellationToken))
+            : Unauthorized();
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType<AccountSummary>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
