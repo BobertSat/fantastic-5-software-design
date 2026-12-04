@@ -130,8 +130,8 @@ public class AccountServiceTests
         var amount = decimal.Parse(raw, CultureInfo.InvariantCulture);
         var acc = await _env.NewAccountAsync(100m);
 
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => Service.CreditAsync(acc.Id, amount, "x"));
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => Service.DebitAsync(acc.Id, amount, "x"));
+        await Assert.ThrowsAsync<AccountValidationException>(() => Service.CreditAsync(acc.Id, amount, "x"));
+        await Assert.ThrowsAsync<AccountValidationException>(() => Service.DebitAsync(acc.Id, amount, "x"));
 
         Assert.Equal(100m, await Service.GetBalanceAsync(acc.Id));
         Assert.Empty(await _env.Ledger.ListByAccountAsync(acc.Id));
