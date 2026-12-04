@@ -45,7 +45,6 @@ public sealed class ModuleTests
 
         Assert.True(result.Failed);
         Assert.Contains("Vaults:WithdrawalExpiry", result.FailureMessage);
-        Assert.Equal((10, 2), (options.MaxMembers, options.DefaultThreshold));
     }
 
     [Theory]

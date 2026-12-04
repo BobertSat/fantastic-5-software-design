@@ -30,9 +30,6 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
 
     // A release of exactly this amount fails, so a test can make one request fail and others succeed.
     public decimal? FailReleaseOf { get; set; }
-    public HashSet<string> Failing { get; } = [];
-
-    public TimeSpan OpenDelay { get; set; }
 
     public int OpenCalls => Volatile.Read(ref _openCalls);
 
@@ -91,16 +88,6 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
 
         Check("Transfer");
         await inner.TransferReservedAsync(accountId, toIban, amount, reference, cancellationToken);
-    public Task ReleaseAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default)
-    {
-        Check("Release");
-        return inner.ReleaseAsync(accountId, amount, cancellationToken);
-    }
-
-    public Task TransferReservedAsync(Guid accountId, string toIban, decimal amount, Guid reference, CancellationToken cancellationToken = default)
-    {
-        Check("Transfer");
-        return inner.TransferReservedAsync(accountId, toIban, amount, reference, cancellationToken);
     }
 
     public Task DepositAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default) =>
