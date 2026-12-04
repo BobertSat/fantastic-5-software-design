@@ -14,7 +14,7 @@ Each ADR cites the spec section/figure/screen and, where relevant, the point in 
 2. Fill in Status, Context, Decision, Alternatives, Consequences and Spec deviation.
 3. Add a row to the index below in the same PR as the code that introduces the decision.
 
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **S** = Identity & Security. Other modules can add their own letter.
+Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **P** = Payments, **S** = Identity & Security. Other modules can add their own letter.
 
 ## Index
 
@@ -53,6 +53,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |
 | [A004](ADR-A004-transfers-chain-and-sepa.md) | Transfers as a Chain of Responsibility; SEPA is instant and EUR only | Proposed | Gap filled |
 | [A005](ADR-A005-composite-and-vault-accounts.md) | Composite totals per currency; vault money in a group account | Proposed | Yes |
+| [P001](ADR-P001-card-payments.md) | Card payments through the API; round-up announced, not charged | Proposed | Yes |
 | [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
 | [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |
 | [S003](ADR-S003-registration-tracks-and-kyc-facade.md) | Registration tracks, KYC Facade with mocked providers, and the user data model | Proposed | Yes |
