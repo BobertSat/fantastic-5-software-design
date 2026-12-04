@@ -10,4 +10,6 @@ public interface ITransactionRepository
         int take = 100,
         int skip = 0,
         CancellationToken cancellationToken = default);
+
+    Task<bool> HasReferenceAsync(Guid accountId, Guid reference, CancellationToken cancellationToken = default);
 }

@@ -15,22 +15,20 @@ public class CardPaymentServiceTests
     private CardPaymentService Service => new(_cards, _accounts, _events);
 
     [Fact]
-    public async Task Payment_WritesCardPaymentAndRoundUpLines_LinkedToTheEventId()
+    public async Task Payment_ChargesOnlyThePurchase_AndAnnouncesTheRoundUpForInvestments()
     {
         var result = await Service.ProcessAsync(_cardId, 2.40m, "eur", "Caffeine Roasters");
 
         Assert.True(result.Success);
         Assert.Equal(2.40m, result.Amount);
         Assert.Equal(0.60m, result.RoundUpAmount);
-        Assert.Equal(3.00m, result.TotalCharged);
+        Assert.Equal(2.40m, result.TotalCharged);
         Assert.Equal("EUR", result.Currency);
 
         var debit = Assert.Single(_accounts.Debits);
         Assert.Equal(_cards.AccountId, debit.AccountId);
         Assert.Equal(result.TransactionId, debit.Reference);
-        Assert.Collection(debit.Lines,
-            l => Assert.Equal(new LedgerLine(2.40m, LedgerEntryType.CardPayment, "Card payment: Caffeine Roasters"), l),
-            l => Assert.Equal(new LedgerLine(0.60m, LedgerEntryType.RoundUp, "Round-up: Caffeine Roasters"), l));
+        Assert.Equal(new LedgerLine(2.40m, LedgerEntryType.CardPayment, "Card payment: Caffeine Roasters"), Assert.Single(debit.Lines));
 
         var evt = Assert.IsType<PaymentCompleted>(Assert.Single(_events.Published));
         Assert.Equal(new PaymentCompleted(result.TransactionId!.Value, _cards.UserId, 2.40m, 0.60m, "EUR"), evt);
@@ -48,11 +46,11 @@ public class CardPaymentServiceTests
     }
 
     [Fact]
-    public async Task CardIsValidatedForTheTotalIncludingRoundUp()
+    public async Task CardIsValidatedForThePurchaseOnly()
     {
         await Service.ProcessAsync(_cardId, 2.40m, "EUR", "Shop");
 
-        Assert.Equal(3.00m, _cards.LastAmount);
+        Assert.Equal(2.40m, _cards.LastAmount);
     }
 
     [Fact]

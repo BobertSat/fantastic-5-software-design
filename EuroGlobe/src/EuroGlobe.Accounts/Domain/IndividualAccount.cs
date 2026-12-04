@@ -1,3 +1,4 @@
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
 
 namespace EuroGlobe.Accounts.Domain;
@@ -44,6 +45,9 @@ public class IndividualAccount : IAccount
 
     public decimal CalculateBalance() => Balance;
 
+    public AccountSummary ToSummary()
+        => new(Id, OwnerId, Iban, Currency, Type.ToString(), Balance, AvailableBalance, Status.ToString());
+
     public void ApplyFees()
     {
         if (MonthlyFee <= 0 || Status != AccountStatus.Active || MonthlyFee > AvailableBalance)
@@ -86,6 +90,20 @@ public class IndividualAccount : IAccount
         }
 
         ReservedAmount += amount;
+    }
+
+    public void DebitReserved(decimal amount)
+    {
+        ValidateAmount(amount);
+        EnsureActive();
+
+        if (amount > ReservedAmount)
+        {
+            throw new InvalidOperationException("Cannot pay out more than is reserved.");
+        }
+
+        ReservedAmount -= amount;
+        Balance -= amount;
     }
 
     public void Release(decimal amount)

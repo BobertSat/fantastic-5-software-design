@@ -1,6 +1,7 @@
 using EuroGlobe.Jobs;
 using EuroGlobe.Vaults.Application;
 using EuroGlobe.Vaults.Application.Withdrawals;
+using EuroGlobe.Vaults.Application;
 using EuroGlobe.Vaults.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
