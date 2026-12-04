@@ -14,12 +14,7 @@ Each ADR cites the spec section/figure/screen and, where relevant, the point in 
 2. Fill in Status, Context, Decision, Alternatives, Consequences and Spec deviation.
 3. Add a row to the index below in the same PR as the code that introduces the decision.
 
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **S** = Identity & Security. Other modules can add their own letter.
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts. Other modules can add their own letter.
 Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **S** = Identity & Security. Other modules can add their own letter.
-=========
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts. Other modules can add their own letter.
->>>>>>>>> Temporary merge branch 2
 
 ## Index
 
@@ -40,11 +35,9 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M007](ADR-M007-application-request-fields.md) | The application request carries what scoring needs; the rate is chosen later | Proposed | Yes |
 | [M008](ADR-M008-fixed-rate-whole-term.md) | A fixed rate stays fixed for the whole term | Proposed | Gap filled |
 | [M014](ADR-M014-credit-bureau-mock.md) | Deterministic, configurable credit-bureau mock | Proposed | Gap filled |
+| [M015](ADR-M015-income-proof.md) | Proof of income is a required document reference plus explicit consent | Proposed | Gap filled |
 | [M017](ADR-M017-current-user-and-kyc-placeholders.md) | Temporary current-user and KYC placeholders | Proposed | No |
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
-<<<<<<<<< Temporary merge branch 1
-| [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
-=========
 | [V001](ADR-V001-vault-and-member-states.md) | Vault and member states, and the approval threshold | Proposed | Yes |
 | [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the temporary gateway, and the vault API | Proposed | Yes |
 | [V003](ADR-V003-withdrawal-states.md) | Withdrawal request states | Proposed | Yes |
@@ -61,9 +54,11 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
 | [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, identity and KYC placeholders, and down payment and first payment at approval | Proposed | Yes |
 | [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
-| [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
+| [A001](ADR-A001-account-errors.md) | Account errors carry a code and become problem details | Proposed | Yes |
 | [A002](ADR-A002-accounts-persistence.md) | Accounts and the ledger in PostgreSQL | Proposed | Partly |
 | [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |
 | [A004](ADR-A004-transfers-chain-and-sepa.md) | Transfers as a Chain of Responsibility; SEPA is instant and EUR only | Proposed | Gap filled |
 | [A005](ADR-A005-composite-and-vault-accounts.md) | Composite totals per currency; vault money in a group account | Proposed | Yes |
->>>>>>>>> Temporary merge branch 2
+| [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
+| [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |
+| [S003](ADR-S003-registration-tracks-and-kyc-facade.md) | Registration tracks, KYC Facade with mocked providers, and the user data model | Proposed | Yes |

@@ -1,0 +1,78 @@
+using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Identity.Application;
+using EuroGlobe.Identity.Domain;
+using EuroGlobe.Identity.Kyc;
+using EuroGlobe.Identity.Persistence;
+using EuroGlobe.Identity.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
+namespace EuroGlobe.Identity;
+
+public static class IdentityModule
+{
+    public const string ConnectionStringName = "EuroGlobe";
+
+    internal const string MissingConnectionStringMessage =
+        "The identity module needs ConnectionStrings:EuroGlobe (see ADR-J005 for the local Docker setup).";
+
+    /// <summary>
+    /// Registers the identity module: options, the DbContext, registration and login, the mocked KYC providers,
+    /// JWT authentication and the shared <see cref="ICurrentUser"/> and <see cref="IKycStatusService"/>.
+    /// The API must also call <c>app.UseAuthentication()</c>.
+    /// </summary>
+    public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<IdentityModuleOptions>()
+            .Bind(configuration.GetSection(IdentityModuleOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<IdentityModuleOptions>, IdentityModuleOptionsValidator>());
+
+        // The app must still start without a database (teammates without Docker); only using it fails.
+        var connectionString = configuration.GetConnectionString(ConnectionStringName);
+        services.AddDbContext<IdentityDbContext>(db =>
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(MissingConnectionStringMessage);
+            }
+
+            db.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", IdentityDbContext.Schema))
+                .UseSnakeCaseNamingConvention();
+        });
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.TryAddSingleton<JwtSigningKey>();
+        services.TryAddSingleton<JwtTokenService>();
+
+        // Mocked external checks (ADR-S003); a real provider registered earlier wins.
+        services.TryAddSingleton<IDocumentVerifier, MockDocumentVerifier>();
+        services.TryAddSingleton<IAmlScreening, MockAmlScreening>();
+        services.TryAddSingleton<IStateRegister, MockStateRegister>();
+        services.TryAddScoped<KycFacade>();
+
+        services.TryAddScoped<IRegistrationService, RegistrationService>();
+        services.TryAddScoped<IAuthService, AuthService>();
+
+        services.AddHttpContextAccessor();
+        services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
+        services.TryAddScoped<IKycStatusService, KycStatusService>();
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<JwtSigningKey, IOptions<IdentityModuleOptions>>((bearer, signingKey, options) =>
+            {
+                // Keep "sub" as "sub" instead of renaming it to the long XML name-identifier claim type.
+                bearer.MapInboundClaims = false;
+                bearer.TokenValidationParameters = JwtTokenService.ValidationParameters(options.Value.Jwt, signingKey);
+            });
+
+        return services;
+    }
+}
