@@ -1,4 +1,5 @@
 using EuroGlobe.Identity.Cards;
+using EuroGlobe.Identity.Documents;
 using EuroGlobe.Identity.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -19,12 +20,15 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<Card> Cards => Set<Card>();
 
+    public DbSet<KycDocument> KycDocuments => Set<KycDocument>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.Entity<User>(ConfigureUser);
         modelBuilder.Entity<KycRecord>(ConfigureKycRecord);
         modelBuilder.Entity<Card>(ConfigureCard);
+        modelBuilder.Entity<KycDocument>(ConfigureKycDocument);
     }
 
     private static void ConfigureUser(EntityTypeBuilder<User> u)
@@ -38,11 +42,11 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
         u.Property(x => x.FullName).HasMaxLength(200);
         u.Property(x => x.LegalType).HasConversion<string>().HasMaxLength(EnumLength);
         u.Property(x => x.KycStatus).HasConversion<string>().HasMaxLength(EnumLength);
-        u.Property(x => x.PersonalCode).HasMaxLength(32);
+        u.Property(x => x.PersonalCode).HasMaxLength(255); // encrypted (ADR-S007); Fig. 15 has VARCHAR(32) for the plain value
         u.Property(x => x.Country).HasMaxLength(2);
         u.Property(x => x.Phone).HasMaxLength(30);
         u.Property(x => x.Address).HasMaxLength(200);
-        u.Property(x => x.TwoFactorSecret).HasMaxLength(64);
+        u.Property(x => x.TwoFactorSecret).HasMaxLength(255); // encrypted (ADR-S007)
         u.Property(x => x.Version).IsRowVersion(); // Npgsql maps this to the xmin system column
     }
 
@@ -53,7 +57,7 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
         k.Property(x => x.Id).ValueGeneratedNever();
         k.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         k.Property(x => x.DocumentType).HasConversion<string>().HasMaxLength(20);
-        k.Property(x => x.DocumentNumber).HasMaxLength(50);
+        k.Property(x => x.DocumentNumber).HasMaxLength(255); // encrypted (ADR-S007)
         k.Property(x => x.Details).HasColumnType("jsonb");
         k.Property(x => x.RejectionReasons).HasColumnType("text[]");
     }
@@ -73,5 +77,18 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
         c.Property(x => x.SpentOnDay).HasColumnType("numeric(19,2)");
         c.Property(x => x.PinHash).HasMaxLength(255);
         c.Property(x => x.Version).IsRowVersion(); // Npgsql maps this to the xmin system column
+    }
+
+    private static void ConfigureKycDocument(EntityTypeBuilder<KycDocument> d)
+    {
+        d.ToTable("kyc_documents");
+        d.HasKey(x => x.Id);
+        d.Property(x => x.Id).ValueGeneratedNever();
+        d.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        d.Property(x => x.Kind).HasConversion<string>().HasMaxLength(32);
+        d.Property(x => x.FileName).HasMaxLength(200);
+        d.Property(x => x.ContentType).HasMaxLength(64);
+        d.Property(x => x.Sha256).HasMaxLength(64).IsFixedLength();
+        d.Property(x => x.Content).HasColumnType("bytea");
     }
 }

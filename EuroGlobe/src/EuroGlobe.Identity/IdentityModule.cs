@@ -2,6 +2,7 @@ using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Identity.Application;
 using EuroGlobe.Identity.Audit;
 using EuroGlobe.Identity.Cards;
+using EuroGlobe.Identity.Documents;
 using EuroGlobe.Identity.Domain;
 using EuroGlobe.Identity.Kyc;
 using EuroGlobe.Identity.Persistence;
@@ -54,6 +55,7 @@ public static class IdentityModule
         services.TryAddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.TryAddSingleton<JwtSigningKey>();
         services.TryAddSingleton<JwtTokenService>();
+        services.TryAddSingleton<IFieldEncryptor, AesGcmFieldEncryptor>();
         services.TryAddSingleton<TotpVerifier>();
 
         // Mocked external checks (ADR-S003); a real provider registered earlier wins.
@@ -65,6 +67,7 @@ public static class IdentityModule
         services.TryAddScoped<IRegistrationService, RegistrationService>();
         services.TryAddScoped<IAuthService, AuthService>();
         services.TryAddScoped<ITwoFactorService, TwoFactorService>();
+        services.TryAddScoped<IKycDocumentService, KycDocumentService>();
 
         // Cards (ADR-S006): management for the API, and the shared ICardService the Payments module calls.
         services.TryAddSingleton<IPasswordHasher<Card>, PasswordHasher<Card>>();

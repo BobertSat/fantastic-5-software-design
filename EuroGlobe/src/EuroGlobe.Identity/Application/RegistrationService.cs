@@ -5,6 +5,7 @@ using EuroGlobe.Contracts.Time;
 using EuroGlobe.Identity.Domain;
 using EuroGlobe.Identity.Kyc;
 using EuroGlobe.Identity.Persistence;
+using EuroGlobe.Identity.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -25,6 +26,7 @@ internal sealed class RegistrationService(
     IdentityDbContext db,
     KycFacade kyc,
     IPasswordHasher<User> passwordHasher,
+    IFieldEncryptor encryptor,
     IAuditLog audit,
     IClock clock) : IRegistrationService
 {
@@ -51,7 +53,7 @@ internal sealed class RegistrationService(
             FullName = data.FullName,
             LegalType = data.LegalType,
             KycStatus = decision.Passed ? KycStatus.Pending : KycStatus.Rejected,
-            PersonalCode = data.PersonalCode,
+            PersonalCode = data.PersonalCode is null ? null : encryptor.Encrypt(data.PersonalCode, EncryptionPurpose.PersonalCode),
             Country = data.Country,
             Phone = data.Phone,
             Address = data.Address,
@@ -64,7 +66,7 @@ internal sealed class RegistrationService(
         {
             UserId = user.Id,
             DocumentType = data.DocumentType,
-            DocumentNumber = data.DocumentNumber,
+            DocumentNumber = encryptor.Encrypt(data.DocumentNumber, EncryptionPurpose.DocumentNumber),
             Details = JsonSerializer.Serialize<object>(data.Details, DetailsJson),
             Passed = decision.Passed,
             RejectionReasons = [.. decision.RejectionReasons],
