@@ -25,6 +25,7 @@
     <ProjectReference Include="..\EuroGlobe.Messaging\EuroGlobe.Messaging.csproj" />
     <ProjectReference Include="..\EuroGlobe.Mortgages\EuroGlobe.Mortgages.csproj" />
     <ProjectReference Include="..\EuroGlobe.Payments\EuroGlobe.Payments.csproj" />
+    <ProjectReference Include="..\EuroGlobe.Vaults\EuroGlobe.Vaults.csproj" />
   </ItemGroup>
 
 </Project>

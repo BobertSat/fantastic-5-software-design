@@ -9,6 +9,7 @@ using EuroGlobe.Leasing;
 using EuroGlobe.Messaging;
 using EuroGlobe.Mortgages;
 using EuroGlobe.Payments.Services;
+using EuroGlobe.Vaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,8 +23,9 @@ builder.Services.AddScoped<ICardPaymentService, CardPaymentService>();
 builder.Services.AddEuroGlobeJobs(builder.Configuration, builder.Environment);
 builder.Services.AddDemoAdminEndpoints(builder.Configuration, builder.Environment);
 builder.Services.AddMortgagesModule(builder.Configuration);
-builder.Services.AddLeasingModule(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration);
+builder.Services.AddVaultsModule(builder.Configuration);
+builder.Services.AddLeasingModule(builder.Configuration);
 
 var app = builder.Build();
 
