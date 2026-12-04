@@ -8,6 +8,10 @@ namespace EuroGlobe.Api.Controllers.Accounts;
 
 public sealed record OpenAccountRequest(string Currency);
 
+public sealed record TransferRequest(string ToIban, decimal Amount, string Currency, string TotpCode);
+
+public sealed record TransferResult(Guid TransferId, string Status);
+
 [ApiController]
 [Route("api/accounts")]
 public sealed class AccountsController(ICurrentUser currentUser, AccountManagementService management, IAccountService accounts,
@@ -74,6 +78,26 @@ public sealed class AccountsController(ICurrentUser currentUser, AccountManageme
         {
             throw new AccountOperationException(AccountOperationException.KycNotVerified, "Identity verification (KYC) must be completed first.");
         }
+    }
+
+    [HttpPost("{id:guid}/transfers")]
+    [ProducesResponseType<TransferResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Transfer(Guid id, TransferRequest request, CancellationToken cancellationToken)
+    {
+        var (account, error) = await FindOwnAsync(id, cancellationToken);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        await RequireKycAsync(account!.OwnerId, cancellationToken);
+        var transferId = await accounts.TransferAsync(account.Id, request.ToIban, request.Amount, request.Currency, request.TotpCode, cancellationToken);
+        return Ok(new TransferResult(transferId, "completed"));
     }
 
     private async Task<(IndividualAccount? Account, IActionResult? Error)> FindOwnAsync(Guid id, CancellationToken cancellationToken)
