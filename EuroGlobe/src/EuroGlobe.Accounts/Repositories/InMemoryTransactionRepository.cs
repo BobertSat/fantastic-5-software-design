@@ -17,6 +17,15 @@ public sealed class InMemoryTransactionRepository : ITransactionRepository
         return Task.CompletedTask;
     }
 
+    public Task<bool> HasReferenceAsync(Guid accountId, Guid reference, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_lock)
+        {
+            return Task.FromResult(_transactions.Any(t => t.AccountId == accountId && t.Reference == reference));
+        }
+    }
+
     public Task<IReadOnlyList<Transaction>> ListByAccountAsync(Guid accountId, int take = 100, int skip = 0, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

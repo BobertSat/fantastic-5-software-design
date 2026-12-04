@@ -33,6 +33,29 @@ public class RecipientResolverHandlerTests
     }
 
     [Fact]
+    public async Task ExternalTransfer_InAnotherCurrency_IsUnprocessable()
+    {
+        var ctx = TestData.NewContext(TestData.NewAccount(_clock, "USD", 100m), TestData.ExternalIban, currency: "USD");
+
+        await TestData.AssertTransferFailsAsync(TransferFailure.Unprocessable,
+            () => _handler.HandleAsync(ctx, CancellationToken.None));
+        Assert.Equal(0, _next.Calls);
+    }
+
+    [Fact]
+    public async Task InternalTransfer_InAnotherCurrency_IsAllowed()
+    {
+        var to = TestData.NewAccount(_clock, "USD");
+        await _accounts.AddAsync(to);
+        var ctx = TestData.NewContext(TestData.NewAccount(_clock, "USD", 100m), to.Iban, currency: "USD");
+
+        await _handler.HandleAsync(ctx, CancellationToken.None);
+
+        Assert.Same(to, ctx.To);
+        Assert.Equal(1, _next.Calls);
+    }
+
+    [Fact]
     public async Task UnknownIban_IsTreatedAsExternal()
     {
         var ctx = TestData.NewContext(TestData.NewAccount(_clock, funds: 100m), TestData.ExternalIban);

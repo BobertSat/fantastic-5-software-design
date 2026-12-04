@@ -55,7 +55,7 @@ public class IndividualAccountEdgeCaseTests
     [InlineData("EU")]
     [InlineData("EURO")]
     public void Constructor_RejectsInvalidCurrency(string currency)
-        => Assert.Throws<ArgumentException>(() =>
+        => Assert.Throws<AccountValidationException>(() =>
             new IndividualAccount(Guid.NewGuid(), "LT121000011101001000", currency, _clock));
 
     [Theory]
@@ -82,10 +82,10 @@ public class IndividualAccountEdgeCaseTests
         var account = Account(100m);
         account.Reserve(50m);
 
-        Assert.ThrowsAny<ArgumentException>(() => account.Credit(amount));
-        Assert.ThrowsAny<ArgumentException>(() => account.Debit(amount));
-        Assert.ThrowsAny<ArgumentException>(() => account.Reserve(amount));
-        Assert.ThrowsAny<ArgumentException>(() => account.Release(amount));
+        Assert.Throws<AccountValidationException>(() => account.Credit(amount));
+        Assert.Throws<AccountValidationException>(() => account.Debit(amount));
+        Assert.Throws<AccountValidationException>(() => account.Reserve(amount));
+        Assert.Throws<AccountValidationException>(() => account.Release(amount));
 
         Assert.Equal(100m, account.Balance);
         Assert.Equal(50m, account.ReservedAmount);

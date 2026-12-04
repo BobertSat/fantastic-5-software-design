@@ -42,7 +42,8 @@ public sealed class CardPaymentService(ICardService cards, IAccountService accou
             return CardPaymentResult.Failed(ex.Message, amount, currency);
         }
 
-        var validation = await _cards.ValidateForPaymentAsync(cardId, transaction.TotalCharge, cancellationToken);
+        // Only the purchase is charged; Investments charges the round-up itself (ADR-I001).
+        var validation = await _cards.ValidateForPaymentAsync(cardId, transaction.Amount, cancellationToken);
         if (!validation.IsValid)
             return CardPaymentResult.Failed(validation.FailureReason ?? "Card validation failed.", amount, transaction.Currency);
 
@@ -50,7 +51,8 @@ public sealed class CardPaymentService(ICardService cards, IAccountService accou
 
         try
         {
-            await _accounts.DebitAsync(validation.AccountId, LedgerLinesFor(transaction, merchant), transactionId, cancellationToken);
+            await _accounts.DebitAsync(validation.AccountId,
+                [new LedgerLine(transaction.Amount, LedgerEntryType.CardPayment, transaction.Description)], transactionId, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -67,18 +69,6 @@ public sealed class CardPaymentService(ICardService cards, IAccountService accou
             // Money is already moved; the investment side must never break the payment.
         }
 
-        return new CardPaymentResult(true, transactionId, transaction.Amount, transaction.RoundUpAmount, transaction.TotalCharge, transaction.Currency);
-    }
-
-    private static List<LedgerLine> LedgerLinesFor(ITransaction transaction, string merchant)
-    {
-        var lines = new List<LedgerLine> { new(transaction.Amount, LedgerEntryType.CardPayment, transaction.Description) };
-
-        if (transaction.RoundUpAmount > 0)
-        {
-            lines.Add(new LedgerLine(transaction.RoundUpAmount, LedgerEntryType.RoundUp, $"Round-up: {merchant}"));
-        }
-
-        return lines;
+        return new CardPaymentResult(true, transactionId, transaction.Amount, transaction.RoundUpAmount, transaction.Amount, transaction.Currency);
     }
 }
