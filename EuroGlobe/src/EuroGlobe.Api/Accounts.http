@@ -1,0 +1,74 @@
+# Accounts and card payments demo (VS / Rider / VS Code REST Client), following SCR-02, SCR-05, SCR-21 and SCR-22.
+# Run the API in Development with a local PostgreSQL (ADR-J005) and Demo:EnableAdminEndpoints=true (ADR-J006).
+# First do Identity.http: register, log in, set up 2FA (that makes you Verified and opens your primary EUR account),
+# then paste the token here. Ids come from the responses below.
+
+@baseUrl = http://localhost:5000
+@token = paste-the-token-from-login-here
+@accountId = paste-your-primary-account-id-here
+@cardId = paste-the-card-id-here
+
+### 1. My accounts -> the primary EUR account opened when 2FA made you Verified (Table 8.1)
+GET {{baseUrl}}/api/accounts
+Authorization: Bearer {{token}}
+
+### 2. Open a second account in USD -> 201 (EUR, USD and GBP are supported; "XYZ" -> 400 VALIDATION_FAILED)
+POST {{baseUrl}}/api/accounts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "currency": "USD" }
+
+### 3. Demo deposit (Development only) -> 200 with the new balance
+POST {{baseUrl}}/api/admin/accounts/{{accountId}}/deposit
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": 500.00 }
+
+### 4. Dashboard total per currency (SCR-05 "composite liquid balance", Composite pattern)
+GET {{baseUrl}}/api/accounts/balance
+Authorization: Bearer {{token}}
+
+### 5. SEPA Instant transfer with a fresh code from your authenticator app -> 200 { transferId, status: "completed" }
+# Wrong or reused code -> 403 TRANSFER_FORBIDDEN; more than the balance -> 422 INSUFFICIENT_FUNDS.
+POST {{baseUrl}}/api/accounts/{{accountId}}/transfers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "toIban": "DE89370400440532013000", "amount": 25.50, "currency": "EUR", "totpCode": "123456" }
+
+### 6. SEPA is EUR only -> 422 TRANSFER_REJECTED (from a USD account to an outside IBAN)
+# Put the USD account's id in the URL.
+POST {{baseUrl}}/api/accounts/{{accountId}}/transfers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "toIban": "DE89370400440532013000", "amount": 10.00, "currency": "USD", "totpCode": "123456" }
+
+### 7. Issue a virtual card on the account (SCR-21) -> 201; copy card.id into @cardId
+POST {{baseUrl}}/api/cards
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "accountId": "{{accountId}}", "type": "Virtual", "dailyLimit": 100 }
+
+### 8. Pay EUR 2.40 at a café (SCR-22) -> receipt: totalCharged 2.40, roundUpAmount 0.60
+# The round-up goes to Investments in PaymentCompleted; Investments charges it (ADR-P001, ADR-I001).
+POST {{baseUrl}}/api/cards/{{cardId}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": 2.40, "currency": "EUR", "merchant": "Caffeine Roasters Vilnius" }
+
+### 9. Freeze the card (SCR-21), then pay again -> 409 CARD_FROZEN
+POST {{baseUrl}}/api/cards/{{cardId}}/freeze
+Authorization: Bearer {{token}}
+
+### 10. History: deposit, transfer and card payment, in order
+GET {{baseUrl}}/api/accounts/{{accountId}}/transactions
+Authorization: Bearer {{token}}
+
+### 11. Every money movement in the append-only audit log (Development only; needs the database)
+GET {{baseUrl}}/api/admin/audit?take=20
+Authorization: Bearer {{token}}
