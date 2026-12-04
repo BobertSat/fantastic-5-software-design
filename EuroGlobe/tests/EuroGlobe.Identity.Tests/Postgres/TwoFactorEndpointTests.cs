@@ -1,0 +1,214 @@
+using System.Net;
+using System.Net.Http.Json;
+using EuroGlobe.Contracts.Events;
+using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Identity.Application;
+using EuroGlobe.Identity.Domain;
+using EuroGlobe.Identity.Security;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace EuroGlobe.Identity.Tests.Postgres;
+
+/// <summary>SCR-02 2FA setup, login with a code and the shared SCA check, through HTTP on PostgreSQL (ADR-S004).</summary>
+[Collection(PostgresCollection.Name)]
+public sealed class TwoFactorEndpointTests(PostgresFixture postgres)
+{
+    private async Task<IdentityDbApi> ApiAsync(params (string Key, string Value)[] settings) =>
+        new(await postgres.CreateDatabaseAsync(), settings);
+
+    private static async Task<string?> CodeOf(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<ProblemDetails>())?.Extensions["code"]?.ToString();
+
+    private static long CurrentStep => Totp.StepAt(DateTimeOffset.UtcNow);
+
+    /// <summary>
+    /// The code an authenticator app shows in time step <paramref name="step"/>. Tests pin the step, so a 30-second
+    /// boundary passing mid-test can't change which code is "already used" (the server accepts ±1 step).
+    /// </summary>
+    private static string CodeAt(string setupKey, long step) => Totp.Compute(Base32.Decode(setupKey.Replace("-", "")), step);
+
+    private static async Task<TwoFactorSetup> BeginSetupAsync(HttpClient client)
+    {
+        var response = await client.PostAsync("/api/auth/2fa/setup", null);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<TwoFactorSetup>(IdentityDbApi.Json))!;
+    }
+
+    private static Task<HttpResponseMessage> ConfirmAsync(HttpClient client, string? code) =>
+        client.PostAsJsonAsync("/api/auth/2fa/confirm", new ConfirmTwoFactorRequest { Code = code }, IdentityDbApi.Json);
+
+    /// <summary>Registers, logs in and finishes the 2FA setup; returns the client, user id, setup key and the used step.</summary>
+    private static async Task<(HttpClient Client, Guid UserId, string SetupKey, long UsedStep)> OnboardAsync(IdentityDbApi api, RegisterRequest request)
+    {
+        var login = await api.RegisterAndLoginAsync(request);
+        var client = api.ClientWithToken(login.Token);
+        var setup = await BeginSetupAsync(client);
+        var step = CurrentStep;
+        (await ConfirmAsync(client, CodeAt(setup.SetupKey, step))).EnsureSuccessStatusCode();
+        return (client, login.UserId, setup.SetupKey, step);
+    }
+
+    [Fact]
+    public async Task Setup_ReturnsASetupKeyAndQrLinkForTheUser()
+    {
+        await using var api = await ApiAsync();
+        var login = await api.RegisterAndLoginAsync(TestSupport.Local(email: "jonas@example.com"));
+
+        var setup = await BeginSetupAsync(api.ClientWithToken(login.Token));
+
+        Assert.Matches("^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$", setup.SetupKey); // 160 bits = 32 Base32 characters
+        Assert.StartsWith("otpauth://totp/EuroGlobe:jonas%40example.com?secret=" + setup.SetupKey.Replace("-", ""), setup.OtpAuthUri);
+    }
+
+    [Fact]
+    public async Task Confirm_CorrectCode_TurnsOn2faVerifiesThePendingUserAndPublishesUserVerified()
+    {
+        await using var api = await ApiAsync();
+        var login = await api.RegisterAndLoginAsync(TestSupport.Local());
+        var client = api.ClientWithToken(login.Token);
+        var setup = await BeginSetupAsync(client);
+
+        var response = await ConfirmAsync(client, CodeAt(setup.SetupKey, CurrentStep));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var status = (await response.Content.ReadFromJsonAsync<TwoFactorStatus>(IdentityDbApi.Json))!;
+        Assert.True(status.TwoFactorEnabled);
+        Assert.Equal(KycStatus.Verified, status.KycStatus);
+
+        var verified = Assert.IsType<UserVerified>(Assert.Single(api.Events.Events));
+        Assert.Equal(login.UserId, verified.UserId);
+        Assert.Contains(api.Audit.Entries, e => e.Action == TwoFactorService.KycVerifiedAuditAction);
+        Assert.Contains(api.Audit.Entries, e => e.Action == TwoFactorService.EnabledAuditAction);
+
+        await using var scope = api.Services.CreateAsyncScope();
+        Assert.True(await scope.ServiceProvider.GetRequiredService<IKycStatusService>().IsVerifiedAsync(login.UserId));
+    }
+
+    [Fact]
+    public async Task Confirm_RejectedUser_Enables2faButStaysRejected()
+    {
+        await using var api = await ApiAsync(("Identity:Kyc:SanctionedNames:0", "Jonas Kazlauskas"));
+        var login = await api.RegisterAndLoginAsync(TestSupport.Local());
+        var client = api.ClientWithToken(login.Token);
+        var setup = await BeginSetupAsync(client);
+
+        var status = await (await ConfirmAsync(client, CodeAt(setup.SetupKey, CurrentStep))).Content.ReadFromJsonAsync<TwoFactorStatus>(IdentityDbApi.Json);
+
+        Assert.Equal(KycStatus.Rejected, status!.KycStatus);
+        Assert.Empty(api.Events.Events);
+    }
+
+    [Fact]
+    public async Task Confirm_WrongCode_Returns422AndKeeps2faOff()
+    {
+        await using var api = await ApiAsync();
+        var login = await api.RegisterAndLoginAsync(TestSupport.Local());
+        var client = api.ClientWithToken(login.Token);
+        var setup = await BeginSetupAsync(client);
+        var wrong = CodeAt(setup.SetupKey, CurrentStep + 5);
+
+        var response = await ConfirmAsync(client, wrong);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("INVALID_TWO_FACTOR_CODE", await CodeOf(response));
+        Assert.False(await api.WithDbAsync(async db => (await db.Users.SingleAsync()).TwoFactorEnabled));
+    }
+
+    [Fact]
+    public async Task Confirm_BeforeSetup_Returns409_AndSetupAgainAfterEnabling_Returns409()
+    {
+        await using var api = await ApiAsync();
+        var login = await api.RegisterAndLoginAsync(TestSupport.Local());
+        var client = api.ClientWithToken(login.Token);
+
+        var early = await ConfirmAsync(client, "123456");
+        var setup = await BeginSetupAsync(client);
+        var step = CurrentStep;
+        await ConfirmAsync(client, CodeAt(setup.SetupKey, step));
+        var again = await client.PostAsync("/api/auth/2fa/setup", null);
+        var confirmAgain = await ConfirmAsync(client, CodeAt(setup.SetupKey, step + 1));
+
+        Assert.Equal("TWO_FACTOR_SETUP_NOT_STARTED", await CodeOf(early));
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("TWO_FACTOR_ALREADY_ENABLED", await CodeOf(confirmAgain));
+    }
+
+    [Fact]
+    public async Task Setup_WithoutToken_Returns401()
+    {
+        await using var api = await ApiAsync();
+
+        var setup = await api.CreateClient().PostAsync("/api/auth/2fa/setup", null);
+        var confirm = await ConfirmAsync(api.CreateClient(), "123456");
+
+        Assert.Equal("UNAUTHENTICATED", await CodeOf(setup));
+        Assert.Equal(HttpStatusCode.Unauthorized, confirm.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_With2faOn_NeedsAFreshCode()
+    {
+        await using var api = await ApiAsync();
+        var request = TestSupport.Local();
+        var (_, userId, setupKey, usedStep) = await OnboardAsync(api, request);
+
+        var noCode = await api.LoginAsync(request.Email!, request.Password!);
+        var reused = await api.LoginAsync(request.Email!, request.Password!, CodeAt(setupKey, usedStep)); // used by the confirm step
+        var fresh = await api.LoginAsync(request.Email!, request.Password!, CodeAt(setupKey, usedStep + 1));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, noCode.StatusCode);
+        Assert.Equal("TWO_FACTOR_REQUIRED", await CodeOf(noCode));
+        Assert.Equal("INVALID_TWO_FACTOR_CODE", await CodeOf(reused));
+        Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
+        var login = (await fresh.Content.ReadFromJsonAsync<LoginResult>(IdentityDbApi.Json))!;
+        Assert.Equal(KycStatus.Verified, login.KycStatus);
+        Assert.Contains(api.Audit.Entries, e => e.Action == AuthService.LoginFailedAuditAction && e.Details == "Wrong 2FA code" && e.UserId == userId);
+    }
+
+    [Fact]
+    public async Task Login_WrongPasswordWith2faOn_StillSaysInvalidCredentials()
+    {
+        await using var api = await ApiAsync();
+        var request = TestSupport.Local();
+        var (_, _, setupKey, usedStep) = await OnboardAsync(api, request);
+
+        var response = await api.LoginAsync(request.Email!, "wrong-password1", CodeAt(setupKey, usedStep + 1));
+
+        Assert.Equal("INVALID_CREDENTIALS", await CodeOf(response));
+    }
+
+    [Fact]
+    public async Task Profile_ShowsWhether2faIsOn()
+    {
+        await using var api = await ApiAsync();
+        var (client, _, _, _) = await OnboardAsync(api, TestSupport.Local());
+
+        var profile = await client.GetFromJsonAsync<UserProfile>("/api/users/me", IdentityDbApi.Json);
+
+        Assert.True(profile!.TwoFactorEnabled);
+        Assert.Equal(KycStatus.Verified, profile.KycStatus);
+    }
+
+    [Fact]
+    public async Task ScaService_ForOtherModules_AcceptsAFreshCodeOnceAndRejectsEverythingElse()
+    {
+        await using var api = await ApiAsync();
+        var (_, userId, setupKey, usedStep) = await OnboardAsync(api, TestSupport.Local());
+        var withoutTwoFactor = await api.RegisterAndLoginAsync(TestSupport.Foreign());
+
+        async Task<bool> VerifyAsync(Guid id, string code)
+        {
+            await using var scope = api.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IScaService>().VerifyTotpAsync(id, code);
+        }
+
+        Assert.False(await VerifyAsync(userId, "123456")); // the old mock accepted any 6 digits
+        Assert.False(await VerifyAsync(userId, CodeAt(setupKey, usedStep))); // already used to confirm the setup
+        Assert.True(await VerifyAsync(userId, CodeAt(setupKey, usedStep + 1)));
+        Assert.False(await VerifyAsync(userId, CodeAt(setupKey, usedStep + 1))); // replay
+        Assert.False(await VerifyAsync(withoutTwoFactor.UserId, "123456"));
+        Assert.False(await VerifyAsync(Guid.NewGuid(), "123456"));
+    }
+}

@@ -32,6 +32,18 @@ internal sealed class User
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>Base32 TOTP secret (RFC 6238), set when the 2FA setup starts (SCR-02). Table 8.1: <c>User.two_factor_secret</c>.</summary>
+    public string? TwoFactorSecret { get; set; }
+
+    /// <summary>True once the user has confirmed the setup with a correct code.</summary>
+    public bool TwoFactorEnabled { get; set; }
+
+    /// <summary>The 30-second time step of the last accepted code, so a code can't be used twice (ADR-S004).</summary>
+    public long? TwoFactorLastUsedStep { get; set; }
+
+    /// <summary>Optimistic concurrency token (PostgreSQL <c>xmin</c>): two requests can't both use the same code.</summary>
+    public uint Version { get; set; }
+
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }
 

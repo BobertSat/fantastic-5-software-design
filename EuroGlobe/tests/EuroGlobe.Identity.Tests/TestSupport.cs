@@ -31,6 +31,7 @@ internal static class TestSupport
         services.AddLogging();
         services.AddSingleton(Environment(environment));
         services.AddSingleton<IAuditLog, RecordingAuditLog>();
+        services.AddSingleton<IEventBus, RecordingEventBus>();
         services.AddSingleton<IClock>(new FakeClock(DateTimeOffset.UtcNow));
         services.AddIdentityModule(Configuration(settings));
         return services.BuildServiceProvider(validateScopes: true);

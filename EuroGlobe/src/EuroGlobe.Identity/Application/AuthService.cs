@@ -20,6 +20,7 @@ internal sealed class AuthService(
     IdentityDbContext db,
     IPasswordHasher<User> passwordHasher,
     JwtTokenService tokens,
+    TotpVerifier totp,
     IAuditLog audit) : IAuthService
 {
     internal const string LoginSucceededAuditAction = "LOGIN_SUCCEEDED";
@@ -54,10 +55,34 @@ internal sealed class AuthService(
             throw new InvalidCredentialsException();
         }
 
+        // Spec §3.4 / SCR-02: once 2FA is set up, login also needs the authenticator code (ADR-S004).
+        if (user.TwoFactorEnabled)
+        {
+            if (string.IsNullOrWhiteSpace(request.TotpCode))
+            {
+                throw TwoFactorLoginException.Required();
+            }
+
+            if (!totp.TryUse(user, request.TotpCode))
+            {
+                await audit.LogAsync(user.Id, LoginFailedAuditAction, "User", user.Id.ToString(), "Wrong 2FA code", cancellationToken);
+                throw TwoFactorLoginException.Invalid();
+            }
+        }
+
         if (check == PasswordVerificationResult.SuccessRehashNeeded)
         {
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
+        }
+
+        try
+        {
             await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another login used the same 2FA code at the same moment.
+            throw TwoFactorLoginException.Invalid();
         }
 
         var (token, expiresAt) = tokens.Issue(user.Id);
@@ -82,6 +107,7 @@ internal sealed class AuthService(
             Country = user.Country,
             Phone = user.Phone,
             Address = user.Address,
+            TwoFactorEnabled = user.TwoFactorEnabled,
             CreatedAt = user.CreatedAt,
         };
     }

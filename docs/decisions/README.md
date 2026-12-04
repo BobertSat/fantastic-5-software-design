@@ -62,3 +62,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
 | [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |
 | [S003](ADR-S003-registration-tracks-and-kyc-facade.md) | Registration tracks, KYC Facade with mocked providers, and the user data model | Proposed | Yes |
+| [S004](ADR-S004-totp-2fa-and-sca.md) | TOTP two-factor authentication, onboarding verification and the real SCA check | Proposed | Partly |

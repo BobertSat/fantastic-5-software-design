@@ -53,14 +53,16 @@ public sealed class IdentityProblemDetailsAttribute : ExceptionFilterAttribute
     internal static int? StatusFor(IdentityException error) => error switch
     {
         IdentityValidationException => StatusCodes.Status400BadRequest,
-        IdentityUnauthenticatedException or InvalidCredentialsException => StatusCodes.Status401Unauthorized,
-        EmailAlreadyRegisteredException => StatusCodes.Status409Conflict,
+        IdentityUnauthenticatedException or InvalidCredentialsException or TwoFactorLoginException => StatusCodes.Status401Unauthorized,
+        EmailAlreadyRegisteredException or TwoFactorStateException => StatusCodes.Status409Conflict,
+        TwoFactorCodeRejectedException => StatusCodes.Status422UnprocessableEntity,
         _ => null,
     };
 
     private static string TitleFor(int status) => status switch
     {
         StatusCodes.Status401Unauthorized => "Not signed in",
+        StatusCodes.Status422UnprocessableEntity => "Business rule failed",
         _ => "Conflict",
     };
 }
