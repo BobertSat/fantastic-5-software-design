@@ -32,6 +32,11 @@ public sealed class RecipientResolverHandler(IAccountRepository accounts) : Tran
 
             context.To = to;
         }
+        else if (context.Currency != "EUR")
+        {
+            throw new TransferException(TransferFailure.Unprocessable,
+                $"Transfers outside EuroGlobe (SEPA) are EUR only; got {context.Currency}.");
+        }
 
         await PassOnAsync(context, cancellationToken);
     }
