@@ -1,15 +1,19 @@
 using EuroGlobe.Accounts;
+using EuroGlobe.Contracts.Time;
 using EuroGlobe.Identity.Audit;
 using EuroGlobe.Identity.Persistence;
+using EuroGlobe.Identity.Tests.Fakes;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
 namespace EuroGlobe.Identity.Tests.Postgres;
 
-/// <summary>One PostgreSQL 17 container for all database tests; each test gets its own fresh database with the identity and audit migrations.</summary>
+/// <summary>
+/// One PostgreSQL 17 container for all database tests; each test gets its own fresh database with the identity and
+/// audit migrations, plus member 2's accounts tables (card tests open real accounts).
+/// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17").Build();
@@ -33,15 +37,29 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using var scope = provider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.MigrateAsync();
         await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database.MigrateAsync();
-
-        // Card tests use member 2's real Accounts module, which stores accounts in PostgreSQL when a connection string is set.
-        var accountsConfig = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:EuroGlobe"] = connectionString })
-            .Build();
-        await using var accounts = new ServiceCollection().AddAccountsModule(accountsConfig).BuildServiceProvider();
-        await accounts.MigrateAccountsDatabaseAsync();
+        await MigrateAccountsAsync(connectionString);
 
         return connectionString;
+    }
+
+    /// <summary>
+    /// Applies every DbContext the Accounts module registers. Its contexts are internal to that module, so they are
+    /// found through the registration instead of by name.
+    /// </summary>
+    private static async Task MigrateAccountsAsync(string connectionString)
+    {
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IClock>(new FakeClock(DateTimeOffset.UtcNow))
+            .AddAccountsModule(TestSupport.Configuration(("ConnectionStrings:EuroGlobe", connectionString)));
+        var contextTypes = services.Select(d => d.ServiceType).Where(t => t.IsSubclassOf(typeof(DbContext))).Distinct().ToList();
+
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        foreach (var type in contextTypes)
+        {
+            await ((DbContext)scope.ServiceProvider.GetRequiredService(type)).Database.MigrateAsync();
+        }
     }
 }
 
