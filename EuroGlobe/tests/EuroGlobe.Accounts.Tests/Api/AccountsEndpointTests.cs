@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using EuroGlobe.Accounts.Domain;
 using EuroGlobe.Contracts.Interfaces;
 using Microsoft.AspNetCore.Hosting;
@@ -14,6 +15,7 @@ public sealed class AccountsApi : WebApplicationFactory<Program>
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:EuroGlobe", "");
         builder.UseSetting("Jobs:SchedulerEnabled", "false");
+        builder.UseSetting("Demo:EnableAdminEndpoints", "true");
     }
 
     public HttpClient ClientFor(Guid userId)
@@ -57,6 +59,91 @@ public class AccountsEndpointTests(AccountsApi api) : IClassFixture<AccountsApi>
         Assert.NotNull(accounts);
         Assert.Equal(["EUR", "USD"], accounts.Select(a => a.Currency).Order());
         Assert.All(accounts, a => Assert.Equal(userId, a.OwnerId));
+    }
+
+    private static async Task<AccountSummary> OpenAsync(HttpClient client, string currency = "EUR")
+    {
+        var response = await client.PostAsJsonAsync("/api/accounts", new { currency });
+        return (await response.Content.ReadFromJsonAsync<AccountSummary>())!;
+    }
+
+    [Fact]
+    public async Task Get_OwnAccount_ReturnsIt()
+    {
+        var client = api.ClientFor(Guid.NewGuid());
+        var account = await OpenAsync(client);
+
+        var found = await client.GetFromJsonAsync<AccountSummary>($"/api/accounts/{account.Id}");
+
+        Assert.Equal(account, found);
+    }
+
+    [Fact]
+    public async Task Get_SomeoneElsesAccount_Is403()
+    {
+        var account = await OpenAsync(api.ClientFor(Guid.NewGuid()));
+
+        var response = await api.ClientFor(Guid.NewGuid()).GetAsync($"/api/accounts/{account.Id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Get_UnknownAccount_Is404()
+    {
+        var response = await api.ClientFor(Guid.NewGuid()).GetAsync($"/api/accounts/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DemoDeposit_AddsMoney_AndShowsInTheTransactions()
+    {
+        var client = api.ClientFor(Guid.NewGuid());
+        var account = await OpenAsync(client);
+
+        var deposit = await client.PostAsJsonAsync($"/api/admin/accounts/{account.Id}/deposit", new { amount = 250.50m });
+
+        Assert.Equal(HttpStatusCode.OK, deposit.StatusCode);
+        Assert.Equal(250.50m, (await deposit.Content.ReadFromJsonAsync<AccountSummary>())!.Balance);
+
+        var entry = Assert.Single(await client.GetFromJsonAsync<List<JsonElement>>($"/api/accounts/{account.Id}/transactions") ?? []);
+        Assert.Equal("Deposit", entry.GetProperty("type").GetString());
+        Assert.Equal(250.50m, entry.GetProperty("amount").GetDecimal());
+        Assert.Equal("Demo deposit", entry.GetProperty("description").GetString());
+    }
+
+    [Fact]
+    public async Task DemoDeposit_ToUnknownAccount_Is404()
+    {
+        var response = await api.ClientFor(Guid.NewGuid()).PostAsJsonAsync($"/api/admin/accounts/{Guid.NewGuid()}/deposit", new { amount = 10m });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Transactions_SupportSkipAndTake()
+    {
+        var client = api.ClientFor(Guid.NewGuid());
+        var account = await OpenAsync(client);
+        foreach (var amount in new[] { 1m, 2m, 3m })
+        {
+            await client.PostAsJsonAsync($"/api/admin/accounts/{account.Id}/deposit", new { amount });
+        }
+
+        var page = await client.GetFromJsonAsync<List<JsonElement>>($"/api/accounts/{account.Id}/transactions?skip=1&take=1");
+
+        Assert.Equal(2m, Assert.Single(page!).GetProperty("amount").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Transactions_OfSomeoneElsesAccount_Is403()
+    {
+        var account = await OpenAsync(api.ClientFor(Guid.NewGuid()));
+
+        var response = await api.ClientFor(Guid.NewGuid()).GetAsync($"/api/accounts/{account.Id}/transactions");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Theory]

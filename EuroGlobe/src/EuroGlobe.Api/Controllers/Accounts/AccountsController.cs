@@ -1,3 +1,5 @@
+using EuroGlobe.Accounts.Domain;
+using EuroGlobe.Accounts.Repositories;
 using EuroGlobe.Accounts.Services;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Mortgages.Application;
@@ -10,7 +12,8 @@ public sealed record OpenAccountRequest(string Currency);
 
 [ApiController]
 [Route("api/accounts")]
-public sealed class AccountsController(ICurrentUser currentUser, AccountManagementService management, IAccountService accounts) : ControllerBase
+public sealed class AccountsController(ICurrentUser currentUser, AccountManagementService management, IAccountService accounts,
+    ITransactionRepository ledger) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<AccountSummary>(StatusCodes.Status201Created)]
@@ -33,4 +36,43 @@ public sealed class AccountsController(ICurrentUser currentUser, AccountManageme
         => currentUser.UserId is { } userId
             ? Ok(await accounts.GetAccountsAsync(userId, cancellationToken))
             : Unauthorized();
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<AccountSummary>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
+    {
+        var (account, error) = await FindOwnAsync(id, cancellationToken);
+        return error ?? Ok(account!.ToSummary());
+    }
+
+    [HttpGet("{id:guid}/transactions")]
+    [ProducesResponseType<IReadOnlyList<Transaction>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Transactions(Guid id, [FromQuery] int skip = 0, [FromQuery] int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        var (account, error) = await FindOwnAsync(id, cancellationToken);
+        return error ?? Ok(await ledger.ListByAccountAsync(account!.Id, Math.Clamp(take, 1, 100), Math.Max(skip, 0), cancellationToken));
+    }
+
+    private async Task<(IndividualAccount? Account, IActionResult? Error)> FindOwnAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (currentUser.UserId is not { } userId)
+        {
+            return (null, Unauthorized());
+        }
+
+        var account = await management.GetAsync(id, cancellationToken);
+        if (account is null)
+        {
+            return (null, NotFound());
+        }
+
+        return account.OwnerId == userId ? (account, null) : (null, StatusCode(StatusCodes.Status403Forbidden));
+    }
 }
