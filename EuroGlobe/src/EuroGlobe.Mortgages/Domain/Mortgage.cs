@@ -1,10 +1,10 @@
 namespace EuroGlobe.Mortgages.Domain;
 
 /// <summary>
-/// The mortgage aggregate (table <c>mortgages.mortgages</c>). Phase 4 defines its data; the State pattern
-/// (Phase 6) moves the setters behind state-specific operations.
+/// The mortgage aggregate (table <c>mortgages.mortgages</c>). Lifecycle fields change only through the
+/// operations at the bottom, which delegate to the current state (State pattern, spec §6.3 / Fig. 8).
 /// </summary>
-internal sealed class Mortgage
+internal sealed partial class Mortgage
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -47,7 +47,7 @@ internal sealed class Mortgage
     public List<string> RejectionReasons { get; set; } = [];
 
     // --- Lifecycle and pricing (SCR-08 to SCR-10) ---
-    public MortgageState State { get; set; } = MortgageState.UnderReview;
+    public MortgageState State { get; private set; } = MortgageState.UnderReview;
 
     public RateType? RateType { get; set; }
 
@@ -68,19 +68,22 @@ internal sealed class Mortgage
     /// <summary>The Observer subscription, persisted (ADR-M012).</summary>
     public bool IsSubscribedToEuribor { get; set; }
 
-    public DateTimeOffset? SignedAt { get; set; }
+    public DateTimeOffset? SignedAt { get; private set; }
 
     public DateTimeOffset? DisbursedAt { get; set; }
 
-    public DateOnly? DelinquentSince { get; set; }
+    public DateOnly? DelinquentSince { get; private set; }
 
-    public DateTimeOffset? ClosedAt { get; set; }
+    public DateTimeOffset? ClosedAt { get; private set; }
 
-    public ClosureReason? ClosureReason { get; set; }
+    public ClosureReason? ClosureReason { get; private set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>The <see cref="StateTransition.Sequence"/> of the latest transition (a per-mortgage counter).</summary>
+    public int LastTransitionSequence { get; private set; }
 
     /// <summary>PostgreSQL <c>xmin</c>, the optimistic concurrency token.</summary>
     public uint Version { get; set; }
@@ -140,6 +143,13 @@ internal sealed class Installment
 internal sealed class StateTransition
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    /// <summary>
+    /// 1, 2, 3… per mortgage, in the order the transitions happened. Orders the history reliably: two transitions
+    /// in one request can share a timestamp, the simulated clock can move backwards, and EF Core inserts new rows
+    /// in key order, not in the order they were added.
+    /// </summary>
+    public int Sequence { get; set; }
 
     public Guid MortgageId { get; set; }
 

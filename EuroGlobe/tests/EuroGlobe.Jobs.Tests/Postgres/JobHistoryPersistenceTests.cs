@@ -26,7 +26,7 @@ public sealed class JobHistoryPersistenceTests(PostgresFixture postgres)
         var overview = await secondStart.CreateClient().GetFromJsonAsync<JobsOverviewResponse>("/api/admin/jobs");
 
         Assert.True(overview!.PersistentHistory);
-        var stored = Assert.Single(overview.Jobs[0].RecentRuns);
+        var stored = Assert.Single(overview.Jobs.Single(j => j.Name == MinuteJob.JobName).RecentRuns);
         Assert.Equal(run!.RunId, stored.RunId);
         Assert.Equal("Succeeded", stored.Status);
     }

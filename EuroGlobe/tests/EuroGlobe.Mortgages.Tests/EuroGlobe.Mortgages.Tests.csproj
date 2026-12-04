@@ -30,7 +30,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\EuroGlobe.Mortgages\EuroGlobe.Mortgages.csproj" />
     <ProjectReference Include="..\..\src\EuroGlobe.Api\EuroGlobe.Api.csproj" />
   </ItemGroup>
 
