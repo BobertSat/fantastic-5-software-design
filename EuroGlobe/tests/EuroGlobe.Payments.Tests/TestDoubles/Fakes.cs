@@ -24,8 +24,6 @@ internal sealed class FakeAccountService : IAccountService
 {
     public List<RecordedDebit> Debits { get; } = [];
     public Exception? DebitFailure { get; set; }
-    public decimal AvailableBalance { get; set; } = 1000m;
-    public Exception? BalanceFailure { get; set; }
 
     public Task DebitAsync(Guid accountId, IReadOnlyList<LedgerLine> lines, Guid? reference = null, CancellationToken cancellationToken = default)
     {
@@ -41,8 +39,7 @@ internal sealed class FakeAccountService : IAccountService
     }
 
     public Task<decimal> GetBalanceAsync(Guid accountId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<decimal> GetAvailableBalanceAsync(Guid accountId, CancellationToken cancellationToken = default)
-        => BalanceFailure is null ? Task.FromResult(AvailableBalance) : throw BalanceFailure;
+    public Task<decimal> GetAvailableBalanceAsync(Guid accountId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task ReserveAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task ReleaseAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DebitAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default) => throw new NotSupportedException();
