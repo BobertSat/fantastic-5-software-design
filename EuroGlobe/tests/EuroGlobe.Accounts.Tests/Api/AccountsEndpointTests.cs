@@ -121,6 +121,38 @@ public class AccountsEndpointTests(AccountsApi api) : IClassFixture<AccountsApi>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("EU")]
+    [InlineData("EURO")]
+    public async Task Open_WithInvalidCurrency_Is400Problem(string currency)
+    {
+        var response = await api.ClientFor(Guid.NewGuid()).PostAsJsonAsync("/api/accounts", new { currency });
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1.234)]
+    public async Task DemoDeposit_WithInvalidAmount_Is400Problem(decimal amount)
+    {
+        var client = api.ClientFor(Guid.NewGuid());
+        var account = await OpenAsync(client);
+
+        var response = await client.PostAsJsonAsync($"/api/admin/accounts/{account.Id}/deposit", new { amount });
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
+    }
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(code, problem.GetProperty("code").GetString());
+        Assert.Equal((int)status, problem.GetProperty("status").GetInt32());
+    }
+
     [Fact]
     public async Task Transactions_SupportSkipAndTake()
     {

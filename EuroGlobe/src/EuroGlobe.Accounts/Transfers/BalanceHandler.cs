@@ -1,3 +1,5 @@
+using EuroGlobe.Contracts.Interfaces;
+
 namespace EuroGlobe.Accounts.Transfers;
 
 public sealed class BalanceHandler : TransferHandler
@@ -9,7 +11,7 @@ public sealed class BalanceHandler : TransferHandler
         if (context.Amount > context.From.AvailableBalance)
         {
             throw new TransferException(TransferFailure.Unprocessable,
-                "Insufficient available balance.");
+                "Insufficient available balance.", AccountOperationException.InsufficientFunds);
         }
 
         return PassOnAsync(context, cancellationToken);

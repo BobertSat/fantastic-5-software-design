@@ -16,8 +16,18 @@ public sealed class TransferException : DomainException
 {
     public TransferFailure Failure { get; }
 
-    public TransferException(TransferFailure failure, string message) : base(message)
+    public TransferException(TransferFailure failure, string message, string? code = null)
+        : base(code ?? CodeFor(failure), message)
         => Failure = failure;
+
+    private static string CodeFor(TransferFailure failure) => failure switch
+    {
+        TransferFailure.ValidationFailed => ValidationFailed,
+        TransferFailure.Forbidden => TransferForbidden,
+        TransferFailure.NotFound => AccountNotFound,
+        TransferFailure.Conflict => AccountNotActive,
+        _ => TransferRejected,
+    };
 }
 
 public sealed class TransferContext(
