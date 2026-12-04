@@ -33,3 +33,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
 | [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
 | [I002](ADR-I002-strategy-allocation-and-price-sources.md) | Strategy pattern for round-up allocation and price sources | Proposed | Gap filled |
+| [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |
