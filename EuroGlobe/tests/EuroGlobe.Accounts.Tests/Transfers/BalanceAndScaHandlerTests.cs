@@ -86,6 +86,29 @@ public class ScaHandlerTests
         Assert.Equal("654321", _sca.LastCode);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task MissingCode_IsValidationFailure_WithoutAskingTheScaService(string totp)
+    {
+        var ctx = TestData.NewContext(TestData.NewAccount(_clock, funds: 100m), TestData.ExternalIban, totp: totp);
+
+        await TestData.AssertTransferFailsAsync(TransferFailure.ValidationFailed,
+            () => _handler.HandleAsync(ctx, CancellationToken.None));
+        Assert.Equal(0, _sca.Calls);
+        Assert.Equal(0, _next.Calls);
+    }
+
+    [Fact]
+    public async Task Code_IsTrimmedBeforeVerifying()
+    {
+        var ctx = TestData.NewContext(TestData.NewAccount(_clock, funds: 100m), TestData.ExternalIban, totp: " 654321 ");
+
+        await _handler.HandleAsync(ctx, CancellationToken.None);
+
+        Assert.Equal("654321", _sca.LastCode);
+    }
+
     [Fact]
     public async Task InvalidCode_IsForbiddenAndStopsTheChain()
     {

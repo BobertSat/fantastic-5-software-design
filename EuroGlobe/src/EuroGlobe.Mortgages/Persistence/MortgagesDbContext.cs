@@ -91,7 +91,7 @@ internal sealed class MortgagesDbContext(DbContextOptions<MortgagesDbContext> op
         t.ToTable("mortgage_state_transitions");
         t.HasKey(x => x.Id);
         t.Property(x => x.Id).ValueGeneratedNever();
-        t.HasIndex(x => new { x.MortgageId, x.At });
+        t.HasIndex(x => new { x.MortgageId, x.Sequence }).IsUnique();
         t.Property(x => x.FromState).HasConversion<string>().HasMaxLength(EnumLength);
         t.Property(x => x.ToState).HasConversion<string>().HasMaxLength(EnumLength);
         t.Property(x => x.Reason).HasMaxLength(500);

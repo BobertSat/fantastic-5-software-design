@@ -22,6 +22,8 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
         get { lock (_lock) { return [.. _calls]; } }
     }
 
+    public HashSet<string> Failing { get; } = [];
+
     public TimeSpan OpenDelay { get; set; }
 
     public int OpenCalls => Volatile.Read(ref _openCalls);
