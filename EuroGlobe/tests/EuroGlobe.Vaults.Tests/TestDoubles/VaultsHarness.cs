@@ -4,6 +4,7 @@ using EuroGlobe.Vaults.Application;
 using EuroGlobe.Vaults.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using ICurrentUser = EuroGlobe.Vaults.Application.ICurrentUser;
 
 namespace EuroGlobe.Vaults.Tests.TestDoubles;
 
