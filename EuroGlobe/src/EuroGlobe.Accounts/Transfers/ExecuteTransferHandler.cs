@@ -67,6 +67,20 @@ public sealed class ExecuteTransferHandler(
             throw;
         }
 
+        await _ledger.AddAsync(
+            new Transaction(context.From.Id, TransactionType.Transfer, -context.Amount, context.Currency,
+                $"Transfer to {context.ToIban}", _clock, context.ToIban, context.TransferId),
+            cancellationToken);
+
+        if (context.To is not null)
+        {
+            await _ledger.AddAsync(
+                new Transaction(context.To.Id, TransactionType.Transfer, context.Amount, context.Currency,
+                    $"Transfer from {context.From.Iban}", _clock, context.From.Iban, context.TransferId),
+                cancellationToken);
+        }
+
+        // Saves both balances and both ledger entries together.
         await _accounts.UpdateAsync(context.From, cancellationToken);
         if (context.To is not null)
         {
@@ -74,11 +88,6 @@ public sealed class ExecuteTransferHandler(
         }
 
         var formattedAmount = context.Amount.ToString("0.00", CultureInfo.InvariantCulture);
-
-        await _ledger.AddAsync(
-            new Transaction(context.From.Id, TransactionType.Transfer, -context.Amount, context.Currency,
-                $"Transfer to {context.ToIban}", _clock, context.ToIban, context.TransferId),
-            cancellationToken);
 
         await _audit.LogAsync(
             context.From.OwnerId,
@@ -90,11 +99,6 @@ public sealed class ExecuteTransferHandler(
 
         if (context.To is not null)
         {
-            await _ledger.AddAsync(
-                new Transaction(context.To.Id, TransactionType.Transfer, context.Amount, context.Currency,
-                    $"Transfer from {context.From.Iban}", _clock, context.From.Iban, context.TransferId),
-                cancellationToken);
-
             await _audit.LogAsync(
                 context.To.OwnerId,
                 "TRANSFER_RECEIVED",

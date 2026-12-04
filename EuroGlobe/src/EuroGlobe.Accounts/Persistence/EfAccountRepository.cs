@@ -15,12 +15,25 @@ internal sealed class EfAccountRepository(AccountsDbContext db) : IAccountReposi
     public async Task<IReadOnlyList<IndividualAccount>> ListByOwnerAsync(Guid ownerId, CancellationToken cancellationToken = default)
         => await db.Accounts.Where(a => a.OwnerId == ownerId).OrderBy(a => a.CreatedAt).ToListAsync(cancellationToken);
 
-    public async Task AddAsync(IndividualAccount account, CancellationToken cancellationToken = default)
+    public Task AddAsync(IndividualAccount account, CancellationToken cancellationToken = default)
     {
         db.Accounts.Add(account);
-        await db.SaveChangesAsync(cancellationToken);
+        return SaveAsync(account, cancellationToken);
     }
 
     public Task UpdateAsync(IndividualAccount account, CancellationToken cancellationToken = default)
-        => db.SaveChangesAsync(cancellationToken);
+        => SaveAsync(account, cancellationToken);
+
+    // One save for the account and the ledger entries added with it; xmin rejects a write based on stale data.
+    private async Task SaveAsync(IndividualAccount account, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new AccountConcurrencyException(account.Id);
+        }
+    }
 }

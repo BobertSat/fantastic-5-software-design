@@ -8,6 +8,9 @@ internal sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> opti
 {
     public const string Schema = "accounts";
 
+    public const string LastLedgerSequence = "LastLedgerSequence";
+    public const string Sequence = "Sequence";
+
     private const string Money = "numeric(19,2)";
 
     public DbSet<IndividualAccount> Accounts => Set<IndividualAccount>();
@@ -32,6 +35,8 @@ internal sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> opti
             a.Property(x => x.Balance).HasColumnType(Money);
             a.Property(x => x.ReservedAmount).HasColumnType(Money);
             a.Property(x => x.MonthlyFee).HasColumnType(Money);
+            a.Property<long>(LastLedgerSequence);
+            a.Property<uint>("Version").IsRowVersion(); // Npgsql maps this to the xmin system column
         });
 
         modelBuilder.Entity<Transaction>(t =>
@@ -39,9 +44,9 @@ internal sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> opti
             t.ToTable("transactions");
             t.HasKey(x => x.Id);
             t.Property(x => x.Id).ValueGeneratedNever();
-            // Keeps the ledger in the order entries were written; ids are random and timestamps can be equal.
-            t.Property<long>("Sequence").UseIdentityAlwaysColumn();
-            t.HasIndex("AccountId", "Sequence");
+            // 1, 2, 3… per account, in writing order (set by EfTransactionRepository).
+            t.Property<long>(Sequence);
+            t.HasIndex(nameof(Transaction.AccountId), Sequence).IsUnique();
             t.HasIndex(x => new { x.AccountId, x.Reference });
             t.HasOne<IndividualAccount>().WithMany().HasForeignKey(x => x.AccountId);
             t.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);

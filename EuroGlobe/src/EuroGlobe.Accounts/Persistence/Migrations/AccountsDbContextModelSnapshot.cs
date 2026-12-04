@@ -49,6 +49,10 @@ namespace EuroGlobe.Accounts.Persistence.Migrations
                         .HasColumnType("character varying(34)")
                         .HasColumnName("iban");
 
+                    b.Property<long>("LastLedgerSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_ledger_sequence");
+
                     b.Property<decimal>("MonthlyFee")
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("monthly_fee");
@@ -72,6 +76,12 @@ namespace EuroGlobe.Accounts.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("type");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_accounts");
@@ -126,11 +136,8 @@ namespace EuroGlobe.Accounts.Persistence.Migrations
                         .HasColumnName("reference");
 
                     b.Property<long>("Sequence")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
                         .HasColumnName("sequence");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -145,6 +152,7 @@ namespace EuroGlobe.Accounts.Persistence.Migrations
                         .HasDatabaseName("ix_transactions_account_id_reference");
 
                     b.HasIndex("AccountId", "Sequence")
+                        .IsUnique()
                         .HasDatabaseName("ix_transactions_account_id_sequence");
 
                     b.ToTable("transactions", "accounts");

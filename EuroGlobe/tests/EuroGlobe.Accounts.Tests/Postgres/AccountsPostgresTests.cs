@@ -89,6 +89,47 @@ public class AccountsPostgresTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Debit_IsAllOrNothing_WhenTheDatabaseRejectsALine()
+    {
+        await using var provider = await postgres.CreateModuleAsync(_clock);
+        var id = await OpenAsync(provider, 10m);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => InScopeAsync(provider, async sp =>
+        {
+            await sp.GetRequiredService<IAccountService>().DebitAsync(id,
+            [
+                new LedgerLine(2m, LedgerEntryType.CardPayment, "fits"),
+                new LedgerLine(1m, LedgerEntryType.RoundUp, new string('x', 501)), // longer than the column allows
+            ]);
+            return true;
+        }));
+
+        Assert.Equal(10m, await BalanceAsync(provider, id));
+        Assert.Single(await LedgerAsync(provider, id));
+    }
+
+    [Fact]
+    public async Task TwoRequestsChangingTheSameAccount_TheSecondIsRejected()
+    {
+        await using var provider = await postgres.CreateModuleAsync(_clock);
+        var id = await OpenAsync(provider, 100m);
+        await using var first = provider.CreateAsyncScope();
+        await using var second = provider.CreateAsyncScope();
+        var firstRepo = first.ServiceProvider.GetRequiredService<IAccountRepository>();
+        var secondRepo = second.ServiceProvider.GetRequiredService<IAccountRepository>();
+        var seenByFirst = (await firstRepo.GetByIdAsync(id))!;
+        var seenBySecond = (await secondRepo.GetByIdAsync(id))!;
+
+        seenByFirst.Debit(30m);
+        await firstRepo.UpdateAsync(seenByFirst);
+        seenBySecond.Debit(80m);
+        var error = await Assert.ThrowsAsync<AccountConcurrencyException>(() => secondRepo.UpdateAsync(seenBySecond));
+
+        Assert.Equal(AccountOperationException.ConcurrentUpdate, error.Code);
+        Assert.Equal(70m, await BalanceAsync(provider, id));
+    }
+
+    [Fact]
     public async Task ReservedPayout_IsStored_AndTheSameReferenceDoesNotPayTwice()
     {
         await using var provider = await postgres.CreateModuleAsync(_clock);

@@ -1,6 +1,5 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -29,7 +28,9 @@ namespace EuroGlobe.Accounts.Persistence.Migrations
                     balance = table.Column<decimal>(type: "numeric(19,2)", nullable: false),
                     reserved_amount = table.Column<decimal>(type: "numeric(19,2)", nullable: false),
                     status = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    last_ledger_sequence = table.Column<long>(type: "bigint", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -51,7 +52,6 @@ namespace EuroGlobe.Accounts.Persistence.Migrations
                     reference = table.Column<Guid>(type: "uuid", nullable: true),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     sequence = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn)
                 },
                 constraints: table =>
                 {
@@ -88,7 +88,8 @@ namespace EuroGlobe.Accounts.Persistence.Migrations
                 name: "ix_transactions_account_id_sequence",
                 schema: "accounts",
                 table: "transactions",
-                columns: new[] { "account_id", "sequence" });
+                columns: new[] { "account_id", "sequence" },
+                unique: true);
         }
 
         /// <inheritdoc />
