@@ -89,7 +89,7 @@ public class AccountManagementServiceTests
     {
         var owner = Guid.NewGuid();
 
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => _env.Management.CreateAsync(owner, currency));
+        await Assert.ThrowsAsync<AccountValidationException>(() => _env.Management.CreateAsync(owner, currency));
 
         Assert.Empty(await _env.Management.ListByUserAsync(owner));
         Assert.Empty(_env.Audit.Entries);

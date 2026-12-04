@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using EuroGlobe.Accounts;
+using EuroGlobe.Api.Controllers.Accounts;
 using EuroGlobe.Api.Controllers.Demo;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Jobs;
@@ -11,7 +12,7 @@ using EuroGlobe.Vaults;
 var builder = WebApplication.CreateBuilder(args);
 
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options => options.Filters.Add<AccountProblemDetailsFilter>())
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IEventBus, InMemoryEventBus>();
