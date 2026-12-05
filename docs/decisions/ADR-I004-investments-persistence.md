@@ -27,7 +27,7 @@
   | `price_quotes` | Every fetched price | (`asset_symbol`, `fetched_at`) |
 
 - **Number types:** euro amounts `numeric(19,2)` like the other modules; prices `numeric(19,8)` (a USD price converted to EUR has more decimals); units `numeric(28,10)` (0.60 EUR of Bitcoin is about 0.000007 BTC, and `InvestmentOrder` rounds units to 10 decimals).
-- **A replayed round-up is stopped by the database.** The unique (`source_transaction_id`, `asset_symbol`) index on `orders` rejects a second order for the same payment and asset, even after a restart. The in-memory check in `InvestmentPortfolio` stays as a first, cheap guard. PostgreSQL treats NULLs as distinct, so manual orders (no transaction id) are not affected. The round-up handler (next step) saves the order and the holding in one `SaveChanges`, so a rejected replay changes nothing.
+- **A replayed round-up is stopped by the database.** The unique (`source_transaction_id`, `asset_symbol`) index on `orders` rejects a second order for the same payment and asset, even after a restart. The in-memory check in `InvestmentPortfolio` stays as a first, cheap guard. PostgreSQL treats NULLs as distinct, so manual orders (no transaction id) are not affected. The round-up handler (ADR-I006) saves the order and the holding in one `SaveChanges`, so a rejected replay changes nothing.
 - **Parallel round-ups of one user:** `xmin` on `holdings` makes the second of two parallel updates fail (`DbUpdateConcurrencyException`) instead of losing units, and the unique (`portfolio_id`, `asset_symbol`) index stops two "first BTC holding" inserts. The caller retries.
 - **Round-up settings are per user, not per card.** `PaymentCompleted` has no card id, so the handler could not find a per-card setting. (On PR #29 the cards owner suggested keying by card id; that can be added later as an optional override.)
 - **Last known prices are stored**, so the ADR-I003 fallback also works right after a restart. Without `ConnectionStrings:EuroGlobe` the module keeps prices in memory (`InMemoryPriceQuoteStore`), so prices still work for teammates without Docker; everything else needs the database and fails only when used, like the Vaults module.
@@ -49,5 +49,5 @@
 - Good: portfolios, orders and prices survive restarts; a replayed `PaymentCompleted` can't buy twice; parallel round-ups can't lose units.
 - Bad / costs: one more migration per developer database; callers must retry on a concurrency conflict.
 - Follow-ups:
-  - Round-up handler (ADR-I005): claim the payment before the debit, so the account is not charged twice either.
+  - ~~Round-up handler: claim the payment before the debit, so the account is not charged twice either.~~ Done (ADR-I006).
   - A daily snapshot job for the history chart.

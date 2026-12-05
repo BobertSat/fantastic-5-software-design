@@ -42,6 +42,6 @@
   - It cannot be scaled or deployed independently (§3.2 horizontal elasticity is not demonstrated).
   - With an in-memory event bus, events published while the app is down are lost.
 - Follow-ups:
-  - Payments stops charging the round-up (member 2).
-  - `PaymentCompletedHandler` must be idempotent (dedupe by transaction id).
+  - ~~Payments stops charging the round-up (member 2).~~ Done in #19.
+  - ~~`PaymentCompletedHandler` must be idempotent (dedupe by transaction id).~~ Done: `RoundUpInvestor` with a receipt keyed by transaction id (ADR-I006).
   - Confirm this decision with the team at the next call, then mark it Accepted.
