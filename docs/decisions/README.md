@@ -55,6 +55,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I007](ADR-I007-investments-api.md) | Investments API for the overview and round-up settings | Proposed | Gap filled |
 | [I008](ADR-I008-manual-buys.md) | Buying investments from the app (manual buys) | Proposed | Gap filled |
 | [I009](ADR-I009-portfolio-history.md) | Portfolio history from daily snapshots | Proposed | Gap filled |
+| [D001](ADR-D001-dashboard-module.md) | Dashboard module for SCR-05 and the yield estimate | Proposed | Gap filled |
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
