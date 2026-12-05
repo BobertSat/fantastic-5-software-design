@@ -111,6 +111,27 @@ public sealed class ModuleTests
     }
 
     [Fact]
+    public void SnapshotJob_OnlyWithDatabase_RegisteredOnce()
+    {
+        static int Jobs(int times, params (string, string?)[] settings)
+        {
+            var services = new ServiceCollection();
+            for (var i = 0; i < times; i++)
+            {
+                services.AddInvestmentsModule(TestSupport.Configuration(settings));
+            }
+
+            // JobRegistration is internal to the Jobs module; one per AddRecurringJob call.
+            return services.Count(s => s.ServiceType == typeof(EuroGlobe.Investments.Analytics.PortfolioSnapshotJob))
+                + services.Count(s => s.ServiceType.Name == "JobRegistration");
+        }
+
+        Assert.Equal(0, Jobs(1));
+        Assert.Equal(2, Jobs(1, ("ConnectionStrings:EuroGlobe", UnusedDatabase)));
+        Assert.Equal(2, Jobs(2, ("ConnectionStrings:EuroGlobe", UnusedDatabase)));
+    }
+
+    [Fact]
     public async Task Api_WithInvestmentsModule_StartsWithoutDatabase()
     {
         await using var api = new Api();

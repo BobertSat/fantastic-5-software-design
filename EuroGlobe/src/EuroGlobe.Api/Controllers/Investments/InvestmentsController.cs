@@ -10,13 +10,14 @@ public sealed record RoundUpSettingsBody(bool Enabled, int Multiplier, IReadOnly
 
 public sealed record BuyBody(string? Asset, decimal AmountEur, string? TotpCode, Guid? AccountId);
 
-// SCR-23/24: investment overview, buying, assets and round-up settings (ADR-I007, ADR-I008). The spec defines no investment endpoints.
+// SCR-23/24: investment overview, history, buying, assets and round-up settings (ADR-I007, ADR-I008, ADR-I009). The spec defines no investment endpoints.
 [ApiController]
 [InvestmentProblemDetails]
 [Route("api/investments")]
 public sealed class InvestmentsController(ICurrentUser currentUser, IInvestmentService investments) : ControllerBase
 {
     public const int DefaultTake = 50;
+    public const int DefaultDays = 30;
 
     // Public market data: no sign-in needed.
     [HttpGet("assets")]
@@ -64,6 +65,16 @@ public sealed class InvestmentsController(ICurrentUser currentUser, IInvestmentS
     public async Task<IActionResult> Orders([FromQuery] int take = DefaultTake, CancellationToken cancellationToken = default) =>
         currentUser.UserId is { } userId
             ? Ok(await investments.GetOrdersAsync(userId, take, cancellationToken))
+            : Unauthorized();
+
+    // SCR-23 history chart: one point per day from the daily snapshot job (ADR-I009).
+    [HttpGet("performance")]
+    [ProducesResponseType<PerformanceView>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Performance([FromQuery] int days = DefaultDays, CancellationToken cancellationToken = default) =>
+        currentUser.UserId is { } userId
+            ? Ok(await investments.GetPerformanceAsync(userId, days, cancellationToken))
             : Unauthorized();
 
     // SCR-23 "Invest": buy now for a EUR amount, confirmed with a 2FA code (ADR-I008).
