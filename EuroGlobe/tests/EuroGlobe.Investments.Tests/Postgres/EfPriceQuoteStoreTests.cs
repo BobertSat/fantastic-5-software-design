@@ -35,7 +35,7 @@ public sealed class EfPriceQuoteStoreTests(PostgresFixture postgres)
         {
             await store.SaveAsync(new PriceQuote("BTC", 80000m, Now.AddHours(-2), "CoinGecko"), CancellationToken.None);
             await store.SaveAsync(new PriceQuote("BTC", 81000.12345678m, Now.AddHours(-1), "CoinGecko"), CancellationToken.None);
-            await store.SaveAsync(new PriceQuote("SPY", 500m, Now, "Stooq"), CancellationToken.None);
+            await store.SaveAsync(new PriceQuote("SPY", 500m, Now, "Yahoo Finance"), CancellationToken.None);
             return true;
         });
 
