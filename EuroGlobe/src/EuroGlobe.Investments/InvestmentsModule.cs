@@ -1,3 +1,4 @@
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Investments.Analytics;
 using EuroGlobe.Investments.Application;
 using EuroGlobe.Investments.MarketData;
@@ -54,6 +55,7 @@ public static class InvestmentsModule
         services.TryAddScoped<RoundUpInvestor>();
         services.TryAddScoped<IInvestmentService, InvestmentService>();
         services.TryAddScoped<IManualBuyService, ManualBuyService>();
+        services.TryAddScoped<IInvestmentSummaryService, InvestmentSummaryService>();
         if (!string.IsNullOrWhiteSpace(connectionString))
         {
             services.AddHostedService<RoundUpSubscriber>();

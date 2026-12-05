@@ -3,6 +3,7 @@ using EuroGlobe.Accounts;
 using EuroGlobe.Api.Controllers.Accounts;
 using EuroGlobe.Api.Controllers.Demo;
 using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Dashboard;
 using EuroGlobe.Identity;
 using EuroGlobe.Investments;
 using EuroGlobe.Jobs;
@@ -28,6 +29,7 @@ builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddVaultsModule(builder.Configuration);
 builder.Services.AddLeasingModule(builder.Configuration);
 builder.Services.AddInvestmentsModule(builder.Configuration);
+builder.Services.AddDashboardModule();
 
 var app = builder.Build();
 
