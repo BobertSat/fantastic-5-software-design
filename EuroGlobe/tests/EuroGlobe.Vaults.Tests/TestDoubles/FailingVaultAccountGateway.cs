@@ -28,6 +28,9 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
 
     public TimeSpan ReleaseDelay { get; set; }
 
+    // Completes when a release starts, so a test can act while the caller holds its lock instead of guessing a delay.
+    public TaskCompletionSource ReleaseStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     // A release of exactly this amount fails, so a test can make one request fail and others succeed.
     public decimal? FailReleaseOf { get; set; }
 
@@ -65,6 +68,7 @@ internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inn
 
     public async Task ReleaseAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default)
     {
+        ReleaseStarted.TrySetResult();
         if (ReleaseDelay > TimeSpan.Zero)
         {
             await Task.Delay(ReleaseDelay, cancellationToken);
