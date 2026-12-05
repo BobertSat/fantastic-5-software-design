@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -36,6 +37,7 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
             builder.UseSetting("ConnectionStrings:EuroGlobe", connectionString);
             builder.UseSetting("Jobs:SchedulerEnabled", "false");
             builder.UseSetting("Identity:Jwt:SigningKey", "");
+            builder.UseSetting("Demo:EnableAdminEndpoints", "true");
             builder.ConfigureTestServices(services =>
             {
                 services.AddHttpContextAccessor();
@@ -50,6 +52,15 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
                 services.RemoveAll<IScaService>();
                 services.AddSingleton<IScaService>(sca);
             });
+        }
+
+        // The jobs tables, for running a job through the admin endpoint.
+        public async Task MigrateJobsAsync()
+        {
+            await using var scope = Services.CreateAsyncScope();
+            var jobs = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "EuroGlobe.Jobs")
+                .GetTypes().Single(t => t.IsSubclassOf(typeof(DbContext)));
+            await ((DbContext)scope.ServiceProvider.GetRequiredService(jobs)).Database.MigrateAsync();
         }
 
         // The fixture has already applied the investments migrations.
@@ -87,6 +98,25 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
     }
 
     [Fact]
+    public async Task SnapshotJob_RunFromTheAdminEndpoint_ShowsUpInPerformance()
+    {
+        _kyc.Verified[Jonas] = true;
+        _accounts.AddAccount(Jonas);
+        var api = new Api(await postgres.CreateDatabaseAsync(), _kyc, _accounts, _sca, _prices);
+        _apis.Add(api);
+        await api.MigrateJobsAsync();
+        var client = api.Client(Jonas);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/investments/orders", new { asset = "BTC", amountEur = 100m, totpCode = "123456" })).StatusCode);
+
+        var run = await client.PostAsync("/api/admin/jobs/investment-snapshots/run", null);
+        var performance = await client.GetFromJsonAsync<JsonElement>("/api/investments/performance?days=1");
+
+        Assert.True(run.IsSuccessStatusCode, await run.Content.ReadAsStringAsync());
+        var point = Assert.Single(performance.GetProperty("points").EnumerateArray());
+        Assert.Equal((100m, 100m), (point.GetProperty("valueEur").GetDecimal(), point.GetProperty("investedEur").GetDecimal()));
+    }
+
+    [Fact]
     public async Task Assets_NoSignInNeeded()
     {
         var client = await ClientAsync();
@@ -101,6 +131,7 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
     [InlineData("GET", "/api/investments/round-up-settings")]
     [InlineData("PUT", "/api/investments/round-up-settings")]
     [InlineData("GET", "/api/investments/portfolio")]
+    [InlineData("GET", "/api/investments/performance")]
     [InlineData("GET", "/api/investments/orders")]
     [InlineData("POST", "/api/investments/orders")]
     [InlineData("GET", "/api/investments/round-ups")]
@@ -194,23 +225,26 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
         var portfolio = await client.GetFromJsonAsync<JsonElement>("/api/investments/portfolio");
         var orders = await client.GetFromJsonAsync<JsonElement>("/api/investments/orders?take=10");
         var roundUps = await client.GetFromJsonAsync<JsonElement>("/api/investments/round-ups");
+        var performance = await client.GetFromJsonAsync<JsonElement>("/api/investments/performance");
 
         Assert.Equal(0m, portfolio.GetProperty("investedEur").GetDecimal());
         Assert.True(portfolio.GetProperty("pricesComplete").GetBoolean());
         Assert.Equal(0, orders.GetArrayLength());
         Assert.Equal(0, roundUps.GetArrayLength());
+        Assert.Equal(0, performance.GetProperty("points").GetArrayLength());
     }
 
     [Theory]
-    [InlineData("/api/investments/orders?take=0")]
-    [InlineData("/api/investments/round-ups?take=500")]
-    public async Task Lists_TakeOutOfRange_400(string url)
+    [InlineData("/api/investments/orders?take=0", "take")]
+    [InlineData("/api/investments/round-ups?take=500", "take")]
+    [InlineData("/api/investments/performance?days=0", "days")]
+    public async Task Lists_OutOfRange_400(string url, string field)
     {
         var client = await ClientAsync(Jonas);
 
         var problem = await ProblemAsync(await client.GetAsync(url), HttpStatusCode.BadRequest);
 
-        Assert.True(problem.GetProperty("errors").TryGetProperty("take", out _));
+        Assert.True(problem.GetProperty("errors").TryGetProperty(field, out _));
     }
 
     [Fact]

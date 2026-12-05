@@ -13,6 +13,7 @@ public sealed class InvestmentServiceTests(PostgresFixture postgres)
 {
     private static readonly Guid Jonas = Guid.NewGuid();
     private static readonly Guid Ona = Guid.NewGuid();
+    private static readonly DateOnly Today = DateOnly.FromDateTime(TestSupport.Now.UtcDateTime);
 
     private static readonly AllocationView[] AllBitcoin = [new("BTC", 100m)];
 
@@ -199,6 +200,67 @@ public sealed class InvestmentServiceTests(PostgresFixture postgres)
         Assert.Single(await ServiceAsync(h, s => s.GetRoundUpsAsync(Jonas, 1)));
         Assert.Empty(await ServiceAsync(h, s => s.GetOrdersAsync(Ona, 50)));
         Assert.Empty(await ServiceAsync(h, s => s.GetRoundUpsAsync(Ona, 50)));
+    }
+
+    private static Task SnapshotAsync(RoundUpHarness h, Guid userId, int daysAgo, decimal value, decimal invested) =>
+        h.WithDbAsync(db =>
+        {
+            db.Snapshots.Add(new PortfolioSnapshot(userId, Today.AddDays(-daysAgo), value, invested));
+            return db.SaveChangesAsync();
+        });
+
+    [Fact]
+    public async Task Performance_NoHistory_IsEmpty()
+    {
+        await using var h = await HarnessAsync();
+
+        var performance = await ServiceAsync(h, s => s.GetPerformanceAsync(Jonas, 30));
+
+        Assert.Equal((Today.AddDays(-29), Today, 0m, 0m), (performance.From, performance.To, performance.GainEur, performance.EndValueEur));
+        Assert.Empty(performance.Points);
+    }
+
+    [Fact]
+    public async Task Performance_GainIsTheMarketMoveWithoutNewMoney()
+    {
+        await using var h = await HarnessAsync();
+        await SnapshotAsync(h, Jonas, 30, 1m, 1m); // outside a 30-day window
+        await SnapshotAsync(h, Jonas, 2, 100m, 100m);
+        await SnapshotAsync(h, Jonas, 1, 110m, 100m);
+        await SnapshotAsync(h, Jonas, 0, 160m, 150m); // €50 more invested, worth €10 more than put in
+        await SnapshotAsync(h, Ona, 0, 999m, 1m);
+
+        var performance = await ServiceAsync(h, s => s.GetPerformanceAsync(Jonas, 30));
+
+        Assert.Equal((100m, 160m, 50m, 10m, 6.67m),
+            (performance.StartValueEur, performance.EndValueEur, performance.NetInvestedEur, performance.GainEur, performance.GainPercent));
+        Assert.Equal([(Today.AddDays(-2), 0m, 0m), (Today.AddDays(-1), 10m, 10.00m), (Today, 10m, 6.67m)],
+            performance.Points.Select(p => (p.Date, p.ProfitEur, p.YieldPercent)));
+    }
+
+    [Fact]
+    public async Task Performance_ShorterWindow_StartsLater()
+    {
+        await using var h = await HarnessAsync();
+        await SnapshotAsync(h, Jonas, 2, 100m, 100m);
+        await SnapshotAsync(h, Jonas, 1, 110m, 100m);
+        await SnapshotAsync(h, Jonas, 0, 160m, 150m);
+
+        var performance = await ServiceAsync(h, s => s.GetPerformanceAsync(Jonas, 2));
+
+        Assert.Equal((2, 110m, 0m, 0m), (performance.Points.Count, performance.StartValueEur, performance.GainEur, performance.GainPercent));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(366)]
+    public async Task Performance_DaysOutOfRange_IsAValidationError(int days)
+    {
+        await using var h = await HarnessAsync();
+
+        var error = await Assert.ThrowsAsync<InvestmentValidationException>(() => ServiceAsync(h, s => s.GetPerformanceAsync(Jonas, days)));
+
+        Assert.Equal("days", error.Field);
     }
 
     [Theory]

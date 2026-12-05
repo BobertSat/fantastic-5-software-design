@@ -1,4 +1,5 @@
 using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Contracts.Time;
 using EuroGlobe.Investments.Domain;
 using EuroGlobe.Investments.MarketData;
 using EuroGlobe.Investments.Persistence;
@@ -22,16 +23,20 @@ public interface IInvestmentService
     Task<IReadOnlyList<OrderView>> GetOrdersAsync(Guid userId, int take, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<RoundUpView>> GetRoundUpsAsync(Guid userId, int take, CancellationToken cancellationToken = default);
+
+    Task<PerformanceView> GetPerformanceAsync(Guid userId, int days, CancellationToken cancellationToken = default);
 }
 
 internal sealed class InvestmentService(
     InvestmentsDbContext db,
     IAssetCatalog catalog,
     IMarketPriceService prices,
-    IKycStatusService kyc) : IInvestmentService
+    IKycStatusService kyc,
+    IClock clock) : IInvestmentService
 {
     public const int MaxTake = 200;
     public const int MaxAllocations = 10;
+    public const int MaxDays = 365;
 
     public async Task<IReadOnlyList<AssetView>> GetAssetsAsync(CancellationToken cancellationToken = default)
     {
@@ -157,6 +162,33 @@ internal sealed class InvestmentService(
             .Take(take)
             .Select(r => new RoundUpView(r.TransactionId, r.RoundedAmountEur, r.AmountEur, r.Status, r.ReasonCode, r.CreatedAt))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PerformanceView> GetPerformanceAsync(Guid userId, int days, CancellationToken cancellationToken = default)
+    {
+        if (days is < 1 or > MaxDays)
+        {
+            throw new InvestmentValidationException("days", $"Must be between 1 and {MaxDays}.");
+        }
+
+        var to = clock.Today;
+        var from = to.AddDays(1 - days);
+        var points = await db.Snapshots.AsNoTracking()
+            .Where(s => s.UserId == userId && s.Date >= from && s.Date <= to)
+            .OrderBy(s => s.Date)
+            .Select(s => new PerformancePointView(s.Date, s.ValueEur, s.InvestedEur, s.ValueEur - s.InvestedEur, 0m))
+            .ToListAsync(cancellationToken);
+        points = points.Select(p => p with { YieldPercent = Percent(p.ProfitEur, p.InvestedEur) }).ToList();
+
+        if (points.Count == 0)
+        {
+            return new PerformanceView(from, to, 0m, 0m, 0m, 0m, 0m, points);
+        }
+
+        var (start, end) = (points[0], points[^1]);
+        var netInvested = end.InvestedEur - start.InvestedEur;
+        var gain = end.ValueEur - start.ValueEur - netInvested;
+        return new PerformanceView(from, to, start.ValueEur, end.ValueEur, netInvested, gain, Percent(gain, start.ValueEur + netInvested), points);
     }
 
     private async Task<PriceView?> PriceAsync(string symbol, CancellationToken cancellationToken)

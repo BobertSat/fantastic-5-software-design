@@ -66,5 +66,5 @@
   - `take` without paging: older items beyond 200 can't be listed yet.
 - Follow-ups:
   - ~~Manual buys (`POST /api/investments/orders`) with KYC, 2FA and a fresh price.~~ Done in ADR-I008.
-  - Portfolio history and performance (daily snapshots).
+  - ~~Portfolio history and performance (daily snapshots).~~ Done in ADR-I009.
   - Dashboard summary for member 5's dashboard module.

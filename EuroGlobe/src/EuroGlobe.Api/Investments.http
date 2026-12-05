@@ -1,4 +1,4 @@
-# Investments demo (VS / Rider / VS Code REST Client), following SCR-23 and SCR-24 (ADR-I007, ADR-I008).
+# Investments demo (VS / Rider / VS Code REST Client), following SCR-23 and SCR-24 (ADR-I007, ADR-I008, ADR-I009).
 # Run the API in Development with a local PostgreSQL (ADR-J005). First do Identity.http (register, log in, 2FA:
 # that makes you KYC-verified) and Accounts.http (deposit, card), then paste the token here.
 # Prices come from CoinGecko / Yahoo Finance (ADR-I005); an optional CoinGecko key goes in the environment variable
@@ -60,11 +60,19 @@ Content-Type: application/json
 GET {{baseUrl}}/api/investments/portfolio
 Authorization: Bearer {{token}}
 
-### 9. Order history, newest first (take 1-200)
+### 9. Take today's snapshot now instead of waiting for 22:00 UTC (Development, Demo:EnableAdminEndpoints=true)
+POST {{baseUrl}}/api/admin/jobs/investment-snapshots/run
+Authorization: Bearer {{token}}
+
+### 10. Performance over the last 30 days (1-365): one point per day, and the gain without the money you added
+GET {{baseUrl}}/api/investments/performance?days=30
+Authorization: Bearer {{token}}
+
+### 11. Order history, newest first (take 1-200)
 GET {{baseUrl}}/api/investments/orders?take=20
 Authorization: Bearer {{token}}
 
-### 10. Turn round-ups off again (always allowed)
+### 12. Turn round-ups off again (always allowed)
 PUT {{baseUrl}}/api/investments/round-up-settings
 Authorization: Bearer {{token}}
 Content-Type: application/json

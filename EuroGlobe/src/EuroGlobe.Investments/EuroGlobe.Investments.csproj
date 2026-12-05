@@ -12,10 +12,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EuroGlobe.Contracts\EuroGlobe.Contracts.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Analytics\" />
+    <!-- AddRecurringJob for the daily portfolio snapshot (ADR-I009), as Leasing and Vaults do. -->
+    <ProjectReference Include="..\EuroGlobe.Jobs\EuroGlobe.Jobs.csproj" />
   </ItemGroup>
 
   <ItemGroup>

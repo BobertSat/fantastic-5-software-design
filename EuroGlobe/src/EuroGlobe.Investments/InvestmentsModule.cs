@@ -1,7 +1,9 @@
+using EuroGlobe.Investments.Analytics;
 using EuroGlobe.Investments.Application;
 using EuroGlobe.Investments.MarketData;
 using EuroGlobe.Investments.Persistence;
 using EuroGlobe.Investments.RoundUps;
+using EuroGlobe.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +57,12 @@ public static class InvestmentsModule
         if (!string.IsNullOrWhiteSpace(connectionString))
         {
             services.AddHostedService<RoundUpSubscriber>();
+
+            // The daily history for the performance chart (ADR-I009). Guarded: AddRecurringJob would register it twice.
+            if (services.All(d => d.ServiceType != typeof(PortfolioSnapshotJob)))
+            {
+                services.AddRecurringJob<PortfolioSnapshotJob>();
+            }
         }
 
         return services;
