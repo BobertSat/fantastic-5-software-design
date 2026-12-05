@@ -52,3 +52,17 @@ public sealed record RoundUpView(
     RoundUpStatus Status,
     string? ReasonCode,
     DateTimeOffset CreatedAt);
+
+// One day of the history chart (ADR-I009).
+public sealed record PerformancePointView(DateOnly Date, decimal ValueEur, decimal InvestedEur, decimal ProfitEur, decimal YieldPercent);
+
+// GainEur is what the market did over the period: the change in value minus the money put in meanwhile.
+public sealed record PerformanceView(
+    DateOnly From,
+    DateOnly To,
+    decimal StartValueEur,
+    decimal EndValueEur,
+    decimal NetInvestedEur,
+    decimal GainEur,
+    decimal GainPercent,
+    IReadOnlyList<PerformancePointView> Points);
