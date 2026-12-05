@@ -25,6 +25,8 @@ internal sealed class RoundUpHarness : IAsyncDisposable
 
     public FakeAuditLog Audit { get; } = new();
 
+    public FakeKycStatusService Kyc { get; } = new();
+
     public static RoundUpHarness Create(string connectionString)
     {
         RoundUpHarness? harness = null;
@@ -35,6 +37,7 @@ internal sealed class RoundUpHarness : IAsyncDisposable
         // Registered before the module, so its TryAdd keeps these.
         services.AddSingleton<IAccountService>(_ => harness!.Accounts);
         services.AddSingleton<IAuditLog>(_ => harness!.Audit);
+        services.AddSingleton<IKycStatusService>(_ => harness!.Kyc);
         services.AddScoped<IMarketPriceService>(_ => harness!.Prices);
         services.AddInvestmentsModule(TestSupport.Configuration(("ConnectionStrings:EuroGlobe", connectionString)));
         harness = new RoundUpHarness(services.BuildServiceProvider(validateScopes: true));
