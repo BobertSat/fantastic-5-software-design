@@ -50,4 +50,4 @@
   - History starts on the day the job first runs; days when the app was down or a price was missing have no point.
   - The value is the price at 22:00 UTC, not an official closing price.
 - Follow-ups:
-  - Dashboard summary for the Dashboard module (member 5).
+  - ~~Dashboard summary for the Dashboard module (member 5).~~ Done: `IInvestmentSummaryService` (ADR-D001).
