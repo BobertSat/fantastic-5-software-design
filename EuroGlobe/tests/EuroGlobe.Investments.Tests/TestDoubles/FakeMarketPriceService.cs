@@ -9,6 +9,9 @@ internal sealed class FakeMarketPriceService : IMarketPriceService
 
     public ConcurrentQueue<string> Calls { get; } = new();
 
+    // Assets whose price comes back as a stale fallback (ADR-I003).
+    public ConcurrentDictionary<string, bool> Stale { get; } = new();
+
     public Task<MarketPrice> GetCurrentPriceAsync(string assetSymbol, CancellationToken cancellationToken = default)
     {
         Calls.Enqueue(assetSymbol);
@@ -18,6 +21,6 @@ internal sealed class FakeMarketPriceService : IMarketPriceService
             throw new PriceUnavailableException(assetSymbol);
         }
 
-        return Task.FromResult(new MarketPrice(assetSymbol, price, TestSupport.Now, "Fake", false));
+        return Task.FromResult(new MarketPrice(assetSymbol, price, TestSupport.Now, "Fake", Stale.ContainsKey(assetSymbol)));
     }
 }

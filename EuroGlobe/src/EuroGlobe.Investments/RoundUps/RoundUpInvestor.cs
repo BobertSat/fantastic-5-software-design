@@ -174,6 +174,7 @@ internal sealed class RoundUpInvestor(
             // Start from the database each time: another round-up of the same user may have changed the holdings.
             db.ChangeTracker.Clear();
             var receipt = await db.RoundUpReceipts.SingleAsync(r => r.TransactionId == transactionId);
+            await using var transaction = await PortfolioLock.BeginAsync(db, receipt.UserId);
             var portfolio = await db.Portfolios.Include(p => p.Holdings).SingleOrDefaultAsync(p => p.UserId == receipt.UserId);
             if (portfolio is null)
             {
@@ -193,6 +194,7 @@ internal sealed class RoundUpInvestor(
             try
             {
                 await db.SaveChangesAsync(CancellationToken.None);
+                await transaction.CommitAsync(CancellationToken.None);
                 await AuditAsync(receipt, "ROUND_UP_INVESTED", string.Join(", ", orders.Select(o => $"{o.Asset} {Eur(o.AmountEur)}")));
                 return;
             }
@@ -203,6 +205,8 @@ internal sealed class RoundUpInvestor(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Round-up {TransactionId} was charged but its orders could not be saved.", transactionId);
+                // The failed transaction can't run more commands; the receipt is updated outside it.
+                await transaction.RollbackAsync(CancellationToken.None);
                 db.ChangeTracker.Clear();
                 var charged = await db.RoundUpReceipts.SingleAsync(r => r.TransactionId == transactionId);
                 charged.MarkInvestingFailed(InvestingFailed, clock.UtcNow);

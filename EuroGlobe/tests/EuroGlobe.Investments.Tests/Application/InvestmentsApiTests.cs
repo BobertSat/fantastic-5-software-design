@@ -28,7 +28,7 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
         public Guid? UserId => Guid.TryParse(http.HttpContext?.Request.Headers[UserHeader], out var id) ? id : null;
     }
 
-    private sealed class Api(string connectionString, FakeKycStatusService kyc) : WebApplicationFactory<Program>
+    private sealed class Api(string connectionString, FakeKycStatusService kyc, FakeAccountService accounts, FakeScaService sca, FakeMarketPriceService prices) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -44,7 +44,11 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
                 services.RemoveAll<IKycStatusService>();
                 services.AddSingleton<IKycStatusService>(kyc);
                 services.RemoveAll<IMarketPriceService>();
-                services.AddScoped<IMarketPriceService, FakeMarketPriceService>();
+                services.AddSingleton<IMarketPriceService>(prices);
+                services.RemoveAll<IAccountService>();
+                services.AddSingleton<IAccountService>(accounts);
+                services.RemoveAll<IScaService>();
+                services.AddSingleton<IScaService>(sca);
             });
         }
 
@@ -62,6 +66,9 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
     }
 
     private readonly FakeKycStatusService _kyc = new();
+    private readonly FakeAccountService _accounts = new();
+    private readonly FakeScaService _sca = new();
+    private readonly FakeMarketPriceService _prices = new();
     private readonly List<Api> _apis = [];
 
     public void Dispose()
@@ -74,7 +81,7 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
 
     private async Task<HttpClient> ClientAsync(Guid? userId = null)
     {
-        var api = new Api(await postgres.CreateDatabaseAsync(), _kyc);
+        var api = new Api(await postgres.CreateDatabaseAsync(), _kyc, _accounts, _sca, _prices);
         _apis.Add(api);
         return api.Client(userId);
     }
@@ -95,12 +102,13 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
     [InlineData("PUT", "/api/investments/round-up-settings")]
     [InlineData("GET", "/api/investments/portfolio")]
     [InlineData("GET", "/api/investments/orders")]
+    [InlineData("POST", "/api/investments/orders")]
     [InlineData("GET", "/api/investments/round-ups")]
     public async Task UserEndpoints_NotSignedIn_401(string method, string url)
     {
         var client = await ClientAsync();
         var request = new HttpRequestMessage(new HttpMethod(method), url);
-        if (method == "PUT")
+        if (method is "PUT" or "POST")
         {
             request.Content = JsonContent.Create(new { enabled = false, multiplier = 1, allocations = new[] { new { asset = "BTC", percent = 100 } } });
         }
@@ -203,6 +211,61 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
         var problem = await ProblemAsync(await client.GetAsync(url), HttpStatusCode.BadRequest);
 
         Assert.True(problem.GetProperty("errors").TryGetProperty("take", out _));
+    }
+
+    [Fact]
+    public async Task Buy_ValidCode_201WithTheOrder()
+    {
+        _kyc.Verified[Jonas] = true;
+        _accounts.AddAccount(Jonas);
+        var client = await ClientAsync(Jonas);
+
+        var response = await client.PostAsJsonAsync("/api/investments/orders", new { asset = "BTC", amountEur = 100m, totpCode = "123456" });
+        var orders = await client.GetFromJsonAsync<JsonElement>("/api/investments/orders");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var order = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(("BTC", 0.0025m, "Manual"), (order.GetProperty("asset").GetString(), order.GetProperty("units").GetDecimal(), order.GetProperty("source").ToString()));
+        Assert.Equal(1, orders.GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData(FakeScaService.WrongCode, HttpStatusCode.Forbidden, "INVALID_TOTP")]
+    [InlineData(null, HttpStatusCode.BadRequest, "VALIDATION_FAILED")]
+    public async Task Buy_BadCode_ProblemWithCode(string? code, HttpStatusCode status, string expected)
+    {
+        _kyc.Verified[Jonas] = true;
+        _accounts.AddAccount(Jonas);
+        var client = await ClientAsync(Jonas);
+
+        var response = await client.PostAsJsonAsync("/api/investments/orders", new { asset = "BTC", amountEur = 100m, totpCode = code });
+
+        Assert.Equal(expected, (await ProblemAsync(response, status)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Buy_OnlyAStalePrice_503()
+    {
+        _kyc.Verified[Jonas] = true;
+        _accounts.AddAccount(Jonas);
+        _prices.Stale["BTC"] = true;
+        var client = await ClientAsync(Jonas);
+
+        var response = await client.PostAsJsonAsync("/api/investments/orders", new { asset = "BTC", amountEur = 100m, totpCode = "123456" });
+
+        Assert.Equal("PRICE_UNAVAILABLE", (await ProblemAsync(response, HttpStatusCode.ServiceUnavailable)).GetProperty("code").GetString());
+        Assert.Empty(_accounts.Debits);
+    }
+
+    [Fact]
+    public async Task Buy_SomeoneElsesAccount_404()
+    {
+        _kyc.Verified[Jonas] = true;
+        var client = await ClientAsync(Jonas);
+
+        var response = await client.PostAsJsonAsync("/api/investments/orders", new { asset = "BTC", amountEur = 100m, totpCode = "123456", accountId = Guid.NewGuid() });
+
+        Assert.Equal("ACCOUNT_NOT_FOUND", (await ProblemAsync(response, HttpStatusCode.NotFound)).GetProperty("code").GetString());
     }
 
     private static async Task<JsonElement> ProblemAsync(HttpResponseMessage response, HttpStatusCode expected)
