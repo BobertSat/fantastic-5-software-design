@@ -133,7 +133,8 @@ public sealed class WithdrawalExpiryJobTests(PostgresFixture postgres) : IAsyncL
         _harness.Gateway.ReleaseDelay = TimeSpan.FromMilliseconds(500);
 
         var job = Task.Run(() => RunAsync(Expiry.AddMinutes(1)));
-        await Task.Delay(150);
+        // Wait until the job is releasing (it holds the lock now); a fixed delay was too short on a busy machine.
+        await _harness.Gateway.ReleaseStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
         var vote = await CaptureAsync(() => _vault.VoteAsync(_vault.Laura, created.Id, WithdrawalDecision.Approve));
         var context = await job;
 
