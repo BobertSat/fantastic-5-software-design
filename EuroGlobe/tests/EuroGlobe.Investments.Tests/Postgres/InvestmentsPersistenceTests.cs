@@ -55,7 +55,7 @@ public sealed class InvestmentsPersistenceTests(PostgresFixture postgres)
         var tables = await ReadAsync(await postgres.CreateDatabaseAsync(),
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'investments' ORDER BY table_name");
 
-        Assert.Equal(["__EFMigrationsHistory", "holdings", "orders", "portfolio_snapshots", "portfolios", "price_quotes", "round_up_settings"], tables);
+        Assert.Equal(["__EFMigrationsHistory", "holdings", "orders", "portfolio_snapshots", "portfolios", "price_quotes", "round_up_receipts", "round_up_settings"], tables);
     }
 
     [Theory]

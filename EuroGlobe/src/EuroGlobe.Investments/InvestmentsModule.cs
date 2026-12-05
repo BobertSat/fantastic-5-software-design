@@ -1,5 +1,6 @@
 using EuroGlobe.Investments.MarketData;
 using EuroGlobe.Investments.Persistence;
+using EuroGlobe.Investments.RoundUps;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,7 @@ public static class InvestmentsModule
     internal const string MissingConnectionStringMessage =
         "The investments module needs ConnectionStrings:EuroGlobe (see ADR-J005 for the local Docker setup).";
 
-    // Needs IClock (AddEuroGlobeJobs) and, from later steps, IAccountService and IEventBus.
+    // Needs IClock (AddEuroGlobeJobs), IEventBus, and for round-ups IAccountService and IAuditLog (Accounts module).
     public static IServiceCollection AddInvestmentsModule(this IServiceCollection services, IConfiguration configuration)
     {
         // The app must still start without a database (teammates without Docker); only using it fails.
@@ -45,6 +46,13 @@ public static class InvestmentsModule
 
         services.TryAddScoped<IMarketPriceService, MarketPriceService>();
         AddPriceSources(services, configuration);
+
+        // Round-ups need the receipts table, so without a database payments simply aren't rounded up (ADR-I006).
+        services.TryAddScoped<RoundUpInvestor>();
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            services.AddHostedService<RoundUpSubscriber>();
+        }
 
         return services;
     }
