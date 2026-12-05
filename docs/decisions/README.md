@@ -51,6 +51,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |
 | [I004](ADR-I004-investments-persistence.md) | Investments data in PostgreSQL | Proposed | Gap filled |
 | [I005](ADR-I005-market-data-sources.md) | Market data from CoinGecko, Yahoo Finance and the ECB rate | Proposed | Gap filled |
+| [I006](ADR-I006-round-up-investing.md) | Charging and investing the card round-up | Proposed | Partly |
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |

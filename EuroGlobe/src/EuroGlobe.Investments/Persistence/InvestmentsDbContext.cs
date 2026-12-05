@@ -34,6 +34,8 @@ internal sealed class InvestmentsDbContext(DbContextOptions<InvestmentsDbContext
 
     public DbSet<PriceQuote> PriceQuotes => Set<PriceQuote>();
 
+    public DbSet<RoundUpReceipt> RoundUpReceipts => Set<RoundUpReceipt>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -43,6 +45,22 @@ internal sealed class InvestmentsDbContext(DbContextOptions<InvestmentsDbContext
         modelBuilder.Entity<RoundUpSettings>(ConfigureRoundUpSettings);
         modelBuilder.Entity<PortfolioSnapshot>(ConfigureSnapshot);
         modelBuilder.Entity<PriceQuote>(ConfigurePriceQuote);
+        modelBuilder.Entity<RoundUpReceipt>(ConfigureRoundUpReceipt);
+    }
+
+    private static void ConfigureRoundUpReceipt(EntityTypeBuilder<RoundUpReceipt> r)
+    {
+        r.ToTable("round_up_receipts");
+        // The payment's transaction id: inserting the same payment twice fails, so it is charged at most once (ADR-I006).
+        r.HasKey(x => x.TransactionId);
+        r.Property(x => x.TransactionId).ValueGeneratedNever();
+        r.HasIndex(x => new { x.UserId, x.CreatedAt });
+        // "Charged but not invested" receipts are looked up to finish them later.
+        r.HasIndex(x => x.Status);
+        r.Property(x => x.RoundedAmountEur).HasColumnType(Money);
+        r.Property(x => x.AmountEur).HasColumnType(Money);
+        r.Property(x => x.Status).HasConversion<string>().HasMaxLength(EnumLength);
+        r.Property(x => x.ReasonCode).HasMaxLength(RoundUpReceipt.MaxCodeLength);
     }
 
     private static void ConfigurePortfolio(EntityTypeBuilder<InvestmentPortfolio> p)
