@@ -8,7 +8,9 @@ public sealed record AllocationBody(string Asset, decimal Percent);
 
 public sealed record RoundUpSettingsBody(bool Enabled, int Multiplier, IReadOnlyList<AllocationBody>? Allocations);
 
-// SCR-23/24: investment overview, assets and round-up settings (ADR-I007). The spec defines no investment endpoints.
+public sealed record BuyBody(string? Asset, decimal AmountEur, string? TotpCode, Guid? AccountId);
+
+// SCR-23/24: investment overview, buying, assets and round-up settings (ADR-I007, ADR-I008). The spec defines no investment endpoints.
 [ApiController]
 [InvestmentProblemDetails]
 [Route("api/investments")]
@@ -63,6 +65,26 @@ public sealed class InvestmentsController(ICurrentUser currentUser, IInvestmentS
         currentUser.UserId is { } userId
             ? Ok(await investments.GetOrdersAsync(userId, take, cancellationToken))
             : Unauthorized();
+
+    // SCR-23 "Invest": buy now for a EUR amount, confirmed with a 2FA code (ADR-I008).
+    [HttpPost("orders")]
+    [ProducesResponseType<OrderView>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Buy(BuyBody body, [FromServices] IManualBuyService buyer, CancellationToken cancellationToken)
+    {
+        if (currentUser.UserId is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        var order = await buyer.BuyAsync(userId, new BuyRequest(body.Asset ?? "", body.AmountEur, body.TotpCode, body.AccountId), cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, order);
+    }
 
     // Every card payment's round-up and what happened to it (invested, skipped and why, failed).
     [HttpGet("round-ups")]

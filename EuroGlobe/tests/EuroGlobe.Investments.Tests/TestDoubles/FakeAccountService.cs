@@ -2,7 +2,7 @@ using EuroGlobe.Contracts.Interfaces;
 
 namespace EuroGlobe.Investments.Tests.TestDoubles;
 
-// The part of IAccountService the round-up uses: listing accounts and the all-or-nothing debit.
+// The part of IAccountService Investments uses: listing accounts, the all-or-nothing debit and the refund credit.
 internal sealed class FakeAccountService : IAccountService
 {
     private readonly Lock _gate = new();
@@ -10,6 +10,10 @@ internal sealed class FakeAccountService : IAccountService
     private readonly List<AccountSummary> _accounts = [];
 
     public List<(Guid AccountId, IReadOnlyList<LedgerLine> Lines, Guid? Reference)> Debits { get; } = [];
+
+    public List<(Guid AccountId, decimal Amount, string Description)> Credits { get; } = [];
+
+    public Exception? CreditFails { get; set; }
 
     public int DebitCalls { get; private set; }
 
@@ -64,12 +68,26 @@ internal sealed class FakeAccountService : IAccountService
         return Task.CompletedTask;
     }
 
+    public Task CreditAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default)
+    {
+        lock (_gate)
+        {
+            if (CreditFails is not null)
+            {
+                throw CreditFails;
+            }
+
+            Credits.Add((accountId, amount, description));
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<decimal> GetBalanceAsync(Guid accountId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<decimal> GetAvailableBalanceAsync(Guid accountId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task ReserveAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task ReleaseAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DebitAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task CreditAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<Guid> TransferAsync(Guid fromAccountId, string toIban, decimal amount, string currency, string totpCode, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<AccountSummary> OpenGroupAccountAsync(Guid ownerId, string currency, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<Guid> TransferReservedAsync(Guid fromAccountId, string toIban, decimal amount, Guid reference, CancellationToken cancellationToken = default) => throw new NotSupportedException();

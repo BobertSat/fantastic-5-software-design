@@ -29,7 +29,7 @@
      - An unexpected error → `Failed / DEBIT_FAILED`.
      - On success the receipt is saved as `Charged` with the account id right away.
   7. **Invest:** save the orders (`InvestmentOrder.CreateRoundUp`), the holdings and receipt `Completed` in one `SaveChanges`.
-     - A conflict with a parallel round-up of the same user (`xmin` or the unique holding/portfolio index, ADR-I004) is retried from fresh data.
+     - A conflict with a parallel round-up of the same user (`xmin` or the unique holding/portfolio index, ADR-I004) is retried from fresh data. Since ADR-I008 the save also takes a per-user lock, so parallel writers wait instead of conflicting.
      - If it still fails, the receipt stays `Charged` with `INVESTING_FAILED`, so the money is never silently lost.
 - **Account:** until `PaymentCompleted` carries the card's account id, the user's oldest active individual EUR account.
 - **Receipt states:** `Pending → Charged → Completed`, or `Pending → Skipped` (expected reason, no money taken) / `Failed` (technical reason, no money taken).

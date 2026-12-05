@@ -1,4 +1,4 @@
-# Investments demo (VS / Rider / VS Code REST Client), following SCR-23 and SCR-24 (ADR-I007).
+# Investments demo (VS / Rider / VS Code REST Client), following SCR-23 and SCR-24 (ADR-I007, ADR-I008).
 # Run the API in Development with a local PostgreSQL (ADR-J005). First do Identity.http (register, log in, 2FA:
 # that makes you KYC-verified) and Accounts.http (deposit, card), then paste the token here.
 # Prices come from CoinGecko / Yahoo Finance (ADR-I005); an optional CoinGecko key goes in the environment variable
@@ -47,15 +47,24 @@ Content-Type: application/json
 GET {{baseUrl}}/api/investments/round-ups?take=10
 Authorization: Bearer {{token}}
 
-### 7. Portfolio overview (SCR-23): invested, value, profit, per-holding allocation
+### 7. Buy €50 of Bitcoin now, confirmed with the code from your authenticator app -> 201 with the order
+#    Same code again -> 403 INVALID_TOTP (a code works once, so a double-click never buys twice).
+#    Optional "accountId" picks the EUR account; without it your oldest active EUR account pays.
+POST {{baseUrl}}/api/investments/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "asset": "BTC", "amountEur": 50.00, "totpCode": "123456" }
+
+### 8. Portfolio overview (SCR-23): invested, value, profit, per-holding allocation
 GET {{baseUrl}}/api/investments/portfolio
 Authorization: Bearer {{token}}
 
-### 8. Order history, newest first (take 1-200)
+### 9. Order history, newest first (take 1-200)
 GET {{baseUrl}}/api/investments/orders?take=20
 Authorization: Bearer {{token}}
 
-### 9. Turn round-ups off again (always allowed)
+### 10. Turn round-ups off again (always allowed)
 PUT {{baseUrl}}/api/investments/round-up-settings
 Authorization: Bearer {{token}}
 Content-Type: application/json

@@ -27,6 +27,8 @@ internal sealed class RoundUpHarness : IAsyncDisposable
 
     public FakeKycStatusService Kyc { get; } = new();
 
+    public FakeScaService Sca { get; } = new();
+
     public static RoundUpHarness Create(string connectionString)
     {
         RoundUpHarness? harness = null;
@@ -38,6 +40,7 @@ internal sealed class RoundUpHarness : IAsyncDisposable
         services.AddSingleton<IAccountService>(_ => harness!.Accounts);
         services.AddSingleton<IAuditLog>(_ => harness!.Audit);
         services.AddSingleton<IKycStatusService>(_ => harness!.Kyc);
+        services.AddSingleton<IScaService>(_ => harness!.Sca);
         services.AddScoped<IMarketPriceService>(_ => harness!.Prices);
         services.AddInvestmentsModule(TestSupport.Configuration(("ConnectionStrings:EuroGlobe", connectionString)));
         harness = new RoundUpHarness(services.BuildServiceProvider(validateScopes: true));
