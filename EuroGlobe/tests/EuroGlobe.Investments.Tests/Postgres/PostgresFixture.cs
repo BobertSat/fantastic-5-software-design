@@ -9,7 +9,10 @@ namespace EuroGlobe.Investments.Tests.Postgres;
 // One PostgreSQL 17 container for all database tests; each test gets its own fresh database.
 public sealed class PostgresFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17").Build();
+    // Every test database keeps its own idle connection pool, so the default limit of 100 clients is too low.
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17")
+        .WithCommand("-c", "max_connections=500")
+        .Build();
 
     public Task InitializeAsync() => _container.StartAsync();
 

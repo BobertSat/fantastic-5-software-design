@@ -1,0 +1,63 @@
+# Investments demo (VS / Rider / VS Code REST Client), following SCR-23 and SCR-24 (ADR-I007).
+# Run the API in Development with a local PostgreSQL (ADR-J005). First do Identity.http (register, log in, 2FA:
+# that makes you KYC-verified) and Accounts.http (deposit, card), then paste the token here.
+# Prices come from CoinGecko / Yahoo Finance (ADR-I005); an optional CoinGecko key goes in the environment variable
+# Investments__MarketData__CoinGeckoApiKey, never in this file.
+
+@baseUrl = http://localhost:5000
+@token = paste-the-token-from-login-here
+@cardId = paste-the-card-id-here
+
+### 1. Assets you can invest in, with current EUR prices (no sign-in needed; "price": null if a price API is down)
+GET {{baseUrl}}/api/investments/assets
+
+### 2. My round-up settings -> off, 1x, 100 % BTC until you save them (round-ups are opt-in, ADR-I006)
+GET {{baseUrl}}/api/investments/round-up-settings
+Authorization: Bearer {{token}}
+
+### 3. Turn round-ups on: 2x, 70 % Bitcoin / 30 % S&P 500 -> 200 (not KYC-verified -> 422 KYC_NOT_VERIFIED)
+PUT {{baseUrl}}/api/investments/round-up-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "enabled": true,
+  "multiplier": 2,
+  "allocations": [
+    { "asset": "BTC", "percent": 70 },
+    { "asset": "SPY", "percent": 30 }
+  ]
+}
+
+### 4. Wrong split (adds up to 90) -> 400 VALIDATION_FAILED with errors.allocations
+PUT {{baseUrl}}/api/investments/round-up-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "enabled": true, "multiplier": 1, "allocations": [ { "asset": "BTC", "percent": 90 } ] }
+
+### 5. Pay €2.40 with the card -> the €0.60 round-up x2 = €1.20 is charged and invested in the background
+POST {{baseUrl}}/api/cards/{{cardId}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": 2.40, "currency": "EUR", "merchant": "Caffeine Roasters Vilnius" }
+
+### 6. What happened to each round-up (Completed, or Skipped/Failed with a reason code)
+GET {{baseUrl}}/api/investments/round-ups?take=10
+Authorization: Bearer {{token}}
+
+### 7. Portfolio overview (SCR-23): invested, value, profit, per-holding allocation
+GET {{baseUrl}}/api/investments/portfolio
+Authorization: Bearer {{token}}
+
+### 8. Order history, newest first (take 1-200)
+GET {{baseUrl}}/api/investments/orders?take=20
+Authorization: Bearer {{token}}
+
+### 9. Turn round-ups off again (always allowed)
+PUT {{baseUrl}}/api/investments/round-up-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "enabled": false, "multiplier": 1, "allocations": [ { "asset": "BTC", "percent": 100 } ] }

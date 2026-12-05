@@ -63,7 +63,9 @@ public sealed class CardRoundUpEndToEndTests(PostgresFixture postgres)
         var (client, userId) = await OnboardAsync(api, "jonas@example.com");
         var accountId = await PrimaryAccountAsync(client);
         await JsonAsync(await client.PostAsJsonAsync($"/api/admin/accounts/{accountId}/deposit", new { amount = 100m }));
-        await EnableRoundUpsAsync(api, userId);
+        // SCR-24: the user turns round-ups on, 1x into Bitcoin.
+        await JsonAsync(await client.PutAsJsonAsync("/api/investments/round-up-settings",
+            new { enabled = true, multiplier = 1, allocations = new[] { new { asset = "BTC", percent = 100m } } }));
         var card = await JsonAsync(await client.PostAsJsonAsync("/api/cards", new { accountId, type = "Virtual", dailyLimit = 100m }));
         var cardId = card.GetProperty("card").GetProperty("id").GetGuid();
 
@@ -98,15 +100,6 @@ public sealed class CardRoundUpEndToEndTests(PostgresFixture postgres)
 
         var account = await client.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}");
         Assert.Equal(97.60m, account.GetProperty("balance").GetDecimal());
-    }
-
-    // Until the settings endpoint exists (next step): the user turned round-ups on, 1x into Bitcoin.
-    private static async Task EnableRoundUpsAsync(RealApi api, Guid userId)
-    {
-        await using var scope = api.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<InvestmentsDbContext>();
-        db.RoundUpSettings.Add(RoundUpSettings.CreateDefault(userId));
-        await db.SaveChangesAsync();
     }
 
     private static async Task<RoundUpReceipt> WaitForRoundUpAsync(RealApi api, Guid transactionId)
