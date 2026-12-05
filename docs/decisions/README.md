@@ -49,6 +49,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
 | [I002](ADR-I002-strategy-allocation-and-price-sources.md) | Strategy pattern for round-up allocation and price sources | Proposed | Gap filled |
 | [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |
+| [I004](ADR-I004-investments-persistence.md) | Investments data in PostgreSQL | Proposed | Gap filled |
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
