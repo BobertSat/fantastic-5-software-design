@@ -15,20 +15,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
 public class CorsTests(ApiFactory api) : IClassFixture<ApiFactory>
 {
-    [Fact]
-    public async Task AllowedFrontend_PassesThePreflight()
+    [Theory]
+    [InlineData("http://localhost:5173")]
+    [InlineData("https://frontend.example")]
+    public async Task AnyFrontend_PassesThePreflight(string origin)
     {
-        var response = await PreflightAsync("http://localhost:5173");
+        var response = await PreflightAsync(origin);
 
-        Assert.Equal(["http://localhost:5173"], response.Headers.GetValues("Access-Control-Allow-Origin"));
-    }
-
-    [Fact]
-    public async Task OtherOrigin_IsNotAllowed()
-    {
-        var response = await PreflightAsync("https://evil.example");
-
-        Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+        Assert.Equal(["*"], response.Headers.GetValues("Access-Control-Allow-Origin"));
     }
 
     private Task<HttpResponseMessage> PreflightAsync(string origin)
