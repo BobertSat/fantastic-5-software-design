@@ -36,16 +36,24 @@ public sealed class InvestmentProblemDetailsAttribute : Attribute, IExceptionFil
             return;
         }
 
-        if (context.Exception is InvestmentRuleException rule)
+        if (context.Exception is InvestmentException error)
         {
+            var (status, title) = Map(error);
             var factory = context.HttpContext.RequestServices.GetRequiredService<ProblemDetailsFactory>();
-            var problem = factory.CreateProblemDetails(context.HttpContext, StatusCodes.Status422UnprocessableEntity,
-                "Business rule failed", detail: rule.Message);
-            problem.Extensions["code"] = rule.Code;
-            context.Result = new ObjectResult(problem) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            var problem = factory.CreateProblemDetails(context.HttpContext, status, title, detail: error.Message);
+            problem.Extensions["code"] = error.Code;
+            context.Result = new ObjectResult(problem) { StatusCode = status };
             context.ExceptionHandled = true;
         }
     }
+
+    private static (int Status, string Title) Map(InvestmentException error) => error switch
+    {
+        InvestmentForbiddenException => (StatusCodes.Status403Forbidden, "Confirmation failed"),
+        InvestmentNotFoundException => (StatusCodes.Status404NotFound, "Not found"),
+        InvestmentUnavailableException => (StatusCodes.Status503ServiceUnavailable, "Try again later"),
+        _ => (StatusCodes.Status422UnprocessableEntity, "Business rule failed"),
+    };
 
     private static ObjectResult Validation(HttpContext httpContext, ModelStateDictionary modelState, string detail)
     {

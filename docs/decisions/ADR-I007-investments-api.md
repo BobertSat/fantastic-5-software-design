@@ -65,6 +65,6 @@
   - One price call per asset per overview request; there is no price cache yet.
   - `take` without paging: older items beyond 200 can't be listed yet.
 - Follow-ups:
-  - Manual buys (`POST /api/investments/orders`) with KYC, 2FA and a fresh price.
+  - ~~Manual buys (`POST /api/investments/orders`) with KYC, 2FA and a fresh price.~~ Done in ADR-I008.
   - Portfolio history and performance (daily snapshots).
   - Dashboard summary for member 5's dashboard module.

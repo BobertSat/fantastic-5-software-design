@@ -17,7 +17,7 @@ public static class InvestmentsModule
     internal const string MissingConnectionStringMessage =
         "The investments module needs ConnectionStrings:EuroGlobe (see ADR-J005 for the local Docker setup).";
 
-    // Needs IClock (AddEuroGlobeJobs), IEventBus, IAccountService and IAuditLog (Accounts) and IKycStatusService (Identity).
+    // Needs IClock (AddEuroGlobeJobs), IEventBus, IAccountService and IAuditLog (Accounts), IKycStatusService and IScaService (Identity).
     public static IServiceCollection AddInvestmentsModule(this IServiceCollection services, IConfiguration configuration)
     {
         // The app must still start without a database (teammates without Docker); only using it fails.
@@ -51,6 +51,7 @@ public static class InvestmentsModule
         // Round-ups need the receipts table, so without a database payments simply aren't rounded up (ADR-I006).
         services.TryAddScoped<RoundUpInvestor>();
         services.TryAddScoped<IInvestmentService, InvestmentService>();
+        services.TryAddScoped<IManualBuyService, ManualBuyService>();
         if (!string.IsNullOrWhiteSpace(connectionString))
         {
             services.AddHostedService<RoundUpSubscriber>();
