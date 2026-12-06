@@ -73,10 +73,7 @@ function Transactions({ transactions }: { transactions: TransactionView[] }) {
           <tr key={t.id}>
             <td>{dateTime(t.createdAt)}</td>
             <td>{typeNames[t.type] ?? t.type}</td>
-            <td>
-              {t.description}
-              {t.counterpartyIban && <span className="muted mono"> {iban(t.counterpartyIban)}</span>}
-            </td>
+            <td>{t.description}</td>
             <td className="num">{money(t.amount, t.currency)}</td>
           </tr>
         ))}

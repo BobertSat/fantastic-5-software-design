@@ -13,7 +13,7 @@ const [account, blocked] = dashboard.accounts!.accounts;
 // Oldest first, like the API.
 const transactions: TransactionView[] = [
   { id: 't1', accountId: 'a1', type: 'Deposit', amount: 500, currency: 'EUR', description: 'Deposit', counterpartyIban: null, reference: null, createdAt: '2026-12-01T08:00:00Z' },
-  { id: 't2', accountId: 'a1', type: 'Transfer', amount: -25.5, currency: 'EUR', description: 'Rent', counterpartyIban: 'DE89370400440532013000', reference: 'x1', createdAt: '2026-12-02T08:00:00Z' },
+  { id: 't2', accountId: 'a1', type: 'Transfer', amount: -25.5, currency: 'EUR', description: 'Transfer to DE89370400440532013000', counterpartyIban: 'DE89370400440532013000', reference: 'x1', createdAt: '2026-12-02T08:00:00Z' },
   { id: 't3', accountId: 'a1', type: 'CardPayment', amount: -2.4, currency: 'EUR', description: 'Caffeine Roasters Vilnius', counterpartyIban: null, reference: 'p1', createdAt: '2026-12-03T08:00:00Z' },
 ];
 
@@ -43,7 +43,8 @@ describe('account', () => {
     expect(rows[1]).toHaveTextContent('Card payment');
     expect(rows[1]).toHaveTextContent('Caffeine Roasters Vilnius');
     expect(rows[1]).toHaveTextContent(/-€2\.40/);
-    expect(rows[2]).toHaveTextContent('Rent DE89 3704 0044 0532 0130 00');
+    expect(rows[2]).toHaveTextContent('Transfer to DE89370400440532013000');
+    expect(rows[2]).toHaveTextContent(/-€25\.50/);
     expect(rows[3]).toHaveTextContent('Deposit');
     expect(rows[3]).toHaveTextContent(/€500\.00/);
   });
