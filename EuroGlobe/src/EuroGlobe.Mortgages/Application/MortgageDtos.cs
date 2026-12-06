@@ -122,6 +122,9 @@ public sealed class MortgageListItem
 
     public RateType? RateType { get; init; }
 
+    /// <summary>Fraction, e.g. 0.0415; null until the rate is chosen. Shown on the SCR-05 card ("Rate: 4.15% (Var)").</summary>
+    public decimal? AnnualRate { get; init; }
+
     public decimal? MonthlyPayment { get; init; }
 
     public required decimal RemainingPrincipal { get; init; }

@@ -15,6 +15,10 @@ Screens so far:
 - **Card payment** (SCR-22): pay a merchant with one of my cards (stands in for a shop's card terminal, ADR-P001), then the receipt with the round-up, View in Ledger and Go to Portfolio.
 - **Investments** (SCR-23): portfolio and holdings, 30-day history, buying and selling (units or all) with a 2FA code, latest orders (buys and sales).
 - **Round-ups** (SCR-24): on/off, multiplier and the split between assets; what happened to each round-up.
+- **Mortgages** (SCR-06 to SCR-10, ADR-M024): apply with a live estimate of the payment, DTI and LTV; the credit
+  checks and, when declined, why and what to change (SCR-07B); choose fixed or variable; sign with a 2FA code; then the
+  balance, the schedule, paying what is overdue and early repayment (finish sooner or pay less, with the interest saved).
+  The dashboard has a "Smart mortgage" card (SCR-05).
 
 ## Run it locally
 

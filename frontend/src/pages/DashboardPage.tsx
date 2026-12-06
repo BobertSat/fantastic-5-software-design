@@ -6,6 +6,7 @@ import { getDashboard } from '../api/endpoints';
 import type { AccountsSection, DashboardView, InvestmentsSection } from '../api/types';
 import { HistoryChart } from '../components/HistoryChart';
 import { iban, money, percent } from '../format';
+import { MortgageCard } from './mortgages/MortgageCard';
 
 // SCR-05: balances, investments and the yield estimate from one call (ADR-D001). A section the API
 // could not load is null and listed in `unavailable`; we show the rest instead of failing the page.
@@ -54,6 +55,7 @@ export function DashboardPage() {
         </p>
       )}
       {data.accounts && <Accounts section={data.accounts} />}
+      <MortgageCard />
       {data.investments && <Investments section={data.investments} />}
       <ActiveCards />
     </div>
