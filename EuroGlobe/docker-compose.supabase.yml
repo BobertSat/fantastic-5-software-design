@@ -2,7 +2,7 @@
 # 1. Copy .env.example to .env (gitignored, never commit it) and put the session-pooler connection string in it.
 # 2. From EuroGlobe/:  docker compose -f docker-compose.supabase.yml up --build
 # Migrations are NOT run automatically: only from an up-to-date main, right after merging a PR with a new migration:
-#    docker compose -f docker-compose.supabase.yml run --rm migrate
+#    docker compose -f docker-compose.supabase.yml run --build --rm migrate
 # Guide: docs/database/how-to-run-with-docker-compose.md
 
 name: euroglobe-supabase
@@ -11,7 +11,8 @@ x-api: &api
   build:
     context: .
     dockerfile: src/EuroGlobe.Api/Dockerfile
-  image: euroglobe-api
+  # Not the local file's image: that one may be built from a feature branch, with migrations main doesn't have yet.
+  image: euroglobe-api-supabase
   environment:
     # Development: scheduler off and no simulated clock on everyone's data (ADR-J005).
     ASPNETCORE_ENVIRONMENT: Development

@@ -2,3 +2,6 @@
 **/obj/
 **/TestResults/
 tests/
+.vs/
+.env
+**/*.user
