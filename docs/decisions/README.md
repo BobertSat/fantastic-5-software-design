@@ -69,6 +69,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |
 | [A004](ADR-A004-transfers-chain-and-sepa.md) | Transfers as a Chain of Responsibility; SEPA is instant and EUR only | Proposed | Gap filled |
 | [A005](ADR-A005-composite-and-vault-accounts.md) | Composite totals per currency; vault money in a group account | Proposed | Yes |
+| [A006](ADR-A006-new-transfer-screen.md) | `[ + New Transfer ]` opens our own transfer screen | Proposed | Gap filled |
 | [P001](ADR-P001-card-payments.md) | Card payments through the API; round-up announced, not charged | Proposed | Yes |
 | [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
 | [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |

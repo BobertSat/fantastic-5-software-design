@@ -44,6 +44,9 @@ export function DashboardPage() {
   return (
     <div className="dashboard">
       <h1>Overview</h1>
+      <Link className="button" to="/transfers/new">
+        + New Transfer
+      </Link>
       {data.unavailable.length > 0 && (
         <p className="warning" role="status">
           Some information is temporarily unavailable: {data.unavailable.join(', ')}.

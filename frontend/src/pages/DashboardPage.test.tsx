@@ -24,6 +24,12 @@ describe('dashboard', () => {
     expect(await screen.findByText('Ona Testaitė')).toBeInTheDocument();
   });
 
+  it('opens the transfer screen from New Transfer (ADR-A006)', async () => {
+    showDashboard(dashboard);
+    await userEvent.setup().click(await screen.findByRole('link', { name: '+ New Transfer' }));
+    expect(await screen.findByRole('heading', { name: 'New transfer' })).toBeInTheDocument();
+  });
+
   it('shows investments, allocations, the chart and the yield estimate', async () => {
     showDashboard(dashboard);
     const investments = await screen.findByRole('region', { name: 'Investments' });

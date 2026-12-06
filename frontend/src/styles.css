@@ -15,6 +15,7 @@ h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
 h3 { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
 button { font: inherit; cursor: pointer; border: 0; border-radius: 6px; padding: 0.6rem 1rem; background: var(--accent); color: #fff; }
 button:disabled { opacity: 0.6; cursor: default; }
+a.button { display: inline-block; margin-bottom: 1rem; border-radius: 6px; padding: 0.6rem 1rem; background: var(--accent); color: #fff; text-decoration: none; }
 button.link { background: none; color: var(--accent); padding: 0.25rem 0.5rem; }
 input { font: inherit; width: 100%; padding: 0.55rem 0.65rem; border: 1px solid var(--line); border-radius: 6px; margin-top: 0.25rem; }
 label { display: block; margin-bottom: 0.9rem; font-size: 0.9rem; color: var(--muted); }

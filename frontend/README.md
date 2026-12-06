@@ -9,6 +9,7 @@ Screens so far:
 - **Login** (with the 2FA code when it's on). A registered user who hasn't finished 2FA is sent to the setup.
 - **Dashboard** (SCR-05): balances, accounts, investments, history, yield estimate.
 - **Accounts**: my accounts (IBAN, currency, balances) and opening one in EUR, USD or GBP. Each account opens its page with the latest transactions.
+- **New transfer** (from `[ + New Transfer ]` on the dashboard, ADR-A006): from one of my accounts to any IBAN, in that account's currency, confirmed with the 2FA code.
 - **Investments** (SCR-23): portfolio and holdings, 30-day history, buying with a 2FA code, latest orders.
 - **Round-ups** (SCR-24): on/off, multiplier and the split between assets; what happened to each round-up.
 
