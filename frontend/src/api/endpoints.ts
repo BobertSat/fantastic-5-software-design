@@ -15,6 +15,8 @@ import type {
   RoundUpView,
   TwoFactorSetup,
   TransactionView,
+  TransferRequest,
+  TransferResult,
   TwoFactorStatus,
   UpdateRoundUpSettings,
   UserProfile,
@@ -41,6 +43,9 @@ export const getAccount = (id: string) => apiRequest<AccountView>('GET', `/api/a
 
 // The first 50 entries (the API lists them oldest first, 50 by default).
 export const getTransactions = (id: string) => apiRequest<TransactionView[]>('GET', `/api/accounts/${id}/transactions`);
+
+export const sendTransfer = (accountId: string, request: TransferRequest) =>
+  apiRequest<TransferResult>('POST', `/api/accounts/${accountId}/transfers`, request);
 
 export const getAssets = () => apiRequest<AssetView[]>('GET', '/api/investments/assets');
 

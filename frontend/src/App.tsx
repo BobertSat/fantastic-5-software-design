@@ -8,6 +8,7 @@ import { InvestmentsPage } from './pages/InvestmentsPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { RoundUpsPage } from './pages/RoundUpsPage';
+import { TransferPage } from './pages/TransferPage';
 import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
 
 export function App() {
@@ -51,6 +52,16 @@ export function App() {
           <RequireAuth>
             <Layout>
               <AccountPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/transfers/new"
+        element={
+          <RequireAuth>
+            <Layout>
+              <TransferPage />
             </Layout>
           </RequireAuth>
         }
