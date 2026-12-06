@@ -1,5 +1,6 @@
 import { apiRequest } from './client';
 import type {
+  AccountView,
   AssetView,
   BuyRequest,
   DashboardView,
@@ -29,6 +30,11 @@ export const confirmTwoFactorSetup = (code: string) => apiRequest<TwoFactorStatu
 export const getProfile = () => apiRequest<UserProfile>('GET', '/api/users/me');
 
 export const getDashboard = () => apiRequest<DashboardView>('GET', '/api/dashboard');
+
+// GET/POST /api/accounts return EuroGlobe.Contracts AccountSummary, which has the AccountView fields (plus ownerId).
+export const getAccounts = () => apiRequest<AccountView[]>('GET', '/api/accounts');
+
+export const openAccount = (currency: string) => apiRequest<AccountView>('POST', '/api/accounts', { currency });
 
 export const getAssets = () => apiRequest<AssetView[]>('GET', '/api/investments/assets');
 

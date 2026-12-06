@@ -31,6 +31,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <NavLink to="/" end>
             Overview
           </NavLink>
+          <NavLink to="/accounts">Accounts</NavLink>
           <NavLink to="/investments">Investments</NavLink>
         </nav>
         <span className="spacer" />
