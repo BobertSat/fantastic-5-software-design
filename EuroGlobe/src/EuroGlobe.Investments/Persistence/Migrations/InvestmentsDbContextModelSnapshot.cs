@@ -209,6 +209,59 @@ namespace EuroGlobe.Investments.Persistence.Migrations
                     b.ToTable("price_quotes", "investments");
                 });
 
+            modelBuilder.Entity("EuroGlobe.Investments.Domain.RoundUpReceipt", b =>
+                {
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transaction_id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("AmountEur")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount_eur");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ReasonCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("reason_code");
+
+                    b.Property<decimal>("RoundedAmountEur")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("rounded_amount_eur");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("TransactionId")
+                        .HasName("pk_round_up_receipts");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_round_up_receipts_status");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_round_up_receipts_user_id_created_at");
+
+                    b.ToTable("round_up_receipts", "investments");
+                });
+
             modelBuilder.Entity("EuroGlobe.Investments.Domain.RoundUpSettings", b =>
                 {
                     b.Property<Guid>("UserId")

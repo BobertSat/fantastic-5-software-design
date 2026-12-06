@@ -1,10 +1,12 @@
 using System.Net;
 using EuroGlobe.Investments.MarketData;
 using EuroGlobe.Investments.Persistence;
+using EuroGlobe.Investments.RoundUps;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace EuroGlobe.Investments.Tests;
 
@@ -92,6 +94,20 @@ public sealed class ModuleTests
 
         Assert.Single(services, s => s.ServiceType == typeof(IMarketPriceService));
         Assert.Single(services, s => s.ServiceType == typeof(IPriceQuoteStore));
+    }
+
+    [Fact]
+    public void RoundUpSubscriber_OnlyWithDatabase()
+    {
+        static int Subscribers(params (string, string?)[] settings)
+        {
+            var services = new ServiceCollection();
+            services.AddInvestmentsModule(TestSupport.Configuration(settings));
+            return services.Count(s => s.ServiceType == typeof(IHostedService) && s.ImplementationType == typeof(RoundUpSubscriber));
+        }
+
+        Assert.Equal(0, Subscribers());
+        Assert.Equal(1, Subscribers(("ConnectionStrings:EuroGlobe", UnusedDatabase)));
     }
 
     [Fact]
