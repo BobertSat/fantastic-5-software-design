@@ -18,6 +18,10 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// <summary>Creates an empty database and, by default, applies the mortgages migrations to it.</summary>
     public async Task<string> CreateDatabaseAsync(bool migrate = true)
     {
+        // Each earlier test's database keeps idle pooled connections open; close them, or the container's
+        // max_connections (100) runs out after a few dozen tests ("53300: too many clients already").
+        NpgsqlConnection.ClearAllPools();
+
         var name = "test_" + Guid.NewGuid().ToString("N");
         await using (var admin = new NpgsqlConnection(_container.GetConnectionString()))
         {

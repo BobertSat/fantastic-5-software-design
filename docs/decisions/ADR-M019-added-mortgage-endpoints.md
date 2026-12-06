@@ -1,7 +1,7 @@
 # ADR-M019: Mortgage endpoints added beyond the spec (running list)
 
 - **Status:** Proposed. **Living document:** each phase that adds an endpoint adds a row here, and the list is final in Phase 11.
-- **Date:** 2026-11-30 (last updated in Phase 9, 2026-12-06)
+- **Date:** 2026-11-30 (last updated in Phase 10, 2026-12-06)
 - **Area / owner:** Smart Mortgage API / member 3
 - **Spec deviation:** Yes (additions)
 
@@ -36,14 +36,12 @@ Add the endpoints below. All require a signed-in user and act only on that user'
 | `GET` / `PUT /api/admin/euribor` (admin, ADR-J006) | Read / set Euribor; setting it recalculates variable mortgages (ADR-M011) | demo | Phase 8 |
 | `POST /api/mortgages/{id}/payments` | Pay everything due so far, no TOTP (ADR-M009, M013) | SCR-10 | Phase 9 |
 | `POST /api/admin/mortgages/{id}/terminate` (admin, ADR-J006) | End a Delinquent mortgage (ADR-M010) | demo | Phase 9 |
-
-Planned, to be added to this table when built:
-- `GET /{id}/amortize/preview` (Phase 10)
+| `GET /api/mortgages/{id}/amortize/preview?amount=` | Both early repayment options before committing, nothing changed (ADR-M021) | SCR-10 | Phase 10 |
 
 The spec's own three endpoints keep their paths. Their bodies are adjusted:
 - `POST /api/mortgages`: ADR-M007.
 - `POST /{id}/rate-decision`: body `{ "rateType": "Fixed" | "Variable" }` instead of `{ "rate_type": "fixed" }`. The response is `200` with `rateType`, `annualRate`, `euribor`/`margin` (variable only), `monthlyPayment`, `totalInterest`, `totalCost` and `state`, instead of `{ "status": "rate_selected", "monthly_payment" }`. Approved only (409 otherwise); choosing again replaces the choice (ADR-M006).
-- `POST /{id}/amortize`: Phase 10.
+- `POST /{id}/amortize`: body `{ "amount", "mode": "ReduceTerm" | "ReducePayment", "totpCode" }` instead of an amount alone. The response is `200` with the new installment, remaining term, last due date, interest saved and state (ADR-M021, M013).
 
 ## Alternatives considered
 

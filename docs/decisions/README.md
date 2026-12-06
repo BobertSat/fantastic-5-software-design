@@ -52,6 +52,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [V006](ADR-V006-withdrawal-expiry-job.md) | Withdrawal expiry job | Proposed | Gap filled |
 | [M019](ADR-M019-added-mortgage-endpoints.md) | Mortgage endpoints added beyond the spec (running list) | Proposed | Yes |
 | [M020](ADR-M020-limits-no-fees-due-day.md) | Amount and term limits, no fees, due day clamped to 28 | Proposed | Gap filled |
+| [M021](ADR-M021-early-repayment.md) | Early repayment: two modes, Active only, nothing due, recorded per repayment | Proposed | Yes |
 | [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
 | [I002](ADR-I002-strategy-allocation-and-price-sources.md) | Strategy pattern for round-up allocation and price sources | Proposed | Gap filled |
 | [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |

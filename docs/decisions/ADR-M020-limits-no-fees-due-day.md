@@ -17,7 +17,7 @@ The spec gives no minimum or maximum loan amount or term. Its example uses €20
   - Both inclusive and configurable in the `Mortgages` settings. Outside them, the quote and the application return **400** with the field named.
   - Startup refuses impossible settings (e.g. min > max, or terms above 600 months).
 - **Money** inputs have at most 2 decimals (spec §9: "euros with two decimals").
-- **No fees:** no origination fee and no early-repayment penalty. Early repayment (Phase 10) applies the full amount to principal.
+- **No fees:** no origination fee and no early-repayment penalty. Early repayment applies the full amount to principal (ADR-M021).
 - **Due day** (applied at signing; implemented in Phase 7, `RepaymentCalendar`):
   - The first installment falls due one month after signing.
   - The due day is the signing day-of-month **clamped to 28**, so every installment has the same day in every month, including February.
@@ -36,4 +36,4 @@ The spec gives no minimum or maximum loan amount or term. Its example uses €20
 
 - Good: inputs are bounded and validated consistently across the quote and the application. Totals are pure principal + interest. Due dates are predictable.
 - Bad / costs: the limits are our invention. They are configurable, so the team or evaluators can change them without code changes. Customers signing on the 29th–31st get a first period a few days shorter than a month.
-- Follow-ups: the due-day clamp is implemented and tested (Phase 7). Phase 10 applies "no early-repayment fee".
+- Follow-ups: the due-day clamp is implemented and tested (Phase 7). "No early-repayment fee" is implemented in Phase 10 (ADR-M021).

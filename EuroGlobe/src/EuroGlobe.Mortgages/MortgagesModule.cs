@@ -83,6 +83,7 @@ public static class MortgagesModule
         services.TryAddScoped<IMortgageContractService, MortgageContractService>();
         services.TryAddScoped<MortgageRepaymentProcessor>();
         services.TryAddScoped<IMortgageRepaymentService, MortgageRepaymentService>();
+        services.TryAddScoped<IMortgageEarlyRepaymentService, MortgageEarlyRepaymentService>();
 
         // The daily repayment run needs the database, so it exists only when one is configured (ADR-M009).
         if (!string.IsNullOrWhiteSpace(connectionString))

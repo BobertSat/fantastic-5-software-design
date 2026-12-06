@@ -23,6 +23,8 @@ internal sealed class MortgagesDbContext(DbContextOptions<MortgagesDbContext> op
 
     public DbSet<EuriborRate> EuriborRates => Set<EuriborRate>();
 
+    public DbSet<EarlyRepayment> EarlyRepayments => Set<EarlyRepayment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -31,6 +33,7 @@ internal sealed class MortgagesDbContext(DbContextOptions<MortgagesDbContext> op
         modelBuilder.Entity<StateTransition>(ConfigureStateTransition);
         modelBuilder.Entity<RateChange>(ConfigureRateChange);
         modelBuilder.Entity<EuriborRate>(ConfigureEuriborRate);
+        modelBuilder.Entity<EarlyRepayment>(ConfigureEarlyRepayment);
     }
 
     private static void ConfigureMortgage(EntityTypeBuilder<Mortgage> m)
@@ -70,6 +73,7 @@ internal sealed class MortgagesDbContext(DbContextOptions<MortgagesDbContext> op
         m.HasMany(x => x.Installments).WithOne().HasForeignKey(i => i.MortgageId).OnDelete(DeleteBehavior.Cascade);
         m.HasMany(x => x.StateTransitions).WithOne().HasForeignKey(t => t.MortgageId).OnDelete(DeleteBehavior.Cascade);
         m.HasMany(x => x.RateChanges).WithOne().HasForeignKey(c => c.MortgageId).OnDelete(DeleteBehavior.Cascade);
+        m.HasMany(x => x.EarlyRepayments).WithOne().HasForeignKey(e => e.MortgageId).OnDelete(DeleteBehavior.Cascade);
     }
 
     private static void ConfigureInstallment(EntityTypeBuilder<Installment> i)
@@ -120,5 +124,18 @@ internal sealed class MortgagesDbContext(DbContextOptions<MortgagesDbContext> op
         e.HasIndex(x => x.EffectiveAt);
         e.Property(x => x.Rate).HasColumnType(Rate);
         e.Property(x => x.SetBy).HasMaxLength(64);
+    }
+
+    private static void ConfigureEarlyRepayment(EntityTypeBuilder<EarlyRepayment> e)
+    {
+        e.ToTable("mortgage_early_repayments");
+        e.HasKey(x => x.Id);
+        e.Property(x => x.Id).ValueGeneratedNever();
+        e.HasIndex(x => new { x.MortgageId, x.At });
+        e.Property(x => x.Amount).HasColumnType(Money);
+        e.Property(x => x.OldPayment).HasColumnType(Money);
+        e.Property(x => x.NewPayment).HasColumnType(Money);
+        e.Property(x => x.InterestSaved).HasColumnType(Money);
+        e.Property(x => x.Mode).HasConversion<string>().HasMaxLength(EnumLength);
     }
 }

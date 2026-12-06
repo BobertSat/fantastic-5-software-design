@@ -118,4 +118,33 @@ public sealed class MortgagesController(ICurrentUser currentUser) : MortgageCont
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public Task<PaymentResult> PayDue(Guid id, [FromServices] IMortgageRepaymentService repayments, CancellationToken cancellationToken) =>
         repayments.PayDueAsync(currentUser.RequireUserId(), id, cancellationToken);
+
+    /// <summary>SCR-10: what repaying <paramref name="amount"/> early would do, in both modes. Nothing is changed.</summary>
+    [HttpGet("{id:guid}/amortize/preview")]
+    [ProducesResponseType<EarlyRepaymentPreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public Task<EarlyRepaymentPreview> PreviewEarlyRepayment(Guid id, [FromQuery] decimal? amount, [FromServices] IMortgageEarlyRepaymentService earlyRepayments,
+        CancellationToken cancellationToken) =>
+        earlyRepayments.PreviewAsync(currentUser.RequireUserId(), id, amount, cancellationToken);
+
+    /// <summary>
+    /// SCR-10: repay early with the authenticator code, reducing the term or the installment (ADR-M021, ADR-M013).
+    /// Active only; repaying everything closes the mortgage.
+    /// </summary>
+    [HttpPost("{id:guid}/amortize")]
+    [ProducesResponseType<EarlyRepaymentResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public Task<EarlyRepaymentResult> RepayEarly(Guid id, EarlyRepaymentRequest request, [FromServices] IMortgageEarlyRepaymentService earlyRepayments,
+        CancellationToken cancellationToken) =>
+        earlyRepayments.RepayAsync(currentUser.RequireUserId(), id, request, cancellationToken);
 }

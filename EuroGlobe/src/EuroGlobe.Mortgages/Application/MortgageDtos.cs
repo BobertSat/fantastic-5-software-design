@@ -213,3 +213,80 @@ public sealed class InstallmentView
 
     public decimal? PaidAmount { get; init; }
 }
+
+/// <summary>SCR-10: repay part or all of the principal early (ADR-M021). No fee (ADR-M020).</summary>
+public sealed class EarlyRepaymentRequest
+{
+    /// <summary>EUR, more than 0, at most the remaining principal, whole cents.</summary>
+    public decimal? Amount { get; init; }
+
+    public EarlyRepaymentMode? Mode { get; init; }
+
+    /// <summary>The authenticator code (SCA, ADR-M013).</summary>
+    public string? TotpCode { get; init; }
+}
+
+/// <summary>SCR-10 "preview": both options for an amount, nothing changed.</summary>
+public sealed class EarlyRepaymentPreview
+{
+    public required Guid MortgageId { get; init; }
+
+    public required decimal Amount { get; init; }
+
+    public required decimal RemainingPrincipal { get; init; }
+
+    public required decimal RemainingPrincipalAfter { get; init; }
+
+    public required decimal CurrentMonthlyPayment { get; init; }
+
+    public required int CurrentRemainingTermMonths { get; init; }
+
+    public DateOnly? CurrentLastDueDate { get; init; }
+
+    /// <summary>The amount repays everything: the mortgage closes, whichever mode is chosen.</summary>
+    public required bool FullRepayment { get; init; }
+
+    public required EarlyRepaymentOption ReduceTerm { get; init; }
+
+    /// <summary>Null when the remainder is so small that the installment would round to 0.00.</summary>
+    public EarlyRepaymentOption? ReducePayment { get; init; }
+}
+
+public sealed class EarlyRepaymentOption
+{
+    public required EarlyRepaymentMode Mode { get; init; }
+
+    public required decimal NewMonthlyPayment { get; init; }
+
+    public required int NewRemainingTermMonths { get; init; }
+
+    public DateOnly? NewLastDueDate { get; init; }
+
+    public required decimal InterestSaved { get; init; }
+}
+
+/// <summary>The mortgage after an early repayment.</summary>
+public sealed class EarlyRepaymentResult
+{
+    public required Guid MortgageId { get; init; }
+
+    public required decimal Amount { get; init; }
+
+    public required EarlyRepaymentMode Mode { get; init; }
+
+    public required MortgageState State { get; init; }
+
+    public ClosureReason? ClosureReason { get; init; }
+
+    public required decimal RemainingPrincipal { get; init; }
+
+    public required decimal MonthlyPayment { get; init; }
+
+    public required int RemainingTermMonths { get; init; }
+
+    public DateOnly? NextDueDate { get; init; }
+
+    public DateOnly? LastDueDate { get; init; }
+
+    public required decimal InterestSaved { get; init; }
+}

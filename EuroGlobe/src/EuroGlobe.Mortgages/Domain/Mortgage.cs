@@ -93,6 +93,8 @@ internal sealed partial class Mortgage
     public List<StateTransition> StateTransitions { get; set; } = [];
 
     public List<RateChange> RateChanges { get; set; } = [];
+
+    public List<EarlyRepayment> EarlyRepayments { get; set; } = [];
 }
 
 /// <summary>The scoring result shown on SCR-07, stored as jsonb.</summary>
@@ -184,6 +186,34 @@ internal sealed class RateChange
     public decimal OldPayment { get; set; }
 
     public decimal NewPayment { get; set; }
+
+    public DateTimeOffset At { get; set; }
+}
+
+/// <summary>
+/// An early repayment (<c>mortgages.mortgage_early_repayments</c>): what SCR-10's non-existent
+/// <c>Amortization(applied_to)</c> was meant to record (ADR-M021).
+/// </summary>
+internal sealed class EarlyRepayment
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid MortgageId { get; set; }
+
+    public decimal Amount { get; set; }
+
+    public EarlyRepaymentMode Mode { get; set; }
+
+    public decimal OldPayment { get; set; }
+
+    public decimal NewPayment { get; set; }
+
+    public int OldTermMonths { get; set; }
+
+    public int NewTermMonths { get; set; }
+
+    /// <summary>Interest of the old future schedule minus interest of the new one.</summary>
+    public decimal InterestSaved { get; set; }
 
     public DateTimeOffset At { get; set; }
 }

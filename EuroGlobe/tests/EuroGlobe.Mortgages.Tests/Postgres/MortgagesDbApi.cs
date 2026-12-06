@@ -136,4 +136,10 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
 
     public async Task<List<System.Text.Json.JsonElement>> ScheduleAsync(Guid userId, Guid mortgageId) =>
         (await ClientFor(userId).GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/mortgages/{mortgageId}/schedule")).EnumerateArray().ToList();
+
+    public async Task<HttpResponseMessage> PreviewEarlyRepaymentAsync(Guid userId, Guid mortgageId, string amount) =>
+        await ClientFor(userId).GetAsync($"/api/mortgages/{mortgageId}/amortize/preview?amount={amount}");
+
+    public async Task<HttpResponseMessage> RepayEarlyAsync(Guid userId, Guid mortgageId, decimal? amount, string? mode, string? totpCode = FakeScaService.ValidCode) =>
+        await ClientFor(userId).PostAsJsonAsync($"/api/mortgages/{mortgageId}/amortize", new { amount, mode, totpCode });
 }

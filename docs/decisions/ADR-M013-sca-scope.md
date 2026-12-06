@@ -25,7 +25,7 @@ A mortgage has several actions with very different risk:
 
 - **SCA required:**
   - **Signing:** `POST /{id}/sign { totpCode }` (SCR-09).
-  - **Early repayment:** `POST /{id}/amortize { …, totpCode }` (SCR-10, Phase 10).
+  - **Early repayment:** `POST /{id}/amortize { …, totpCode }` (SCR-10, ADR-M021). The preview needs no code.
 - **No SCA:**
   - applying,
   - the quote,
