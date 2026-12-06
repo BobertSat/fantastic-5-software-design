@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink } from 'react-router-dom';
 import { getProfile } from '../api/endpoints';
 import type { UserProfile } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -26,8 +27,14 @@ export function Layout({ children }: { children: ReactNode }) {
     <>
       <header className="topbar">
         <span className="brand">EuroGlobe Bank</span>
+        <nav aria-label="Main">
+          <NavLink to="/" end>
+            Overview
+          </NavLink>
+          <NavLink to="/investments">Investments</NavLink>
+        </nav>
         <span className="spacer" />
-        {profile && <span className="user">{profile.fullName}</span>}
+        {profile && <span>{profile.fullName}</span>}
         <button type="button" className="link" onClick={signOut}>
           Sign out
         </button>

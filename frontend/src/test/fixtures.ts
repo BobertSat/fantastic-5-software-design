@@ -1,4 +1,4 @@
-import type { DashboardView, LoginResult, UserProfile } from '../api/types';
+import type { AssetView, DashboardView, LoginResult, OrderView, PerformanceView, PortfolioView, RoundUpSettingsView, UserProfile } from '../api/types';
 
 export const loginResult: LoginResult = {
   token: 'test-token',
@@ -44,4 +44,67 @@ export const dashboard: DashboardView = {
     yieldEstimate: { annualPercent: 12.5, projectedValueEur: 123.75, basedOnDays: 35, from: '2026-11-01', to: '2026-12-06' },
   },
   unavailable: [],
+};
+
+export const assets: AssetView[] = [
+  { symbol: 'BTC', name: 'Bitcoin', type: 'Crypto', price: { priceEur: 80000, asOf: '2026-12-06T10:00:00Z', source: 'test', isStale: false } },
+  { symbol: 'SPY', name: 'S&P 500 ETF', type: 'Etf', price: { priceEur: 500, asOf: '2026-12-06T10:00:00Z', source: 'test', isStale: true } },
+];
+
+export const portfolio: PortfolioView = {
+  investedEur: 100,
+  valueEur: 90,
+  profitEur: -10,
+  profitPercent: -10,
+  pricesComplete: false,
+  holdings: [
+    {
+      asset: 'BTC',
+      name: 'Bitcoin',
+      units: 0.00112345,
+      investedEur: 60,
+      averageBuyPriceEur: 53406.0,
+      price: assets[0].price,
+      valueEur: 90,
+      profitEur: 30,
+      profitPercent: 50,
+      allocationPercent: 100,
+    },
+    {
+      asset: 'SPY',
+      name: 'S&P 500 ETF',
+      units: 0.08,
+      investedEur: 40,
+      averageBuyPriceEur: 500,
+      price: { ...assets[1].price!, isStale: true },
+      valueEur: null,
+      profitEur: null,
+      profitPercent: null,
+      allocationPercent: null,
+    },
+  ],
+};
+
+export const performance: PerformanceView = {
+  from: '2026-11-06',
+  to: '2026-12-06',
+  gainEur: 5,
+  gainPercent: 5.5,
+  points: [
+    { date: '2026-11-06', valueEur: 80, investedEur: 80 },
+    { date: '2026-12-06', valueEur: 90, investedEur: 100 },
+  ],
+};
+
+export const orders: OrderView[] = [
+  { id: 'o1', asset: 'BTC', amountEur: 10, priceEur: 80000, units: 0.000125, source: 'Manual', executedAt: '2026-12-05T09:30:00Z' },
+  { id: 'o2', asset: 'SPY', amountEur: 1.2, priceEur: 500, units: 0.0024, source: 'RoundUp', executedAt: '2026-12-04T18:00:00Z' },
+];
+
+export const roundUpSettings: RoundUpSettingsView = {
+  enabled: false,
+  multiplier: 1,
+  minMultiplier: 1,
+  maxMultiplier: 3,
+  allocations: [{ asset: 'BTC', percent: 100 }],
 };
