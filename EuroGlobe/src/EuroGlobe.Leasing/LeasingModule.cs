@@ -25,8 +25,6 @@ public static class LeasingModule
         services.AddScoped<IInsuranceService, MockInsuranceService>();
         services.AddScoped<IDealerService, MockDealerService>();
         services.AddScoped<LeasingFacade>();
-        services.AddHttpContextAccessor();
-        services.AddScoped<ICurrentUser, HeaderCurrentUser>();
         services.AddSingleton<IKycStatus, ConfiguredKycStatus>();
         services.AddScoped<ILeasingService, LeasingService>();
 

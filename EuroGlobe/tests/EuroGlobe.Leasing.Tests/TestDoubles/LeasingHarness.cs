@@ -3,7 +3,6 @@ using EuroGlobe.Contracts.Time;
 using EuroGlobe.Leasing.Application;
 using EuroGlobe.Leasing.Persistence;
 using Microsoft.Extensions.DependencyInjection;
-using ICurrentUser = EuroGlobe.Leasing.Application.ICurrentUser;
 
 namespace EuroGlobe.Leasing.Tests.TestDoubles;
 

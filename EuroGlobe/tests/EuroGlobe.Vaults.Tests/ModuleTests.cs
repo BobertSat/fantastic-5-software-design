@@ -86,6 +86,16 @@ public sealed class ModuleTests
     }
 
     [Fact]
+    public void Module_RegistersNoCurrentUserOfItsOwn()
+    {
+        var services = new ServiceCollection();
+
+        services.AddVaultsModule(TestSupport.Configuration());
+
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(EuroGlobe.Contracts.Interfaces.ICurrentUser));
+    }
+
+    [Fact]
     public void Module_PaysThroughTheAccountsModule()
     {
         var services = new ServiceCollection();

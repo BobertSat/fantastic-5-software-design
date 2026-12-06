@@ -38,7 +38,7 @@ The ordinary `TransferAsync` can't pay a vault withdrawal out: its `BalanceHandl
 - **Owner:** the group account's owner is the vault creator. Money leaves it only through `TransferReservedAsync`: the accounts module refuses `DebitAsync` (`GROUP_ACCOUNT_DEBIT`) and the owner's own transfers (`TRANSFER_FORBIDDEN`).
 - Tests use an in-memory fake of the gateway; end-to-end tests run the real accounts module on the test database.
 
-**Current user:** `ICurrentUser` / `HttpCurrentUser`, the vault module's own copy of the mortgages placeholder (ADR-M017): the `sub` claim, plus `X-User-Id` in Development only. No KYC gate, because §11.1's KYC list doesn't include vaults.
+**Current user:** the shared `EuroGlobe.Contracts.Interfaces.ICurrentUser`, implemented by the Identity module from the login token (ADR-S001); no signed-in user is a 401. (Updated 2026-12-06: it replaces the module's own copy of the mortgages placeholder, which also accepted an `X-User-Id` header in Development.) No KYC gate, because §11.1's KYC list doesn't include vaults.
 
 **API** (`api/vaults`, camelCase, enum names, problem details with `code` per ADR-M018):
 

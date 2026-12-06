@@ -37,8 +37,6 @@ public static class VaultsModule
                 .UseSnakeCaseNamingConvention();
         });
 
-        services.AddHttpContextAccessor();
-        services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
 
         // The vault's money is a group account in the accounts module (ADR-V002).
         services.TryAddScoped<IVaultAccountGateway, AccountServiceVaultGateway>();

@@ -1,7 +1,7 @@
-# ADR-L004: Leasing API, identity and KYC placeholders, and down payment and first payment at approval
+# ADR-L004: Leasing API, current user and KYC, and down payment and first payment at approval
 
 - **Status:** Proposed
-- **Date:** 2026-11-29
+- **Date:** 2026-11-29. **Updated 2026-12-06:** the leasing module uses the shared `ICurrentUser` from Contracts (the Identity module's login token) instead of its own `X-User-Id` placeholder.
 - **Area / owner:** Leasing / member 4
 - **Spec deviation:** Yes. TOTP is required at approval, although spec §11.2 removed 2FA.
 
@@ -16,8 +16,7 @@ The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `
 
 ## Decision
 
-**Placeholders, both inside the leasing module so they can be swapped when module 1 delivers:**
-- `ICurrentUser` reads the `X-User-Id` header (a non-empty Guid). Missing, repeated or invalid gives **401** `UNAUTHENTICATED`.
+**Who is calling:** `EuroGlobe.Contracts.Interfaces.ICurrentUser`, implemented by the Identity module from the login token (ADR-S001). No signed-in user gives **401** `UNAUTHENTICATED`. (Until 2026-12-06 the module had its own placeholder that read an `X-User-Id` header in every environment, so anyone could act as anyone; it is gone, and the header is ignored.)
 - `IKycStatus` reads the list `Leasing:Kyc:UnverifiedUserIds`. A listed user gets **422** `KYC_INCOMPLETE` when asking for a quote; everyone else counts as verified.
 
 **Routes** (`api/leasing`, camelCase JSON, enums as names):
@@ -35,7 +34,7 @@ The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `
 | Status | Code | When |
 |---|---|---|
 | 400 | `LEASING_VALIDATION` | the builder's errors (keyed by field), or a malformed body |
-| 401 | `UNAUTHENTICATED` | no valid `X-User-Id` |
+| 401 | `UNAUTHENTICATED` | not signed in (no valid login token) |
 | 403 | `INVALID_TOTP` | wrong code at approval |
 | 404 | `LEASING_NOT_FOUND`, `VEHICLE_NOT_FOUND` | missing, or someone else's contract (they look the same, so ids can't be probed) |
 | 409 | `INVALID_LEASING_STATE` | approving a contract that isn't a draft |
@@ -96,7 +95,7 @@ dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/
 
 | Option | Why not |
 |---|---|
-| **Wait for module 1's identity** | Blocks the whole module. A header behind an interface is replaced in one registration. |
+| **Keep a leasing-only current user** | Two ways to know the caller would drift apart; the shared contract is the Identity module's. |
 | **First payment on the first billing date** | Fig. 2 checks the balance at approval. Charging then means the approval is backed by money, not just a balance read. |
 | **Down payment paid to the dealer, outside the bank** | Nothing in the spec models a dealer payment, and the fee is already lowered by the down payment, so the bank must be sure it was paid. |
 | **Down payment and payment 1 as two separate debits** | The first could succeed and the second fail, leaving money taken and the contract still a draft. One call with two lines is all or nothing. |
@@ -111,7 +110,6 @@ dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/
   - The spec's draft → active flow works end to end, and every refusal has a readable reason and a code.
   - A double click on "approve" can't charge twice.
 - Bad / costs:
-  - Anyone who knows a user id can act as that user until real authentication exists. Acceptable for the demo only.
   - The down payment and first payment are taken while the row lock is held, so a slow accounts call holds the lock for that time.
   - The customer needs the down payment plus one fee in the account at approval (6,048.42 EUR for the spec example), not just the fee.
   - If the app crashes after the debit but before the save, the money is taken and the contract is still a draft. The ledger entry's reference (the contract id) makes this visible (see ADR-L005).

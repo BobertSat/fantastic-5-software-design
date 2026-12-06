@@ -22,7 +22,7 @@ public sealed class LeasingValidationException(IReadOnlyDictionary<string, strin
 }
 
 public sealed class LeasingUnauthenticatedException()
-    : LeasingException("UNAUTHENTICATED", "Send your user id in the X-User-Id header.");
+    : LeasingException("UNAUTHENTICATED", "You must be signed in.");
 
 public sealed class InvalidTotpException()
     : LeasingException("INVALID_TOTP", "The confirmation code is not valid.");

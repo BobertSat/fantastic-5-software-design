@@ -79,6 +79,17 @@ public sealed class VaultsApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OldXUserIdHeader_WithoutLogin_Is401()
+    {
+        // The vault placeholder accepted this header in Development; the shared current user only reads the login token.
+        await using var api = new ApiFactory(_connectionString) { UseTestUser = false };
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add("X-User-Id", _admin.ToString());
+
+        await AssertProblemAsync(await client.GetAsync("/api/vaults"), HttpStatusCode.Unauthorized, "UNAUTHENTICATED");
+    }
+
+    [Fact]
     public async Task Invite_ByInvitedMember_Is403()
     {
         var id = await CreateAsync();

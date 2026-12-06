@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EuroGlobe.Vaults.Tests.Api;
 
@@ -26,10 +27,13 @@ internal sealed class ApiFactory(string connectionString, bool realAccounts = fa
 
     public FakeVaultNotifier Notifier { get; } = new();
 
+    // On by default: the test names the user in TestHeaderCurrentUser's header instead of logging in.
+    public bool UseTestUser { get; init; } = true;
+
     public HttpClient ClientFor(Guid userId)
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Add("X-User-Id", userId.ToString());
+        client.DefaultRequestHeaders.Add(TestHeaderCurrentUser.HeaderName, userId.ToString());
         return client;
     }
 
@@ -52,6 +56,12 @@ internal sealed class ApiFactory(string connectionString, bool realAccounts = fa
 
         builder.ConfigureTestServices(services =>
         {
+            if (UseTestUser)
+            {
+                services.RemoveAll<ICurrentUser>();
+                services.AddScoped<ICurrentUser, TestHeaderCurrentUser>();
+            }
+
             if (!realAccounts)
             {
                 services.AddSingleton<IVaultAccountGateway>(Gateway);

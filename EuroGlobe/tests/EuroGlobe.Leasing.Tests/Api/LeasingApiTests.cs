@@ -24,10 +24,11 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
     private ApiFactory _api = null!;
     private HttpClient _client = null!;
     private Guid _account;
+    private string _connectionString = "";
 
     public async Task InitializeAsync()
     {
-        var connectionString = await postgres.CreateDatabaseAsync();
+        var connectionString = _connectionString = await postgres.CreateDatabaseAsync();
         _api = new ApiFactory(
             connectionString,
             services =>
@@ -39,7 +40,7 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
             },
             ("Leasing:Kyc:UnverifiedUserIds:0", _unverifiedUser.ToString()));
         _client = _api.CreateClient();
-        _client.DefaultRequestHeaders.Add("X-User-Id", _user.ToString());
+        _client.DefaultRequestHeaders.Add(TestHeaderCurrentUser.HeaderName, _user.ToString());
         _account = _accounts.AddAccount(_user, 10_000m);
     }
 
@@ -109,9 +110,21 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task PostQuote_WithoutUserHeader_Is401()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Remove(TestHeaderCurrentUser.HeaderName);
 
         await AssertProblemAsync(await _client.PostAsJsonAsync("/api/leasing", Quote()), HttpStatusCode.Unauthorized, "UNAUTHENTICATED");
+    }
+
+    [Fact]
+    public async Task OldXUserIdHeader_WithoutLogin_Is401()
+    {
+        // The leasing placeholder trusted this header in every environment; the shared current user only reads the login token.
+        await using var api = new ApiFactory(_connectionString, services => services.AddSingleton<IAccountService>(_accounts)) { UseTestUser = false };
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add("X-User-Id", _user.ToString());
+
+        await AssertProblemAsync(await client.PostAsJsonAsync("/api/leasing", Quote()), HttpStatusCode.Unauthorized, "UNAUTHENTICATED");
+        await AssertProblemAsync(await client.GetAsync("/api/leasing"), HttpStatusCode.Unauthorized, "UNAUTHENTICATED");
     }
 
     [Fact]
@@ -140,8 +153,8 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task PostQuote_UnverifiedUser_Is422()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", _unverifiedUser.ToString());
+        _client.DefaultRequestHeaders.Remove(TestHeaderCurrentUser.HeaderName);
+        _client.DefaultRequestHeaders.Add(TestHeaderCurrentUser.HeaderName, _unverifiedUser.ToString());
 
         await AssertProblemAsync(await _client.PostAsJsonAsync("/api/leasing", Quote()), (HttpStatusCode)422, "KYC_INCOMPLETE");
     }
@@ -236,8 +249,8 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(id, Assert.Single(mine.EnumerateArray()).GetProperty("id").GetGuid());
         Assert.Equal(id, one.GetProperty("id").GetGuid());
 
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", Guid.NewGuid().ToString());
+        _client.DefaultRequestHeaders.Remove(TestHeaderCurrentUser.HeaderName);
+        _client.DefaultRequestHeaders.Add(TestHeaderCurrentUser.HeaderName, Guid.NewGuid().ToString());
         Assert.Equal(0, (await _client.GetFromJsonAsync<JsonElement>("/api/leasing")).GetArrayLength());
         await AssertProblemAsync(await _client.GetAsync($"/api/leasing/{id}"), HttpStatusCode.NotFound, "LEASING_NOT_FOUND");
     }
