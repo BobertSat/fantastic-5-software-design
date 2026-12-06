@@ -14,7 +14,7 @@ Each ADR cites the spec section/figure/screen and, where relevant, the point in 
 2. Fill in Status, Context, Decision, Alternatives, Consequences and Spec deviation.
 3. Add a row to the index below in the same PR as the code that introduces the decision.
 
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **P** = Payments, **S** = Identity & Security, **D** = Dashboard, **E** = environment & database setup. Other modules can add their own letter.
+Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **P** = Payments, **S** = Identity & Security, **D** = Dashboard, **E** = environment & database setup, **F** = web frontend. Other modules can add their own letter.
 
 ## Index
 
@@ -57,6 +57,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I009](ADR-I009-portfolio-history.md) | Portfolio history from daily snapshots | Proposed | Gap filled |
 | [D001](ADR-D001-dashboard-module.md) | Dashboard module for SCR-05 and the yield estimate | Proposed | Gap filled |
 | [E001](ADR-E001-shared-supabase-database.md) | Shared Supabase database: session pooler, secrets and one-command migrations | Proposed | Gap filled |
+| [F001](ADR-F001-react-web-frontend.md) | React web frontend in `frontend/` | Proposed | None |
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |

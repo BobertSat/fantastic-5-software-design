@@ -1,0 +1,83 @@
+// Thin fetch wrapper for the EuroGlobe API. Errors come back as RFC 7807 problem details with a `code`
+// (e.g. INVALID_CREDENTIALS, TWO_FACTOR_REQUIRED), which the screens use to decide what to show.
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string | undefined,
+    message: string,
+    /** Per-field messages of a 400 VALIDATION_FAILED, keyed like "email" or "local.personalCode". */
+    readonly fields: Record<string, string[]> = {},
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+interface ProblemDetails {
+  title?: string;
+  detail?: string;
+  code?: string;
+  errors?: Record<string, string[]>;
+}
+
+type TokenSource = () => string | null;
+type UnauthorizedHandler = () => void;
+
+let getToken: TokenSource = () => null;
+let onUnauthorized: UnauthorizedHandler = () => {};
+
+/** Wired up once by the AuthProvider, so every request carries the login token. */
+export function configureClient(tokenSource: TokenSource, unauthorized: UnauthorizedHandler): void {
+  getToken = tokenSource;
+  onUnauthorized = unauthorized;
+}
+
+export async function apiRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const token = getToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const response = await fetch(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const problem = await readProblem(response);
+    // An expired or invalid token while signed in: drop it, so the app goes back to the login screen.
+    if (response.status === 401 && token) {
+      onUnauthorized();
+    }
+    throw new ApiError(response.status, problem.code, describe(problem, response.status), problem.errors ?? {});
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+async function readProblem(response: Response): Promise<ProblemDetails> {
+  try {
+    return (await response.json()) as ProblemDetails;
+  } catch {
+    return {};
+  }
+}
+
+function describe(problem: ProblemDetails, status: number): string {
+  if (problem.errors) {
+    const first = Object.values(problem.errors).flat()[0];
+    if (first) {
+      return first;
+    }
+  }
+  return problem.detail ?? problem.title ?? `Request failed (${status}).`;
+}
