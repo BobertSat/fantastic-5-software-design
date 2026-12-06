@@ -106,6 +106,12 @@ public static class JobsServiceCollectionExtensions
     public static IServiceCollection AddRecurringJob<TJob>(this IServiceCollection services)
         where TJob : class, IRecurringJob
     {
+        // Idempotent: a module registered twice must not schedule its job twice (ADR-J007).
+        if (services.Any(d => d.ImplementationInstance is JobRegistration r && r.JobType == typeof(TJob)))
+        {
+            return services;
+        }
+
         services.TryAddScoped<TJob>();
         services.AddSingleton(new JobRegistration(typeof(TJob)));
         return services;

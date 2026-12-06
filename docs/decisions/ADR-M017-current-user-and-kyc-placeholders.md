@@ -1,6 +1,6 @@
 # ADR-M017: Temporary current-user and KYC placeholders
 
-- **Status:** Proposed. Superseded once member 1 publishes the identity contracts.
+- **Status:** **Superseded** (Phase 12, 2026-12-06) by member 1's `ICurrentUser` and `IKycStatusService` in `EuroGlobe.Contracts` (ADR-S001). See "Outcome" at the end.
 - **Date:** 2026-11-28
 - **Area / owner:** Smart Mortgage / member 3 (identity is owned by member 1)
 - **Spec deviation:** No. These are temporary stand-ins for spec behaviour that another module will provide.
@@ -46,3 +46,10 @@ Member 2's `AddAccountsModule()` already registers `IAccountService` (in-memory)
 - Follow-ups:
   - Phase 12: swap in member 1's contracts.
   - Ask member 2 for a typed ownership check on `IAccountService` (e.g. `IsOwnerAsync(accountId, userId)`). `GetAccountsAsync` currently returns `IReadOnlyList<dynamic>`, which can't be checked reliably.
+
+## Outcome (Phase 12)
+
+- Member 1 published `EuroGlobe.Contracts.Interfaces.ICurrentUser` (from the login token) and `IKycStatusService` (ADR-S001), both registered by the Identity module.
+- The mortgage module's placeholders (`ICurrentUser`, `IMortgageKycGate`, `HttpCurrentUser`, `AlwaysVerifiedKycGate`) are **deleted**. The module uses the contracts directly. `RequireUserId()` is now an extension method (`CurrentUserExtensions`) that keeps the 401 `UNAUTHENTICATED` mapping (ADR-M018).
+- **The `X-User-Id` header no longer works in the app**, not even in Development. Callers log in (`/api/auth/login`) and send `Authorization: Bearer <token>`. `Mortgages.http` does this.
+- The tests keep a test-only `HeaderCurrentUser` so the endpoint tests don't have to log in. `RealModulesEndToEndTests` runs the whole flow with no fakes: register, log in, 2FA (KYC verified, primary account opened), apply, sign and repay early with real TOTP codes, real accounts and the real audit log.

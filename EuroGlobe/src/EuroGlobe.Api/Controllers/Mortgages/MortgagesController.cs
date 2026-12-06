@@ -1,3 +1,4 @@
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Mortgages.Application;
 using Microsoft.AspNetCore.Mvc;
 

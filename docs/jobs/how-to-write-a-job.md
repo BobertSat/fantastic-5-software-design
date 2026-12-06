@@ -42,6 +42,8 @@ Schedules:
 services.AddRecurringJob<LeasingBillingJob>();   // from EuroGlobe.Jobs
 ```
 
+Calling it twice for the same job is harmless. If the job can't be created (for example, your module has no database configured), it is logged and left out, and the other modules' jobs keep working (ADR-J007).
+
 Call it from your module's registration method (your project then references `EuroGlobe.Jobs`), or from `Program.cs`. The job is resolved from a **new DI scope for every run**, so it can inject scoped services such as your DbContext.
 
 At startup the app fails with a clear message if two jobs share a name, or if a name is not kebab-case or is longer than 100 characters.

@@ -30,7 +30,7 @@ public interface IMortgageService
 internal sealed class MortgageService(
     MortgagesDbContext db,
     MortgageScorer scorer,
-    IMortgageKycGate kyc,
+    IKycStatusService kyc,
     IAccountService accounts,
     MortgageAccess access,
     MortgageAudit audit,

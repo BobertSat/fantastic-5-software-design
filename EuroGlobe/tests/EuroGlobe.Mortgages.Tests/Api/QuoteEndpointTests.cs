@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace EuroGlobe.Mortgages.Tests.Api;
 
@@ -66,15 +68,23 @@ public sealed class QuoteEndpointTests
     }
 
     [Fact]
-    public async Task Quote_UserHeaderOutsideDevelopment_IsNotAccepted()
+    public async Task Quote_RealIdentityModule_IgnoresTheTestHeaderAndRequiresALogin()
     {
-        await using var api = new MortgagesApi(("ConnectionStrings:EuroGlobe", ""));
-        using var production = api.WithWebHostBuilder(b => b.UseSetting("environment", "Production"));
+        // No test overrides: member 1's token-based ICurrentUser (ADR-S001), as in the running app.
+        await using var factory = new WebApplicationFactory<Program>();
+        await using var api = factory.WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Development");
+            b.UseSetting("ConnectionStrings:EuroGlobe", "");
+            b.UseSetting("Jobs:SchedulerEnabled", "false");
+            b.UseSetting("Identity:Jwt:SigningKey", "");
+        });
 
-        var client = production.CreateClient();
+        var client = api.CreateClient();
         client.DefaultRequestHeaders.Add(MortgagesApi.UserHeader, User.ToString());
         var response = await client.PostAsJsonAsync("/api/mortgages/quote", new { amount = 200_000, termMonths = 300 });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("UNAUTHENTICATED", (await MortgagesApi.ReadProblemAsync(response)).GetProperty("code").GetString());
     }
 }

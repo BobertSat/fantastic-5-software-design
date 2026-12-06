@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using EuroGlobe.Contracts.Interfaces;
+using Microsoft.AspNetCore.Http;
 using EuroGlobe.Contracts.Time;
 using System.Data.Common;
 using EuroGlobe.Mortgages.Application;
@@ -171,9 +172,23 @@ internal sealed class RecordingAuditLog : IAuditLog
     }
 }
 
-internal sealed class SwitchableKycGate : IMortgageKycGate
+/// <summary>Member 1's KYC status, switchable per test.</summary>
+internal sealed class SwitchableKycGate : IKycStatusService
 {
     public bool Verified { get; set; } = true;
 
-    public Task<bool> IsVerifiedAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(Verified);
+    public Task<bool> IsVerifiedAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(Verified);
+}
+
+/// <summary>
+/// Test-only stand-in for member 1's token-based <see cref="ICurrentUser"/>: the user id comes from the
+/// <c>X-User-Id</c> header, so endpoint tests don't need to register and log in. The end-to-end tests use the
+/// real login instead (<c>RealModulesEndToEndTests</c>).
+/// </summary>
+internal sealed class HeaderCurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUser
+{
+    public const string Header = "X-User-Id";
+
+    public Guid? UserId =>
+        Guid.TryParse(httpContextAccessor.HttpContext?.Request.Headers[Header].ToString(), out var id) ? id : null;
 }

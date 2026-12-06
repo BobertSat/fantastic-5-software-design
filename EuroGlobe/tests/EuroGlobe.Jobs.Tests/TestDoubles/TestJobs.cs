@@ -77,3 +77,16 @@ internal sealed class ConfigurableJob(ConfigurableJobSettings settings) : IRecur
 
     public Task ExecuteAsync(JobContext context, CancellationToken cancellationToken) => Task.CompletedTask;
 }
+
+/// <summary>A dependency nobody registers.</summary>
+internal sealed class MissingDependency;
+
+/// <summary>Can't be created: stands for a job whose module isn't configured.</summary>
+internal sealed class BrokenJob(MissingDependency dependency) : IRecurringJob
+{
+    public string Name => dependency is null ? "" : "broken-job";
+
+    public JobSchedule Schedule => JobSchedule.Every(TimeSpan.FromMinutes(1));
+
+    public Task ExecuteAsync(JobContext context, CancellationToken cancellationToken) => Task.CompletedTask;
+}
