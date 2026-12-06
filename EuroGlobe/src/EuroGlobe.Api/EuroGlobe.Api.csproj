@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 	  <UseAppHost>false</UseAppHost>
+    <!-- VS: right-click the project > Manage User Secrets. Keeps the Supabase connection string out of git (ADR-E001). -->
+    <UserSecretsId>euroglobe-api-6f1c2a7e-4b8d-4f0e-9a3c-2d5e8b1f7c40</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
