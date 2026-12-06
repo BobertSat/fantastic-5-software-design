@@ -65,6 +65,6 @@
   - Events lost by the in-memory bus are not replayed.
   - One price call per asset per payment.
 - Follow-ups:
-  - Round-up settings endpoints (opt in, multiplier, split).
+  - ~~Round-up settings endpoints (opt in, multiplier, split).~~ Done in ADR-I007.
   - A job that finishes `Charged` receipts with `INVESTING_FAILED`.
   - Use `PaymentCompleted.AccountId` once Payments adds it.
