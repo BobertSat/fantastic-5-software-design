@@ -249,6 +249,31 @@ public sealed class MortgageStateMachineTests
     }
 
     [Fact]
+    public void StartRepayment_OutsideActiveOrWithoutSchedule_IsRefused()
+    {
+        var approved = In(MortgageState.Approved);
+        var active = In(MortgageState.Active);
+        var line = new EuroGlobe.Mortgages.Calculation.ScheduleLine(1, new DateOnly(2027, 1, 28), 100m, 10m, 110m, 0m);
+
+        Assert.Throws<InvalidOperationException>(() => approved.StartRepayment([line], T0));
+        Assert.Throws<InvalidOperationException>(() => active.StartRepayment([], T0));
+    }
+
+    [Fact]
+    public void StartRepayment_Variable_StoresScheduleAndSubscribes()
+    {
+        var m = In(MortgageState.Active);
+        var lines = EuroGlobe.Mortgages.Calculation.AmortizationCalculator.Schedule(200_000m, 0.0415m, 300, new DateOnly(2026, 12, 28));
+
+        m.StartRepayment(lines, T0.AddMinutes(9));
+
+        Assert.Equal((300, 200_000m, 300, new DateOnly(2026, 12, 28)), (m.Installments.Count, m.RemainingPrincipal, m.RemainingTermMonths, m.NextDueDate!.Value));
+        Assert.Equal(T0.AddMinutes(9), m.DisbursedAt);
+        Assert.True(m.IsSubscribedToEuribor);
+        Assert.All(m.Installments, i => Assert.Equal(m.Id, i.MortgageId));
+    }
+
+    [Fact]
     public void DequeueNewTransitions_ReturnsEachTransitionOnce()
     {
         var m = Mortgage.Submit(User, Application(), At(0));

@@ -1,3 +1,4 @@
+using EuroGlobe.Mortgages.Calculation;
 using EuroGlobe.Mortgages.Domain.States;
 
 namespace EuroGlobe.Mortgages.Domain;
@@ -77,6 +78,34 @@ internal sealed partial class Mortgage
     public void CloseRepaid(StateChange change) => CurrentState.CloseRepaid(this, change);
 
     public void Terminate(StateChange change) => CurrentState.Terminate(this, change);
+
+    /// <summary>
+    /// After signing: stores the repayment schedule, starts tracking the balance and, for a variable rate, subscribes
+    /// the mortgage to Euribor changes (Observer, spec §6.2; ADR-M012).
+    /// </summary>
+    public void StartRepayment(IReadOnlyList<ScheduleLine> schedule, DateTimeOffset disbursedAt)
+    {
+        if (State != MortgageState.Active || schedule.Count == 0)
+        {
+            throw new InvalidOperationException("Repayment starts only once, right after signing.");
+        }
+
+        Installments.AddRange(schedule.Select(line => new Installment
+        {
+            MortgageId = Id,
+            Seq = line.Seq,
+            DueDate = line.DueDate,
+            PrincipalPart = line.PrincipalPart,
+            InterestPart = line.InterestPart,
+            Amount = line.Amount,
+        }));
+        RemainingPrincipal = PrincipalAmount;
+        RemainingTermMonths = schedule.Count;
+        NextDueDate = schedule[0].DueDate;
+        DisbursedAt = disbursedAt;
+        IsSubscribedToEuribor = RateType == Domain.RateType.Variable;
+        UpdatedAt = disbursedAt;
+    }
 
     /// <summary>Returns and forgets the transitions recorded since the last call.</summary>
     public IReadOnlyList<StateTransition> DequeueNewTransitions()

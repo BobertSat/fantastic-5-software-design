@@ -1,7 +1,7 @@
 # ADR-M019: Mortgage endpoints added beyond the spec (running list)
 
 - **Status:** Proposed. **Living document:** each phase that adds an endpoint adds a row here, and the list is final in Phase 11.
-- **Date:** 2026-11-30 (last updated in Phase 6)
+- **Date:** 2026-11-30 (last updated in Phase 7, 2026-12-06)
 - **Area / owner:** Smart Mortgage API / member 3
 - **Spec deviation:** Yes (additions)
 
@@ -31,15 +31,18 @@ Add the endpoints below. All require a signed-in user and act only on that user'
 | `GET /api/mortgages/{id}` | State, terms, balances | SCR-07 to SCR-10 | Phase 6 |
 | `GET /api/mortgages/{id}/scoring` | The automated scoring report | SCR-07 / SCR-07B | Phase 6 |
 | `GET /api/mortgages/{id}/history` | Every state change: who, when, why (audit trail) | SCR-10, support | Phase 6 |
+| `POST /api/mortgages/{id}/sign` | Sign with the TOTP code; activates, stores the schedule and pays out (ADR-M013, M016) | SCR-09 | Phase 7 |
+| `GET /api/mortgages/{id}/schedule` | The amortization schedule | SCR-10 | Phase 7 |
 
 Planned, to be added to this table when built:
-- `POST /{id}/sign` (Phase 7)
-- `GET /{id}/schedule` (Phase 7)
 - `POST /{id}/payments` (Phase 9)
 - `GET /{id}/amortize/preview` (Phase 10)
 - Admin, only with `Demo:EnableAdminEndpoints` (ADR-J006): `GET|PUT /api/admin/euribor` (Phase 8), `POST /api/admin/mortgages/{id}/terminate` (Phase 9)
 
-The spec's own three endpoints keep their paths. Their bodies are adjusted in ADR-M007 and in the later rate-decision and amortize ADRs.
+The spec's own three endpoints keep their paths. Their bodies are adjusted:
+- `POST /api/mortgages`: ADR-M007.
+- `POST /{id}/rate-decision`: body `{ "rateType": "Fixed" | "Variable" }` instead of `{ "rate_type": "fixed" }`. The response is `200` with `rateType`, `annualRate`, `euribor`/`margin` (variable only), `monthlyPayment`, `totalInterest`, `totalCost` and `state`, instead of `{ "status": "rate_selected", "monthly_payment" }`. Approved only (409 otherwise); choosing again replaces the choice (ADR-M006).
+- `POST /{id}/amortize`: Phase 10.
 
 ## Alternatives considered
 

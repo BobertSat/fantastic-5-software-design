@@ -114,3 +114,39 @@ X-User-Id: {{userId}}
 ### Someone else's mortgage -> 403 FORBIDDEN
 GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}
 X-User-Id: 22222222-2222-2222-2222-222222222222
+
+# ---------------------------------------------------------------------------------------------------
+# Choosing the rate and signing (SCR-08 -> SCR-09 -> SCR-10). Uses the mortgage from "apply" above.
+# ---------------------------------------------------------------------------------------------------
+
+### Choose variable (Euribor 2.75 % + 1.40 % = 4.15 %) -> 200 with 1072.31 / month and the totals
+POST {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/rate-decision
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{ "rateType": "Variable" }
+
+### Change your mind: fixed 3.65 % -> 1017.41 / month (allowed until signing)
+POST {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/rate-decision
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{ "rateType": "Fixed" }
+
+### Sign with a wrong code -> 422 SCA_FAILED, nothing changes
+POST {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/sign
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{ "totpCode": "000000" }
+
+### Sign with the code from your authenticator app -> 200 Active, loan paid into the account (ADR-M013, M016)
+POST {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/sign
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{ "totpCode": "123456" }
+
+### The amortization schedule (300 rows, first due one month after signing, day clamped to 28)
+GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/schedule
+X-User-Id: {{userId}}
