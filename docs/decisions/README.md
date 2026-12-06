@@ -53,6 +53,8 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M019](ADR-M019-added-mortgage-endpoints.md) | Mortgage endpoints added beyond the spec (running list) | Proposed | Yes |
 | [M020](ADR-M020-limits-no-fees-due-day.md) | Amount and term limits, no fees, due day clamped to 28 | Proposed | Gap filled |
 | [M021](ADR-M021-early-repayment.md) | Early repayment: two modes, Active only, nothing due, recorded per repayment | Proposed | Yes |
+| [M022](ADR-M022-mortgage-summary-contract.md) | `IMortgageSummaryService`, the mortgage card for the SCR-05 dashboard | Proposed | Gap filled |
+| [M023](ADR-M023-openapi-from-xml-comments.md) | OpenAPI descriptions and examples from XML comments; errors documented as problem JSON | Proposed | No |
 | [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
 | [I002](ADR-I002-strategy-allocation-and-price-sources.md) | Strategy pattern for round-up allocation and price sources | Proposed | Gap filled |
 | [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |

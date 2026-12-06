@@ -22,8 +22,8 @@ public sealed class AdminEuriborController(IEuriborService euribor) : MortgageCo
     /// <summary>Sets Euribor and recalculates the installments of all variable-rate mortgages.</summary>
     [HttpPut]
     [ProducesResponseType<EuriborUpdateResult>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProblemResponse(StatusCodes.Status400BadRequest)]
+    [ProblemResponse(StatusCodes.Status409Conflict)]
     public Task<EuriborUpdateResult> Set(SetEuriborRequest request, CancellationToken cancellationToken) =>
         euribor.SetAsync(request, AdminActor, cancellationToken);
 }

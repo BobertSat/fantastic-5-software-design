@@ -1,7 +1,7 @@
 # ADR-M019: Mortgage endpoints added beyond the spec (running list)
 
-- **Status:** Proposed. **Living document:** each phase that adds an endpoint adds a row here, and the list is final in Phase 11.
-- **Date:** 2026-11-30 (last updated in Phase 10, 2026-12-06)
+- **Status:** Proposed. **Final list** (Phase 11). A later endpoint still adds a row here.
+- **Date:** 2026-11-30 (final list as of Phase 11, 2026-12-06)
 - **Area / owner:** Smart Mortgage API / member 3
 - **Spec deviation:** Yes (additions)
 

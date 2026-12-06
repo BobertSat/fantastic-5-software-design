@@ -3,6 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <!-- XML comments feed the OpenAPI descriptions (/openapi/v1.json). Missing comments are not warned about. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
 	  <UseAppHost>false</UseAppHost>
     <!-- VS: right-click the project > Manage User Secrets. Keeps the Supabase connection string out of git (ADR-E001). -->
