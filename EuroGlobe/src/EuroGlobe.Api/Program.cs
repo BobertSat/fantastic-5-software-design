@@ -20,6 +20,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers(options => options.Filters.Add<AccountProblemDetailsFilter>())
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
+// Lets a browser frontend on any address call the API (for now; restrict the origins before going live).
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .AllowAnyOrigin()
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
 builder.Services.AddSingleton<IEventBus, InMemoryEventBus>();
 builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddScoped<ICardPaymentService, CardPaymentService>();
@@ -66,6 +71,7 @@ else
 
 app.UseHttpsRedirection();
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
