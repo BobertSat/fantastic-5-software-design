@@ -38,5 +38,5 @@
 
 - Good: screens can be built and tested without running the API; adding a screen is a page + a route.
 - Bad: types can drift from the API; each PR that changes an API response must update `types.ts`.
-- Follow-ups: investments screens, other modules' screens,
+- Follow-ups: other modules' screens (accounts and transfers, cards, mortgages, leasing, vaults),
   deployment (API + frontend, real keys, CORS origins).

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { getDashboard } from '../api/endpoints';
 import type { AccountsSection, DashboardView, InvestmentsSection } from '../api/types';
@@ -106,6 +107,9 @@ function Investments({ section }: { section: InvestmentsSection }) {
   return (
     <section className="card" aria-labelledby="investments-title">
       <h2 id="investments-title">Investments</h2>
+      <p>
+        <Link to="/investments">See all, invest or change round-ups</Link>
+      </p>
       <div className="totals">
         <div className="total">
           <span className="amount">{money(section.valueEur, 'EUR')}</span>
