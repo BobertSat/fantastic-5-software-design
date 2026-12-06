@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace EuroGlobe.Investments;
 
@@ -43,7 +44,53 @@ public static class InvestmentsModule
         }
 
         services.TryAddScoped<IMarketPriceService, MarketPriceService>();
+        AddPriceSources(services, configuration);
 
         return services;
+    }
+
+    // Real market data APIs behind IPriceSource / IFxRateSource (ADR-I002, ADR-I005).
+    private static void AddPriceSources(IServiceCollection services, IConfiguration configuration)
+    {
+        // AddHttpClient would add the headers a second time if the module were registered twice.
+        if (services.Any(s => s.ServiceType == typeof(IValidateOptions<MarketDataOptions>)))
+        {
+            return;
+        }
+
+        services.AddOptions<MarketDataOptions>()
+            .Bind(configuration.GetSection(MarketDataOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<MarketDataOptions>, MarketDataOptionsValidator>();
+
+        services.AddHttpClient<CoinGeckoPriceSource>((sp, http) =>
+            {
+                var options = Configure(sp, http, o => o.CoinGeckoBaseUrl);
+                if (!string.IsNullOrWhiteSpace(options.CoinGeckoApiKey))
+                {
+                    // A header, not a query parameter, so the key never appears in a URL or an error message.
+                    http.DefaultRequestHeaders.Add(CoinGeckoPriceSource.ApiKeyHeader, options.CoinGeckoApiKey);
+                }
+            })
+            // Request logging shows "*" instead of any header value, so the key never reaches the logs.
+            .RedactLoggedHeaders(_ => true);
+        services.AddHttpClient<YahooFinancePriceSource>((sp, http) => Configure(sp, http, o => o.YahooFinanceBaseUrl));
+        services.AddHttpClient<IFxRateSource, FrankfurterFxRateSource>((sp, http) => Configure(sp, http, o => o.FrankfurterBaseUrl));
+
+        // MarketPriceService uses the first source that can handle the asset.
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IPriceSource, CoinGeckoPriceSource>(sp => sp.GetRequiredService<CoinGeckoPriceSource>()));
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IPriceSource, YahooFinancePriceSource>(sp => sp.GetRequiredService<YahooFinancePriceSource>()));
+    }
+
+    private static MarketDataOptions Configure(IServiceProvider services, HttpClient http, Func<MarketDataOptions, string> baseUrl)
+    {
+        var options = services.GetRequiredService<IOptions<MarketDataOptions>>().Value;
+
+        http.BaseAddress = new Uri(baseUrl(options));
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(MarketDataOptions.UserAgent);
+        // MarketPriceService gives up after 3 s anyway; this only stops a forgotten request from hanging.
+        http.Timeout = TimeSpan.FromSeconds(10);
+
+        return options;
     }
 }
