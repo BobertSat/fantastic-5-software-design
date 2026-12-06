@@ -1,0 +1,43 @@
+# The API on http://localhost:5000 with its own PostgreSQL 17; data is kept in the euroglobe-db volume.
+# Visual Studio: pick "docker-compose" as the startup project and press F5 (docker-compose.dcproj).
+# Command line, from EuroGlobe/:
+#   docker compose -f docker-compose.local.yml up --build      (Ctrl+C to stop)
+#   docker compose -f docker-compose.local.yml down -v         (stop and delete the data)
+# The API applies new migrations when it starts. Guide: docs/database/how-to-run-with-docker-compose.md
+
+name: euroglobe-local
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: euroglobe
+      POSTGRES_PASSWORD: dev
+    volumes:
+      - euroglobe-db:/var/lib/postgresql/data
+    healthcheck:
+      # -h localhost: during first-time init Postgres only listens on a socket, and the API connects over TCP.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d euroglobe"]
+      interval: 2s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: src/EuroGlobe.Api/Dockerfile
+    image: euroglobe-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__EuroGlobe: Host=db;Port=5432;Database=euroglobe;Username=postgres;Password=dev
+      Database__MigrateOnStartup: "true"
+      Demo__EnableAdminEndpoints: "true"
+    ports:
+      - "5000:8080"
+    # Starts again if the database wasn't reachable yet.
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  euroglobe-db:

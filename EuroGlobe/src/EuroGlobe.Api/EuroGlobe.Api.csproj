@@ -7,10 +7,14 @@
 	  <UseAppHost>false</UseAppHost>
     <!-- VS: right-click the project > Manage User Secrets. Keeps the Supabase connection string out of git (ADR-E001). -->
     <UserSecretsId>euroglobe-api-6f1c2a7e-4b8d-4f0e-9a3c-2d5e8b1f7c40</UserSecretsId>
+    <!-- Visual Studio's Docker Compose project (docker-compose.dcproj) runs this API in a Linux container. -->
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    <DockerComposeProjectPath>..\..\docker-compose.dcproj</DockerComposeProjectPath>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
