@@ -71,6 +71,33 @@ describe('round-ups', () => {
     });
   });
 
+  it('blocks saving round-ups on until the split adds up to 100', async () => {
+    open();
+    const form = await screen.findByRole('form', { name: 'Round-up settings' });
+    const user = userEvent.setup();
+    await user.click(within(form).getByLabelText(/Round up my card payments/));
+    await user.clear(within(form).getByLabelText('Bitcoin percent'));
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('switches off with the saved split when the boxes do not add up', async () => {
+    const saved = { ...roundUpSettings, enabled: true, allocations: [{ asset: 'BTC', percent: 70 }, { asset: 'SPY', percent: 30 }] };
+    const calls = open({
+      'GET /api/investments/round-up-settings': { status: 200, body: saved },
+      'PUT /api/investments/round-up-settings': ({ body }) => ({ status: 200, body: { ...saved, ...(body as object) } }),
+    });
+    const form = await screen.findByRole('form', { name: 'Round-up settings' });
+    const user = userEvent.setup();
+    await user.clear(within(form).getByLabelText('S&P 500 ETF percent'));
+    await user.click(within(form).getByLabelText(/Round up my card payments/));
+    expect(within(form).getByText(/the saved split is kept/)).toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+
+    expect(await within(form).findByRole('status')).toHaveTextContent('Saved.');
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ enabled: false, multiplier: 1, allocations: saved.allocations });
+    expect(within(form).getByLabelText('S&P 500 ETF percent')).toHaveValue('30');
+  });
+
   it('adds up decimal percentages exactly', async () => {
     open();
     const form = await screen.findByRole('form', { name: 'Round-up settings' });
