@@ -131,6 +131,7 @@ internal sealed class InvestmentsDbContext(DbContextOptions<InvestmentsDbContext
         s.HasIndex(x => new { x.UserId, x.Date }).IsUnique();
         s.Property(x => x.ValueEur).HasColumnType(Money);
         s.Property(x => x.InvestedEur).HasColumnType(Money);
+        s.Property(x => x.NetInvestedEur).HasColumnType(Money);
     }
 
     private static void ConfigurePriceQuote(EntityTypeBuilder<PriceQuote> q)

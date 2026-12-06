@@ -28,6 +28,7 @@
 - **Order side:** `orders.side` (`Buy` / `Sell`); the migration marks all existing orders as `Buy`. The order list returns both.
 - **Shared rules:** buying and selling use the same `TradeSupport` (asset lookup, KYC, account choice, fresh price, SCA, audit), so the rules can't drift apart.
 - **Audit:** `INVESTMENT_SOLD`, `INVESTMENT_SALE_UNDONE`, `INVESTMENT_SALE_PAYOUT_FAILED`. A failing audit log never undoes a sale.
+- **Performance after sales (ADR-I009):** each daily snapshot also stores `net_invested_eur` = all buys minus all sale payouts so far. The period's gain is the value change minus the change in that amount, so profit taken by a sale counts as gain. The cost basis (`invested_eur`) still drives the chart's "invested" line and the yield. The gain percentage is relative to the start value plus money added; money taken out doesn't shrink that base. Migration `AddSnapshotNetInvested` fills old snapshots from the orders before each day's 22:00 UTC run.
 - **Acceptance criteria** (tests in `ManualSellServiceTests` and `InvestmentsApiTests`):
   - 0.001 of 0.0025 BTC (bought for €100) at €50,000 → €50.00 paid out once; 0.0015 BTC and €60 cost basis left; 201.
   - `all: true` → the whole holding sold, the portfolio shows no holding.
@@ -53,7 +54,7 @@
   - No change to Accounts or any other module.
 - Bad / costs:
   - If the app stops between saving the sale and the payout, the units are gone without payment. The audit entry `INVESTMENT_SOLD` is not written, but the sell order (with amount and time) is; support can find it, not automatically.
-  - The 30-day "market gain" (ADR-I009) treats the invested amount as the cost basis, so profit taken by a sale shows as a drop in gain for that period.
+  - Selling everything ends the chart (an empty portfolio gets no snapshot, ADR-I009), so the gain of the last days before such a sale isn't shown.
 - Follow-ups:
-  - A reconciliation job for sell orders without a matching credit (together with the one from ADR-I008).
-  - Frontend: a "Sell" action on the investments screen (SCR-23).
+  - A reconciliation job for sell orders without a matching credit (together with the one from ADR-I008). It needs a way to find ledger entries by reference in Accounts, which is another member's module.
+  - Frontend: a "Sell" action on the investments screen (SCR-23): #52.

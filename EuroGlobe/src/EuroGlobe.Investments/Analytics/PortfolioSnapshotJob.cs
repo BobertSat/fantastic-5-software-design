@@ -44,9 +44,10 @@ internal sealed class PortfolioSnapshotJob(
                 return;
             }
 
+            var netInvested = await NetInvestedAsync(batch.Select(p => p.UserId).ToList(), cancellationToken);
             foreach (var portfolio in batch)
             {
-                var snapshot = await SnapshotAsync(portfolio, today, priceCache, cancellationToken);
+                var snapshot = await SnapshotAsync(portfolio, today, netInvested.GetValueOrDefault(portfolio.UserId), priceCache, cancellationToken);
                 if (snapshot is null)
                 {
                     skipped.Add(portfolio.UserId);
@@ -69,9 +70,17 @@ internal sealed class PortfolioSnapshotJob(
         }
     }
 
+    // Per user: every buy (manual and round-up) minus every sale's payout, so far.
+    private Task<Dictionary<Guid, decimal>> NetInvestedAsync(List<Guid> userIds, CancellationToken cancellationToken) =>
+        db.Orders.AsNoTracking()
+            .Where(o => userIds.Contains(o.UserId))
+            .GroupBy(o => o.UserId)
+            .Select(g => new { UserId = g.Key, Net = g.Sum(o => o.Side == OrderSide.Sell ? -o.AmountEur : o.AmountEur) })
+            .ToDictionaryAsync(x => x.UserId, x => x.Net, cancellationToken);
+
     // Null when a price is missing: a wrong value would be worse than a gap in the chart.
     private async Task<PortfolioSnapshot?> SnapshotAsync(
-        InvestmentPortfolio portfolio, DateOnly today, Dictionary<string, decimal?> priceCache, CancellationToken cancellationToken)
+        InvestmentPortfolio portfolio, DateOnly today, decimal netInvested, Dictionary<string, decimal?> priceCache, CancellationToken cancellationToken)
     {
         var value = 0m;
         foreach (var holding in portfolio.Holdings.Where(h => h.Units > 0))
@@ -86,7 +95,7 @@ internal sealed class PortfolioSnapshotJob(
             value += holding.CurrentValue(price.Value);
         }
 
-        return new PortfolioSnapshot(portfolio.UserId, today, value, portfolio.TotalInvestedEur);
+        return new PortfolioSnapshot(portfolio.UserId, today, value, portfolio.TotalInvestedEur, netInvested);
     }
 
     // A stale price is fine here: it is the best known value for the day (ADR-I003).

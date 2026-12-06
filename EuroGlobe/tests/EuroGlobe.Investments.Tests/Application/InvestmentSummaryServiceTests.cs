@@ -29,8 +29,8 @@ public sealed class InvestmentSummaryServiceTests(PostgresFixture postgres)
         h.Prices.Prices["BTC"] = 50000m;
         await h.WithDbAsync(db =>
         {
-            db.Snapshots.Add(new PortfolioSnapshot(Jonas, Today.AddDays(-1), 0.60m, 0.60m));
-            db.Snapshots.Add(new PortfolioSnapshot(Jonas, Today.AddDays(-200), 1m, 1m)); // outside 90 days
+            db.Snapshots.Add(new PortfolioSnapshot(Jonas, Today.AddDays(-1), 0.60m, 0.60m, 0.60m));
+            db.Snapshots.Add(new PortfolioSnapshot(Jonas, Today.AddDays(-200), 1m, 1m, 1m)); // outside 90 days
             return db.SaveChangesAsync();
         });
 

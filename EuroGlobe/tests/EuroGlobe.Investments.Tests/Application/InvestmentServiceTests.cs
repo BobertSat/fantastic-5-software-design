@@ -202,12 +202,26 @@ public sealed class InvestmentServiceTests(PostgresFixture postgres)
         Assert.Empty(await ServiceAsync(h, s => s.GetRoundUpsAsync(Ona, 50)));
     }
 
-    private static Task SnapshotAsync(RoundUpHarness h, Guid userId, int daysAgo, decimal value, decimal invested) =>
+    // Without sales, the net invested equals the cost basis.
+    private static Task SnapshotAsync(RoundUpHarness h, Guid userId, int daysAgo, decimal value, decimal invested, decimal? netInvested = null) =>
         h.WithDbAsync(db =>
         {
-            db.Snapshots.Add(new PortfolioSnapshot(userId, Today.AddDays(-daysAgo), value, invested));
+            db.Snapshots.Add(new PortfolioSnapshot(userId, Today.AddDays(-daysAgo), value, invested, netInvested ?? invested));
             return db.SaveChangesAsync();
         });
+
+    [Fact]
+    public async Task Performance_ProfitTakenByASaleCountsAsGain()
+    {
+        await using var h = await HarnessAsync();
+        await SnapshotAsync(h, Jonas, 2, 100m, 100m); // bought for 100
+        // Grew to 120, half sold for 60: 60 left (cost 50), 100 - 60 = 40 net still put in.
+        await SnapshotAsync(h, Jonas, 0, 60m, 50m, netInvested: 40m);
+
+        var performance = await ServiceAsync(h, s => s.GetPerformanceAsync(Jonas, 30));
+
+        Assert.Equal((-60m, 20m, 20m), (performance.NetInvestedEur, performance.GainEur, performance.GainPercent));
+    }
 
     [Fact]
     public async Task Performance_NoHistory_IsEmpty()
