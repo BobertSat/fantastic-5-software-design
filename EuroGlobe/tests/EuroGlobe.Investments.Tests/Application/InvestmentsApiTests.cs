@@ -134,6 +134,7 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
     [InlineData("GET", "/api/investments/performance")]
     [InlineData("GET", "/api/investments/orders")]
     [InlineData("POST", "/api/investments/orders")]
+    [InlineData("POST", "/api/investments/sales")]
     [InlineData("GET", "/api/investments/round-ups")]
     public async Task UserEndpoints_NotSignedIn_401(string method, string url)
     {
@@ -300,6 +301,46 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
         var response = await client.PostAsJsonAsync("/api/investments/orders", new { asset = "BTC", amountEur = 100m, totpCode = "123456", accountId = Guid.NewGuid() });
 
         Assert.Equal("ACCOUNT_NOT_FOUND", (await ProblemAsync(response, HttpStatusCode.NotFound)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task BuyThenSellAll_201AndBothOrdersListed()
+    {
+        _kyc.Verified[Jonas] = true;
+        _accounts.AddAccount(Jonas);
+        var client = await ClientAsync(Jonas);
+        await client.PostAsJsonAsync("/api/investments/orders", new { asset = "BTC", amountEur = 100m, totpCode = "123456" });
+
+        var response = await client.PostAsJsonAsync("/api/investments/sales", new { asset = "BTC", all = true, totpCode = "654321" });
+        var orders = await client.GetFromJsonAsync<JsonElement>("/api/investments/orders");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var sale = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(("Sell", 0.0025m, 100m), (sale.GetProperty("side").GetString(), sale.GetProperty("units").GetDecimal(), sale.GetProperty("amountEur").GetDecimal()));
+        Assert.Equal(["Buy", "Sell"], orders.EnumerateArray().Select(o => o.GetProperty("side").GetString()).Order());
+        Assert.Equal(100m, Assert.Single(_accounts.Credits).Amount);
+    }
+
+    [Fact]
+    public async Task Sell_NothingOwned_422WithCode()
+    {
+        _kyc.Verified[Jonas] = true;
+        _accounts.AddAccount(Jonas);
+        var client = await ClientAsync(Jonas);
+
+        var response = await client.PostAsJsonAsync("/api/investments/sales", new { asset = "BTC", units = 0.001m, totpCode = "123456" });
+
+        Assert.Equal("NOTHING_TO_SELL", (await ProblemAsync(response, HttpStatusCode.UnprocessableEntity)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Sell_NoUnits_400NamesTheField()
+    {
+        var client = await ClientAsync(Jonas);
+
+        var response = await client.PostAsJsonAsync("/api/investments/sales", new { asset = "BTC", totpCode = "123456" });
+
+        Assert.True((await ProblemAsync(response, HttpStatusCode.BadRequest)).GetProperty("errors").TryGetProperty("units", out _));
     }
 
     private static async Task<JsonElement> ProblemAsync(HttpResponseMessage response, HttpStatusCode expected)

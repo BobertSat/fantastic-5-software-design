@@ -148,7 +148,7 @@ internal sealed class InvestmentService(
             .Where(o => o.UserId == userId)
             .OrderByDescending(o => o.ExecutedAt)
             .Take(take)
-            .Select(o => new OrderView(o.Id, o.AssetSymbol, o.AmountEur, o.PriceEur, o.Units, o.Source, o.SourceTransactionId, o.ExecutedAt))
+            .Select(o => new OrderView(o.Id, o.AssetSymbol, o.Side, o.AmountEur, o.PriceEur, o.Units, o.Source, o.SourceTransactionId, o.ExecutedAt))
             .ToListAsync(cancellationToken);
     }
 

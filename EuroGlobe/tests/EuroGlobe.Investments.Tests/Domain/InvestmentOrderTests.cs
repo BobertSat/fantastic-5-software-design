@@ -73,4 +73,30 @@ public class InvestmentOrderTests
         Assert.Throws<ArgumentException>(() =>
             InvestmentOrder.CreateManual(UserId, "   ", 10m, 80000m, Now));
     }
+
+    [Fact]
+    public void Buys_AreBuySide()
+    {
+        Assert.Equal(OrderSide.Buy, InvestmentOrder.CreateManual(UserId, "BTC", 10m, 80000m, Now).Side);
+        Assert.Equal(OrderSide.Buy, InvestmentOrder.CreateRoundUp(UserId, TransactionId, "BTC", 0.60m, 80000m, Now).Side);
+    }
+
+    [Fact]
+    public void CreateSale_KeepsTheUnitsAndPaysOutRoundedDown()
+    {
+        var order = InvestmentOrder.CreateSale(UserId, "btc", 0.00012345m, 80000m, Now);
+
+        Assert.Equal((OrderSide.Sell, "BTC", 0.00012345m, 9.87m, OrderSource.Manual, (Guid?)null),
+            (order.Side, order.AssetSymbol, order.Units, order.AmountEur, order.Source, order.SourceTransactionId));
+    }
+
+    [Theory]
+    [InlineData(0, 80000)]
+    [InlineData(-1, 80000)]
+    [InlineData(0.001, 0)]
+    [InlineData(0.0000001, 80000)] // worth 0.008 EUR: nothing to pay out
+    public void CreateSale_NothingToPayOut_Throws(decimal units, decimal price)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => InvestmentOrder.CreateSale(UserId, "BTC", units, price, Now));
+    }
 }

@@ -1,12 +1,11 @@
-using System.Globalization;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
 using EuroGlobe.Investments.Domain;
-using EuroGlobe.Investments.MarketData;
 using EuroGlobe.Investments.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using static EuroGlobe.Investments.Application.TradeSupport;
 
 namespace EuroGlobe.Investments.Application;
 
@@ -25,16 +24,11 @@ public sealed record BuyRequest(string Asset, decimal AmountEur, string? TotpCod
 // 5. Save the order and holding. If that keeps failing, the money is credited back.
 internal sealed class ManualBuyService(
     InvestmentsDbContext db,
-    IAssetCatalog catalog,
-    IMarketPriceService prices,
+    TradeSupport trade,
     IAccountService accounts,
-    IKycStatusService kyc,
-    IScaService sca,
-    IAuditLog audit,
     IClock clock,
     ILogger<ManualBuyService> logger) : IManualBuyService
 {
-    public const string Currency = "EUR";
     public const decimal MinAmountEur = 1m;
     public const decimal MaxAmountEur = 10_000m;
     internal const int MaxAttempts = 3;
@@ -44,39 +38,25 @@ internal sealed class ManualBuyService(
         ArgumentNullException.ThrowIfNull(request);
         var asset = Validate(request);
 
-        if (!await kyc.IsVerifiedAsync(userId, cancellationToken))
-        {
-            throw new InvestmentRuleException(InvestmentException.KycNotVerified, "Complete identity verification before investing.");
-        }
-
-        var account = await FindAccountAsync(userId, request.AccountId, cancellationToken);
-        var price = await FreshPriceAsync(asset.Symbol, cancellationToken);
-
-        // Last check before money moves, so a wrong request doesn't use up the user's code.
-        if (!await sca.VerifyTotpAsync(userId, request.TotpCode!, cancellationToken))
-        {
-            throw new InvestmentForbiddenException(InvestmentException.InvalidTotp, "The confirmation code is not valid.");
-        }
+        await trade.RequireVerifiedAsync(userId, cancellationToken);
+        var account = await trade.FindAccountAsync(userId, request.AccountId, cancellationToken);
+        var price = await trade.FreshPriceAsync(asset.Symbol, cancellationToken);
+        await trade.ConfirmAsync(userId, request.TotpCode!, cancellationToken);
 
         var order = InvestmentOrder.CreateManual(userId, asset.Symbol, request.AmountEur, price.PriceEur, clock.UtcNow);
         await DebitAsync(account.Id, order, cancellationToken);
 
         // The money is gone now: finish (or refund) even if the caller cancels.
         await SaveOrRefundAsync(account.Id, order);
-        await AuditAsync(userId, "INVESTMENT_BOUGHT", order,
-            $"{Eur(order.AmountEur)} {Currency}: {order.AssetSymbol} {order.Units.ToString(CultureInfo.InvariantCulture)} at {Eur(order.PriceEur)}");
+        await trade.AuditAsync(userId, "INVESTMENT_BOUGHT", order,
+            $"{Eur(order.AmountEur)} {Currency}: {order.AssetSymbol} {Units(order.Units)} at {Eur(order.PriceEur)}");
 
-        return new OrderView(order.Id, order.AssetSymbol, order.AmountEur, order.PriceEur, order.Units, order.Source, null, order.ExecutedAt);
+        return View(order);
     }
 
     private Asset Validate(BuyRequest request)
     {
-        var asset = string.IsNullOrWhiteSpace(request.Asset) ? null : catalog.Find(request.Asset);
-        if (asset is null)
-        {
-            throw new InvestmentValidationException("asset",
-                $"Unknown asset. Choose one of: {string.Join(", ", catalog.GetAll().Select(a => a.Symbol))}.");
-        }
+        var asset = trade.FindAsset(request.Asset);
 
         if (request.AmountEur is < MinAmountEur or > MaxAmountEur || decimal.Round(request.AmountEur, 2) != request.AmountEur)
         {
@@ -84,52 +64,8 @@ internal sealed class ManualBuyService(
                 $"Must be between {Eur(MinAmountEur)} and {Eur(MaxAmountEur)} EUR, with at most 2 decimals.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.TotpCode))
-        {
-            throw new InvestmentValidationException("totpCode", "Enter the code from your authenticator app.");
-        }
-
+        RequireCode(request.TotpCode);
         return asset;
-    }
-
-    private async Task<AccountSummary> FindAccountAsync(Guid userId, Guid? accountId, CancellationToken cancellationToken)
-    {
-        var own = await accounts.GetAccountsAsync(userId, cancellationToken);
-
-        if (accountId is null)
-        {
-            return own.FirstOrDefault(IsUsable)
-                ?? throw new InvestmentRuleException(InvestmentException.NoEurAccount, "You need an active EUR account to invest.");
-        }
-
-        // Someone else's account looks the same as a missing one.
-        var account = own.FirstOrDefault(a => a.Id == accountId)
-            ?? throw new InvestmentNotFoundException(InvestmentException.AccountNotFound, "Account not found.");
-
-        return IsUsable(account)
-            ? account
-            : throw new InvestmentRuleException(InvestmentException.NoEurAccount, "Investments are paid from an active individual EUR account.");
-    }
-
-    private static bool IsUsable(AccountSummary a) => a is { Currency: Currency, Type: "Individual", Status: "Active" };
-
-    // A real buy needs a current price: a stale fallback price (ADR-I003) is fine to show, not to trade at.
-    private async Task<MarketPrice> FreshPriceAsync(string symbol, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var price = await prices.GetCurrentPriceAsync(symbol, cancellationToken);
-            if (!price.IsStale)
-            {
-                return price;
-            }
-        }
-        catch (PriceUnavailableException)
-        {
-        }
-
-        throw new InvestmentUnavailableException(InvestmentException.PriceUnavailable,
-            $"No current price for {symbol} right now. Nothing was charged; try again in a minute.");
     }
 
     private async Task DebitAsync(Guid accountId, InvestmentOrder order, CancellationToken cancellationToken)
@@ -199,30 +135,16 @@ internal sealed class ManualBuyService(
         try
         {
             await accounts.CreditAsync(accountId, order.AmountEur, $"Investment refund: {order.AssetSymbol}", CancellationToken.None);
-            await AuditAsync(order.UserId, "INVESTMENT_REFUNDED", order, $"{Eur(order.AmountEur)} {Currency}: {InvestmentException.InvestingFailed}");
+            await trade.AuditAsync(order.UserId, "INVESTMENT_REFUNDED", order, $"{Eur(order.AmountEur)} {Currency}: {InvestmentException.InvestingFailed}");
         }
         catch (Exception ex)
         {
             // The ledger has the debit with this order id as reference, so support can find and return it.
             logger.LogCritical(ex, "Refund of {Amount} EUR for order {OrderId} to account {AccountId} failed.", order.AmountEur, order.Id, accountId);
-            await AuditAsync(order.UserId, "INVESTMENT_REFUND_FAILED", order, $"{Eur(order.AmountEur)} {Currency} to account {accountId}");
+            await trade.AuditAsync(order.UserId, "INVESTMENT_REFUND_FAILED", order, $"{Eur(order.AmountEur)} {Currency} to account {accountId}");
         }
     }
 
-    private async Task AuditAsync(Guid userId, string action, InvestmentOrder order, string details)
-    {
-        try
-        {
-            await audit.LogAsync(userId, action, "InvestmentOrder", order.Id.ToString(), details, CancellationToken.None);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Could not write the audit entry {Action} for order {OrderId}.", action, order.Id);
-        }
-    }
-
-    private static string Eur(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
-
-    private static bool IsUniqueViolation(DbUpdateException ex) =>
+    internal static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 }

@@ -102,6 +102,8 @@ internal sealed class InvestmentsDbContext(DbContextOptions<InvestmentsDbContext
         o.Property(x => x.PriceEur).HasColumnType(Price);
         o.Property(x => x.Units).HasColumnType(Units);
         o.Property(x => x.Source).HasConversion<string>().HasMaxLength(EnumLength);
+        // ADR-I010; the migration marks the orders saved before selling existed as buys.
+        o.Property(x => x.Side).HasConversion<string>().HasMaxLength(EnumLength);
     }
 
     private static void ConfigureRoundUpSettings(EntityTypeBuilder<RoundUpSettings> s)

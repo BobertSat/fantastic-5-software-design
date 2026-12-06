@@ -57,5 +57,5 @@
   - If the app stops between the debit and saving, the money is taken without an order (no refund ran). The ledger reference makes it findable, but not automatically.
   - Writes of one user's portfolio are serialized (fine: they take milliseconds).
 - Follow-ups:
-  - Selling (needs a credit back to the account and the same lock).
+  - Selling: done in ADR-I010.
   - A reconciliation job: ledger entries with an investment reference but no order → refund.

@@ -72,10 +72,34 @@ public class HoldingTests
         var holding = new Holding(UserId, "BTC");
         holding.AddPurchase(Order(100m, 50000m));
 
-        holding.Sell(0.001m);
+        var cost = holding.Sell(0.001m);
 
         Assert.Equal(0.001m, holding.Units);
         Assert.Equal(50m, holding.CostBasisEur);
+        Assert.Equal(50m, cost);
+    }
+
+    [Fact]
+    public void UndoSell_RestoresUnitsAndCost()
+    {
+        var holding = new Holding(UserId, "BTC");
+        holding.AddPurchase(Order(100m, 30000m));
+        var units = holding.Units;
+        var cost = holding.Sell(units);
+
+        holding.UndoSell(units, cost);
+
+        Assert.Equal((units, 100m), (holding.Units, holding.CostBasisEur));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, -1)]
+    public void UndoSell_InvalidValues_Throws(decimal units, decimal cost)
+    {
+        var holding = new Holding(UserId, "BTC");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => holding.UndoSell(units, cost));
     }
 
     [Fact]

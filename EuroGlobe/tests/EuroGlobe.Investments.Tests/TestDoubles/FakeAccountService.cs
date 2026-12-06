@@ -15,6 +15,9 @@ internal sealed class FakeAccountService : IAccountService
 
     public Exception? CreditFails { get; set; }
 
+    // Runs at the start of every credit, e.g. to break the database while a sale is being paid out.
+    public Func<Task>? OnCredit { get; set; }
+
     public int DebitCalls { get; private set; }
 
     public Exception? AlwaysFail { get; set; }
@@ -68,8 +71,13 @@ internal sealed class FakeAccountService : IAccountService
         return Task.CompletedTask;
     }
 
-    public Task CreditAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default)
+    public async Task CreditAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default)
     {
+        if (OnCredit is not null)
+        {
+            await OnCredit();
+        }
+
         lock (_gate)
         {
             if (CreditFails is not null)
@@ -79,8 +87,6 @@ internal sealed class FakeAccountService : IAccountService
 
             Credits.Add((accountId, amount, description));
         }
-
-        return Task.CompletedTask;
     }
 
     public Task<decimal> GetBalanceAsync(Guid accountId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
