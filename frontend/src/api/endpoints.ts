@@ -2,6 +2,9 @@ import { apiRequest } from './client';
 import type {
   AccountView,
   AssetView,
+  CardPaymentReceipt,
+  CardPaymentRequest,
+  CardView,
   BuyRequest,
   DashboardView,
   LoginRequest,
@@ -41,6 +44,11 @@ export const getAccount = (id: string) => apiRequest<AccountView>('GET', `/api/a
 
 // The first 50 entries (the API lists them oldest first, 50 by default).
 export const getTransactions = (id: string) => apiRequest<TransactionView[]>('GET', `/api/accounts/${id}/transactions`);
+
+export const getCards = () => apiRequest<CardView[]>('GET', '/api/cards');
+
+export const payByCard = (cardId: string, request: CardPaymentRequest) =>
+  apiRequest<CardPaymentReceipt>('POST', `/api/cards/${cardId}/payments`, request);
 
 export const getAssets = () => apiRequest<AssetView[]>('GET', '/api/investments/assets');
 

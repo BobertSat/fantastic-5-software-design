@@ -56,6 +56,37 @@ export interface AccountView {
   status: string;
 }
 
+/** A card as SCR-21 shows it (GET /api/cards, member 1). */
+export interface CardView {
+  id: string;
+  accountId: string;
+  type: string;
+  status: string;
+  maskedNumber: string;
+  holderName: string;
+  expiryDate: string;
+  dailyLimit: number;
+  spentToday: number;
+  hasPin: boolean;
+  createdAt: string;
+}
+
+export interface CardPaymentRequest {
+  amount: number;
+  currency: string;
+  merchant: string;
+}
+
+/** SCR-22. totalCharged is the purchase only; Investments charges the round-up separately (ADR-P001). */
+export interface CardPaymentReceipt {
+  transactionId: string;
+  merchant: string;
+  amount: number;
+  roundUpAmount: number;
+  totalCharged: number;
+  currency: string;
+}
+
 /** One ledger entry of an account; a negative amount is money going out. */
 export interface TransactionView {
   id: string;

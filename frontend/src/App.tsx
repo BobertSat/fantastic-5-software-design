@@ -3,6 +3,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import { Layout } from './components/Layout';
 import { AccountPage } from './pages/AccountPage';
 import { AccountsPage } from './pages/AccountsPage';
+import { CardPaymentPage } from './pages/CardPaymentPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
 import { LoginPage } from './pages/LoginPage';
@@ -51,6 +52,16 @@ export function App() {
           <RequireAuth>
             <Layout>
               <AccountPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/card-payment"
+        element={
+          <RequireAuth>
+            <Layout>
+              <CardPaymentPage />
             </Layout>
           </RequireAuth>
         }
