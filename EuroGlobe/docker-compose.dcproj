@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Visual Studio: runs docker-compose.local.yml (API + local PostgreSQL). Set as startup project, then F5. -->
+<Project ToolsVersion="15.0" Sdk="Microsoft.Docker.Sdk">
+  <PropertyGroup Label="Globals">
+    <ProjectVersion>2.1</ProjectVersion>
+    <DockerTargetOS>Linux</DockerTargetOS>
+    <ProjectGuid>7c2e9a4b-3f1d-4e8a-9b6c-5d0f2a8e1c37</ProjectGuid>
+    <DockerComposeProjectName>euroglobe-local</DockerComposeProjectName>
+    <DockerComposeBaseFilePath>docker-compose.local</DockerComposeBaseFilePath>
+    <DockerServiceName>api</DockerServiceName>
+    <DockerServiceUrl>http://localhost:5000/openapi/v1.json</DockerServiceUrl>
+    <DockerLaunchAction>LaunchBrowser</DockerLaunchAction>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="docker-compose.local.yml" />
+    <None Include="docker-compose.supabase.yml" />
+    <None Include=".env.example" />
+  </ItemGroup>
+</Project>

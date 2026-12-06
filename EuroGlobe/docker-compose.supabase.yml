@@ -1,0 +1,29 @@
+# The API on http://localhost:5000 against the shared Supabase database (docs/database/how-to-use-supabase.md).
+# 1. Copy .env.example to .env (gitignored, never commit it) and put the session-pooler connection string in it.
+# 2. From EuroGlobe/:  docker compose -f docker-compose.supabase.yml up --build
+# Migrations are NOT run automatically: only from an up-to-date main, right after merging a PR with a new migration:
+#    docker compose -f docker-compose.supabase.yml run --rm migrate
+# Guide: docs/database/how-to-run-with-docker-compose.md
+
+name: euroglobe-supabase
+
+x-api: &api
+  build:
+    context: .
+    dockerfile: src/EuroGlobe.Api/Dockerfile
+  image: euroglobe-api
+  environment:
+    # Development: scheduler off and no simulated clock on everyone's data (ADR-J005).
+    ASPNETCORE_ENVIRONMENT: Development
+    ConnectionStrings__EuroGlobe: ${SUPABASE_CONNECTION_STRING:?Set SUPABASE_CONNECTION_STRING in .env (copy .env.example)}
+
+services:
+  api:
+    <<: *api
+    ports:
+      - "5000:8080"
+
+  migrate:
+    <<: *api
+    command: ["--migrate"]
+    profiles: ["migrate"]

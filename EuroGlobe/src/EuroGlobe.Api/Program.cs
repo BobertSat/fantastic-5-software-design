@@ -60,6 +60,12 @@ if (DatabaseMigrator.IsRequested(args))
     return;
 }
 
+// docker-compose.local.yml: bring the local database up to date before serving. Never set it for Supabase (ADR-E001).
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await DatabaseMigrator.MigrateAllAsync(app.Services, app.Logger);
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
