@@ -97,8 +97,8 @@ export const performance: PerformanceView = {
 };
 
 export const orders: OrderView[] = [
-  { id: 'o1', asset: 'BTC', amountEur: 10, priceEur: 80000, units: 0.000125, source: 'Manual', executedAt: '2026-12-05T09:30:00Z' },
-  { id: 'o2', asset: 'SPY', amountEur: 1.2, priceEur: 500, units: 0.0024, source: 'RoundUp', executedAt: '2026-12-04T18:00:00Z' },
+  { id: 'o1', asset: 'BTC', side: 'Buy', amountEur: 10, priceEur: 80000, units: 0.000125, source: 'Manual', executedAt: '2026-12-05T09:30:00Z' },
+  { id: 'o2', asset: 'SPY', side: 'Buy', amountEur: 1.2, priceEur: 500, units: 0.0024, source: 'RoundUp', executedAt: '2026-12-04T18:00:00Z' },
 ];
 
 export const roundUpSettings: RoundUpSettingsView = {

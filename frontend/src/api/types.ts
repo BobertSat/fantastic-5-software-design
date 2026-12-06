@@ -168,9 +168,11 @@ export interface PortfolioView {
   holdings: HoldingView[];
 }
 
+// amountEur: paid for a buy, paid out for a sale (ADR-I010).
 export interface OrderView {
   id: string;
   asset: string;
+  side: 'Buy' | 'Sell';
   amountEur: number;
   priceEur: number;
   units: number;
@@ -189,6 +191,14 @@ export interface PerformanceView {
 export interface BuyRequest {
   asset: string;
   amountEur: number;
+  totpCode: string;
+}
+
+// A number of units, or all = true for the whole holding (ADR-I010).
+export interface SellRequest {
+  asset: string;
+  units?: number;
+  all?: boolean;
   totpCode: string;
 }
 
