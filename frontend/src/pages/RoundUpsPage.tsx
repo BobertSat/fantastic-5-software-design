@@ -1,0 +1,173 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { ApiError, errorMessage } from '../api/client';
+import { getAssets, getRoundUps, getRoundUpSettings, saveRoundUpSettings } from '../api/endpoints';
+import type { AssetView, RoundUpSettingsView, RoundUpView } from '../api/types';
+import { useLoad } from '../api/useLoad';
+import { Section } from '../components/Section';
+import { dateTime, money } from '../format';
+
+// SCR-24: round-up settings (on/off, multiplier, how the money is split) and what happened to each round-up
+// (ADR-I006). Round-ups are opt-in; the split must add up to 100 %.
+export function RoundUpsPage() {
+  const settings = useLoad(getRoundUpSettings);
+  const assets = useLoad(getAssets);
+  const roundUps = useLoad(() => getRoundUps(20));
+
+  return (
+    <div className="round-ups">
+      <h1>Card round-ups</h1>
+      <p>
+        <Link to="/investments">Back to investments</Link>
+      </p>
+      <section className="card" aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        <p className="muted">
+          Every card payment is rounded up to the next whole euro, and the difference (times the multiplier) is invested.
+        </p>
+        <Section error={settings.error ?? assets.error} loaded={settings.data && assets.data ? { s: settings.data, a: assets.data } : undefined}>
+          {({ s, a }) => <SettingsForm settings={s} assets={a} />}
+        </Section>
+      </section>
+      <section className="card" aria-labelledby="history-title">
+        <h2 id="history-title">History</h2>
+        <Section error={roundUps.error} loaded={roundUps.data}>
+          {(r) => <History roundUps={r} />}
+        </Section>
+      </section>
+    </div>
+  );
+}
+
+function SettingsForm({ settings, assets }: { settings: RoundUpSettingsView; assets: AssetView[] }) {
+  const [enabled, setEnabled] = useState(settings.enabled);
+  const [multiplier, setMultiplier] = useState(settings.multiplier);
+  // One text box per asset; an asset that isn't in the split starts empty.
+  const [split, setSplit] = useState<Record<string, string>>(() =>
+    Object.fromEntries(assets.map((a) => [a.symbol, String(settings.allocations.find((x) => x.asset === a.symbol)?.percent ?? '')])),
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const allocations = Object.entries(split)
+    .map(([asset, value]) => ({ asset, percent: Number(value.replace(',', '.')) }))
+    .filter((a) => a.percent > 0);
+  // Rounded, so 33.33 + 66.67 shows as exactly 100.
+  const total = Math.round(allocations.reduce((sum, a) => sum + a.percent, 0) * 100) / 100;
+  const multipliers = Array.from({ length: settings.maxMultiplier - settings.minMultiplier + 1 }, (_, i) => settings.minMultiplier + i);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSaved(false);
+    setBusy(true);
+    try {
+      await saveRoundUpSettings({ enabled, multiplier, allocations });
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof ApiError && e.code === 'KYC_NOT_VERIFIED' ? 'Finish identity verification (2FA setup) before turning on round-ups.' : errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} aria-label="Round-up settings">
+      <label className="checkbox">
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        Round up my card payments and invest the difference
+      </label>
+      <label>
+        Multiplier
+        <select value={multiplier} onChange={(e) => setMultiplier(Number(e.target.value))}>
+          {multipliers.map((m) => (
+            <option key={m} value={m}>
+              {m}×
+            </option>
+          ))}
+        </select>
+      </label>
+      <fieldset>
+        <legend>Split</legend>
+        {assets.map((a) => (
+          <label key={a.symbol} className="split">
+            <span>
+              {a.name} ({a.symbol})
+            </span>
+            <input
+              inputMode="decimal"
+              aria-label={`${a.name} percent`}
+              value={split[a.symbol]}
+              onChange={(e) => setSplit((s) => ({ ...s, [a.symbol]: e.target.value }))}
+            />
+            <span>%</span>
+          </label>
+        ))}
+        <p className={total === 100 ? 'muted' : 'field-error'}>Total: {total}% {total !== 100 && '(must be 100%)'}</p>
+      </fieldset>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p className="success" role="status">
+          Saved.
+        </p>
+      )}
+      <button type="submit" disabled={busy}>
+        {busy ? 'Saving…' : 'Save'}
+      </button>
+    </form>
+  );
+}
+
+// The API's reason codes (ADR-I006) in words; an unknown code is shown as it is.
+const reasons: Record<string, string> = {
+  NO_EUR_ACCOUNT: 'no active EUR account',
+  INSUFFICIENT_FUNDS: 'not enough money',
+  ACCOUNT_NOT_ACTIVE: 'account not active',
+  PRICE_UNAVAILABLE: 'price unavailable',
+  DEBIT_FAILED: 'the charge failed',
+  INVESTING_FAILED: 'charged, but investing failed',
+};
+
+const statuses: Record<RoundUpView['status'], string> = {
+  Pending: 'Processing',
+  Charged: 'Processing',
+  Completed: 'Invested',
+  Skipped: 'Skipped',
+  Failed: 'Failed',
+};
+
+function History({ roundUps }: { roundUps: RoundUpView[] }) {
+  if (roundUps.length === 0) {
+    return <p className="muted">No round-ups yet. They appear after card payments while round-ups are on.</p>;
+  }
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th className="num">Round-up</th>
+          <th className="num">Amount</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {roundUps.map((r) => (
+          <tr key={r.transactionId}>
+            <td>{dateTime(r.createdAt)}</td>
+            <td className="num">{money(r.roundedAmountEur, 'EUR')}</td>
+            <td className="num">{money(r.amountEur, 'EUR')}</td>
+            <td>
+              {statuses[r.status]}
+              {r.reasonCode && <span className="muted">: {reasons[r.reasonCode] ?? r.reasonCode}</span>}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

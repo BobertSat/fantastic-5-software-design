@@ -81,3 +81,8 @@ function describe(problem: ProblemDetails, status: number): string {
   }
   return problem.detail ?? problem.title ?? `Request failed (${status}).`;
 }
+
+/** What to show for a failed call: the API's message, or that the API can't be reached. */
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Cannot reach the server. Is the API running?';
+}
