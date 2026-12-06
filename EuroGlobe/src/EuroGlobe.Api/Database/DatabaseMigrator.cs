@@ -13,7 +13,14 @@ public static class DatabaseMigrator
     public const string Argument = "--migrate";
     public const string ConnectionStringName = "EuroGlobe";
 
+    public const string MissingConnectionString =
+        "Set ConnectionStrings:EuroGlobe first (User Secrets or an environment variable, see docs/database).";
+
     public static bool IsRequested(IEnumerable<string> args) => args.Contains(Argument, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The shared Supabase database, which only gets migrations from <c>main</c> through <c>--migrate</c> (ADR-E001).</summary>
+    public static bool IsSharedDatabase(string connectionString) =>
+        connectionString.Contains(".supabase.com", StringComparison.OrdinalIgnoreCase);
 
     /// <returns>Each module's DbContext name with the migrations that were applied now (empty when up to date).</returns>
     public static async Task<IReadOnlyList<(string Context, IReadOnlyList<string> Applied)>> MigrateAllAsync(

@@ -130,3 +130,94 @@ export interface TwoFactorStatus {
   twoFactorEnabled: boolean;
   kycStatus: KycStatus;
 }
+
+// EuroGlobe.Investments.Application views (ADR-I007/I008/I009). Money in EUR; a price can be stale or missing.
+export interface PriceView {
+  priceEur: number;
+  asOf: string;
+  source: string;
+  isStale: boolean;
+}
+
+export interface AssetView {
+  symbol: string;
+  name: string;
+  type: 'Crypto' | 'Etf';
+  price: PriceView | null;
+}
+
+export interface HoldingView {
+  asset: string;
+  name: string;
+  units: number;
+  investedEur: number;
+  averageBuyPriceEur: number;
+  price: PriceView | null;
+  valueEur: number | null;
+  profitEur: number | null;
+  profitPercent: number | null;
+  allocationPercent: number | null;
+}
+
+export interface PortfolioView {
+  investedEur: number;
+  valueEur: number;
+  profitEur: number;
+  profitPercent: number;
+  pricesComplete: boolean;
+  holdings: HoldingView[];
+}
+
+export interface OrderView {
+  id: string;
+  asset: string;
+  amountEur: number;
+  priceEur: number;
+  units: number;
+  source: 'RoundUp' | 'Manual';
+  executedAt: string;
+}
+
+export interface PerformanceView {
+  from: string;
+  to: string;
+  gainEur: number;
+  gainPercent: number;
+  points: HistoryPoint[];
+}
+
+export interface BuyRequest {
+  asset: string;
+  amountEur: number;
+  totpCode: string;
+}
+
+export interface RoundUpAllocation {
+  asset: string;
+  percent: number;
+}
+
+export interface RoundUpSettingsView {
+  enabled: boolean;
+  multiplier: number;
+  minMultiplier: number;
+  maxMultiplier: number;
+  allocations: RoundUpAllocation[];
+}
+
+export interface UpdateRoundUpSettings {
+  enabled: boolean;
+  multiplier: number;
+  allocations: RoundUpAllocation[];
+}
+
+export interface RoundUpView {
+  transactionId: string;
+  /** The payment's round-up to the next euro. */
+  roundedAmountEur: number;
+  /** After the multiplier: what is charged and invested. */
+  amountEur: number;
+  status: 'Pending' | 'Charged' | 'Completed' | 'Skipped' | 'Failed';
+  reasonCode: string | null;
+  createdAt: string;
+}

@@ -12,6 +12,8 @@ on:
       - "EuroGlobe/src/EuroGlobe.Api/Controllers/Mortgages/**"
       - "EuroGlobe/tests/EuroGlobe.Jobs.Tests/**"
       - "EuroGlobe/tests/EuroGlobe.Mortgages.Tests/**"
+      - "EuroGlobe/src/EuroGlobe.Api/Program.cs"
+      - "EuroGlobe/tests/EuroGlobe.Api.Tests/**"
       - ".github/workflows/mortgages-coverage.yml"
   workflow_dispatch:
 

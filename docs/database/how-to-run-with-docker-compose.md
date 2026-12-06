@@ -50,8 +50,12 @@ Migrations are **not** run automatically, because the shared database must only 
 a PR with a new migration runs them once, from an up-to-date `main`:
 
 ```powershell
-docker compose -f docker-compose.supabase.yml run --rm migrate
+docker compose -f docker-compose.supabase.yml run --build --rm migrate
 ```
+
+`--build` makes sure the image is built from the code you have checked out (main), and the Supabase file uses its own
+image name, so it never reuses an image the local file built from a feature branch. With `Database:MigrateOnStartup`
+the API refuses to start against Supabase.
 
 ## After pulling new code
 
