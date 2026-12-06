@@ -20,11 +20,20 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers(options => options.Filters.Add<AccountProblemDetailsFilter>())
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
-// Lets a browser frontend on any address call the API (for now; restrict the origins before going live).
-builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
-    .AllowAnyOrigin()
-    .AllowAnyHeader()
-    .AllowAnyMethod()));
+// Browser frontends (ADR-E002): any origin in Development; elsewhere only Cors:AllowedOrigins, none until it is set.
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+{
+    if (builder.Environment.IsDevelopment())
+    {
+        policy.AllowAnyOrigin();
+    }
+    else
+    {
+        policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? []);
+    }
+
+    policy.AllowAnyHeader().AllowAnyMethod();
+}));
 builder.Services.AddSingleton<IEventBus, InMemoryEventBus>();
 builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddScoped<ICardPaymentService, CardPaymentService>();
