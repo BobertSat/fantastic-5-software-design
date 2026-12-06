@@ -8,6 +8,8 @@ Screens so far:
 - **2FA setup** (SCR-02): QR code + setup key, then the first code. This makes the user Verified and opens their EUR account.
 - **Login** (with the 2FA code when it's on). A registered user who hasn't finished 2FA is sent to the setup.
 - **Dashboard** (SCR-05): balances, accounts, investments, history, yield estimate.
+- **Investments** (SCR-23): portfolio and holdings, 30-day history, buying with a 2FA code, latest orders.
+- **Round-ups** (SCR-24): on/off, multiplier and the split between assets; what happened to each round-up.
 
 ## Run it locally
 
@@ -58,7 +60,8 @@ the API or a database.
 | `src/api/` | `client.ts` (fetch + login token + problem-details errors), `types.ts` (mirrors of the API's JSON), `endpoints.ts` |
 | `src/auth/` | the login session (sessionStorage) and the route guard |
 | `src/pages/` | one file per screen, with its test next to it |
-| `src/components/` | shared pieces (layout, history chart) |
+| `src/components/` | shared pieces (layout, history chart, form field, page section) |
+| `src/api/useLoad.ts` | loads data when a page opens, with `reload()` after a change |
 
 Adding a screen: add its calls to `endpoints.ts` and types to `types.ts`, a page in `src/pages/` with a test, and a
 route in `App.tsx`.

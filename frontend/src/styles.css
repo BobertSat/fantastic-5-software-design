@@ -75,3 +75,10 @@ input[aria-invalid='true'] { border-color: var(--loss); }
 .field { margin-bottom: 0.9rem; }
 .field label { margin: 0; }
 button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); margin-bottom: 1rem; }
+.topbar nav { display: flex; gap: 1rem; margin-left: 1rem; }
+.topbar nav a { color: var(--muted); text-decoration: none; }
+.topbar nav a.active { color: var(--accent); font-weight: 600; }
+.success { color: var(--gain); }
+.split { display: flex; align-items: center; gap: 0.5rem; color: inherit; }
+.split span:first-child { flex: 1; }
+.split input { width: 6rem; margin: 0; text-align: right; }
