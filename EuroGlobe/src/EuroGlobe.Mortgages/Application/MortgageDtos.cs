@@ -80,6 +80,9 @@ public sealed class MortgageDetails
     /// <summary>Variable-rate mortgages follow Euribor changes after signing (Observer, ADR-M012).</summary>
     public bool IsSubscribedToEuribor { get; init; }
 
+    /// <summary>When the mortgage became Delinquent (the overdue installment's due date); null otherwise (ADR-M009).</summary>
+    public DateOnly? DelinquentSince { get; init; }
+
     public DateTimeOffset? ClosedAt { get; init; }
 
     public required DateTimeOffset CreatedAt { get; init; }

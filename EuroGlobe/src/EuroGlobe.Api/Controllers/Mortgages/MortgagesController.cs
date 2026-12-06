@@ -104,4 +104,18 @@ public sealed class MortgagesController(ICurrentUser currentUser) : MortgageCont
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IReadOnlyList<InstallmentView>> Schedule(Guid id, [FromServices] IMortgageContractService contracts, CancellationToken cancellationToken) =>
         contracts.GetScheduleAsync(currentUser.RequireUserId(), id, cancellationToken);
+
+    /// <summary>
+    /// Pays every installment due so far in one go, with no authenticator code (ADR-M009, ADR-M013). A Delinquent
+    /// mortgage with nothing overdue afterwards is Active again.
+    /// </summary>
+    [HttpPost("{id:guid}/payments")]
+    [ProducesResponseType<PaymentResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public Task<PaymentResult> PayDue(Guid id, [FromServices] IMortgageRepaymentService repayments, CancellationToken cancellationToken) =>
+        repayments.PayDueAsync(currentUser.RequireUserId(), id, cancellationToken);
 }

@@ -37,6 +37,7 @@ internal sealed class MortgageAudit(IAuditLog audit)
     public const string Compensation = "MORTGAGE_COMPENSATION";
     public const string CompensationFailed = "MORTGAGE_COMPENSATION_FAILED";
     public const string RateChanged = "MORTGAGE_RATE_CHANGED";
+    public const string InstallmentsPaid = "MORTGAGE_INSTALLMENTS_PAID";
 
     /// <summary>One entry per transition recorded since the mortgage was loaded.</summary>
     public async Task TransitionsAsync(Mortgage mortgage, CancellationToken cancellationToken)

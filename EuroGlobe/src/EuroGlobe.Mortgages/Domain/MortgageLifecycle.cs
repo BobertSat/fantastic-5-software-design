@@ -159,6 +159,54 @@ internal sealed partial class Mortgage
         return change;
     }
 
+    /// <summary>Unpaid installments due on or before <paramref name="today"/>, oldest first.</summary>
+    public IReadOnlyList<Installment> UnpaidDueOn(DateOnly today) =>
+        Installments.Where(i => i.Status != InstallmentStatus.Paid && i.DueDate <= today).OrderBy(i => i.Seq).ToList();
+
+    public bool HasOverdueInstallments => Installments.Any(i => i.Status == InstallmentStatus.Overdue);
+
+    /// <summary>Checks that overdue installments can be paid now (Active or Delinquent).</summary>
+    public void EnsureCanPayInstallments() => CurrentState.EnsureCanPayInstallments(this);
+
+    /// <summary>Marks installments paid and moves the balance, the remaining term and the next due date on.</summary>
+    public void RecordPaid(IReadOnlyList<Installment> paid, DateTimeOffset at)
+    {
+        EnsureCanPayInstallments();
+        foreach (var installment in paid)
+        {
+            if (installment.Status == InstallmentStatus.Paid)
+            {
+                throw new InvalidOperationException($"Installment {installment.Seq} is already paid.");
+            }
+
+            installment.Status = InstallmentStatus.Paid;
+            installment.PaidAt = at;
+            installment.PaidAmount = installment.Amount;
+            RemainingPrincipal -= installment.PrincipalPart;
+        }
+
+        RefreshProgress(at);
+    }
+
+    /// <summary>Due installments that couldn't be collected become Overdue.</summary>
+    public void RecordMissed(IReadOnlyList<Installment> missed, DateTimeOffset at)
+    {
+        foreach (var installment in missed)
+        {
+            installment.Status = InstallmentStatus.Overdue;
+        }
+
+        RefreshProgress(at);
+    }
+
+    private void RefreshProgress(DateTimeOffset at)
+    {
+        var unpaid = Installments.Where(i => i.Status != InstallmentStatus.Paid).ToList();
+        RemainingTermMonths = unpaid.Count;
+        NextDueDate = unpaid.Count == 0 ? null : unpaid.Min(i => i.DueDate);
+        UpdatedAt = at;
+    }
+
     /// <summary>Returns and forgets the transitions recorded since the last call.</summary>
     public IReadOnlyList<StateTransition> DequeueNewTransitions()
     {

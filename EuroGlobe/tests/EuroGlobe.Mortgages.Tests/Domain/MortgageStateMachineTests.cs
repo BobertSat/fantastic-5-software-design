@@ -21,6 +21,7 @@ public sealed class MortgageStateMachineTests
         RepayEarly,
         CloseRepaid,
         Terminate,
+        PayInstallments,
     }
 
     private static MortgageApplicationData Application() =>
@@ -79,6 +80,7 @@ public sealed class MortgageStateMachineTests
             case Action.RepayEarly: m.EnsureCanRepayEarly(); break;
             case Action.CloseRepaid: m.CloseRepaid(change); break;
             case Action.Terminate: m.Terminate(change); break;
+            case Action.PayInstallments: m.EnsureCanPayInstallments(); break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }
     }
@@ -95,6 +97,8 @@ public sealed class MortgageStateMachineTests
         [(MortgageState.Active, Action.CloseRepaid)] = MortgageState.Closed,
         [(MortgageState.Delinquent, Action.Regularize)] = MortgageState.Active,
         [(MortgageState.Delinquent, Action.Terminate)] = MortgageState.Closed,
+        [(MortgageState.Active, Action.PayInstallments)] = MortgageState.Active,
+        [(MortgageState.Delinquent, Action.PayInstallments)] = MortgageState.Delinquent,
     };
 
     public static TheoryData<MortgageState, Action> Matrix()

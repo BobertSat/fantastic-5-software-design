@@ -167,3 +167,27 @@ Content-Type: application/json
 ### See the effect on a variable mortgage (sign it with "Variable" above first)
 GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}
 X-User-Id: {{userId}}
+
+# ---------------------------------------------------------------------------------------------------
+# Repayments (ADR-M009, M010). Demo: needs Jobs:UseSimulatedClock=true and Demo:EnableAdminEndpoints=true.
+# Advance the clock past the first due date, run the daily job, then pay what is overdue.
+# ---------------------------------------------------------------------------------------------------
+
+### Move the simulated clock 32 days forward (past installment 1's due date)
+POST {{baseUrl}}/api/admin/clock/advance
+Content-Type: application/json
+
+{ "days": 32 }
+
+### Run the daily repayment job now -> pays installment 1, or makes the mortgage Delinquent if the account is short
+POST {{baseUrl}}/api/admin/jobs/mortgage-repayments/run
+
+### Pay everything that is due (no authenticator code) -> back to Active; 422 INSUFFICIENT_FUNDS if the account is short
+POST {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/payments
+X-User-Id: {{userId}}
+
+### Admin: terminate a Delinquent mortgage now (409 if it isn't Delinquent)
+POST {{baseUrl}}/api/admin/mortgages/{{apply.response.body.$.id}}/terminate
+
+### Back to real time
+POST {{baseUrl}}/api/admin/clock/reset
