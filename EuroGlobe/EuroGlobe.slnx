@@ -25,4 +25,5 @@
     <Project Path="tests/EuroGlobe.Payments.Tests/EuroGlobe.Payments.Tests.csproj" Id="14c3c8da-6597-40f5-a73f-d88f17e8dc6e" />
     <Project Path="tests/EuroGlobe.Vaults.Tests/EuroGlobe.Vaults.Tests.csproj" />
   </Folder>
+  <Project Path="docker-compose.dcproj" />
 </Solution>

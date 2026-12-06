@@ -82,13 +82,31 @@ if (DatabaseMigrator.IsRequested(args))
 {
     if (string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString(DatabaseMigrator.ConnectionStringName)))
     {
-        app.Logger.LogError("Set ConnectionStrings:EuroGlobe first (User Secrets or an environment variable, see docs/database).");
+        app.Logger.LogError(DatabaseMigrator.MissingConnectionString);
         Environment.ExitCode = 1;
         return;
     }
 
     await DatabaseMigrator.MigrateAllAsync(app.Services, app.Logger);
     return;
+}
+
+// docker-compose.local.yml: bring the local database up to date before serving. Never for Supabase (ADR-E001).
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    var connectionString = app.Configuration.GetConnectionString(DatabaseMigrator.ConnectionStringName);
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        throw new InvalidOperationException("Database:MigrateOnStartup is on. " + DatabaseMigrator.MissingConnectionString);
+    }
+
+    if (DatabaseMigrator.IsSharedDatabase(connectionString))
+    {
+        throw new InvalidOperationException(
+            "Database:MigrateOnStartup is not allowed on the shared Supabase database: migrate it with --migrate from main (ADR-E001).");
+    }
+
+    await DatabaseMigrator.MigrateAllAsync(app.Services, app.Logger);
 }
 
 if (app.Environment.IsDevelopment())
