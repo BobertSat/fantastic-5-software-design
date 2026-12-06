@@ -58,6 +58,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I010](ADR-I010-selling-investments.md) | Selling investments from the app | Proposed | Extra |
 | [D001](ADR-D001-dashboard-module.md) | Dashboard module for SCR-05 and the yield estimate | Proposed | Gap filled |
 | [E001](ADR-E001-shared-supabase-database.md) | Shared Supabase database: session pooler, secrets and one-command migrations | Proposed | Gap filled |
+| [E002](ADR-E002-cors-for-browser-frontends.md) | CORS for browser frontends: any origin in Development, configured origins elsewhere | Proposed | Gap filled |
 | [F001](ADR-F001-react-web-frontend.md) | React web frontend in `frontend/` | Proposed | None |
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |

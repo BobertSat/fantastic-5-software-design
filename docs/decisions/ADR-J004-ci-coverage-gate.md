@@ -23,6 +23,7 @@ The spec (`first-lab-assignment.pdf`) and our `Evaluation.pdf` don't cover testi
 - **What is gated** is defined in each test project's `<Include>` filter:
   - `EuroGlobe.Jobs.Tests`: the Jobs project, `Contracts.Jobs.*`, `Contracts.Time.*` and the jobs controllers.
   - `EuroGlobe.Mortgages.Tests` (later): the Mortgages project and the mortgage controllers.
+  - `EuroGlobe.Api.Tests` (member 2): the API's `Program` (CORS setup, ADR-E002). PRs that touch `Program.cs` or that test project also run the workflow.
 - Teammates' test projects run in the same command but are **not** gated, because they don't reference `coverlet.msbuild`.
 - The threshold is never lowered, and real logic is never excluded to pass. Only generated EF migrations are excluded.
 
