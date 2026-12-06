@@ -34,6 +34,8 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M006](ADR-M006-state-machine-and-auto-approval.md) | Mortgage state machine, state names and automatic approval | Proposed | Yes |
 | [M007](ADR-M007-application-request-fields.md) | The application request carries what scoring needs; the rate is chosen later | Proposed | Yes |
 | [M008](ADR-M008-fixed-rate-whole-term.md) | A fixed rate stays fixed for the whole term | Proposed | Gap filled |
+| [M011](ADR-M011-variable-recalculation-keeps-term.md) | Euribor is a set value; variable mortgages recalculate the installment and keep the term | Proposed | Gap filled |
+| [M012](ADR-M012-observer-subscription-flag.md) | The Observer's subscription is a persisted flag on the mortgage | Proposed | No |
 | [M013](ADR-M013-sca-scope.md) | TOTP (SCA) only for signing and early repayment | Proposed | Yes |
 | [M014](ADR-M014-credit-bureau-mock.md) | Deterministic, configurable credit-bureau mock | Proposed | Gap filled |
 | [M015](ADR-M015-income-proof.md) | Proof of income is a required document reference plus explicit consent | Proposed | Gap filled |

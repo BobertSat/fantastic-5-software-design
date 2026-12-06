@@ -37,6 +37,7 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:EuroGlobe", connectionString);
         builder.UseSetting("Jobs:SchedulerEnabled", "false");
+        builder.UseSetting("Demo:EnableAdminEndpoints", "true");
         foreach (var (key, value) in settings)
         {
             builder.UseSetting(key, value);
@@ -101,5 +102,14 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
         (await DecideRateAsync(userId, mortgageId, rateType)).EnsureSuccessStatusCode();
         (await SignAsync(userId, mortgageId)).EnsureSuccessStatusCode();
         return (mortgageId, accountId);
+    }
+
+    /// <summary>Direct database access for test setup (e.g. marking installments paid before Phase 9 exists).</summary>
+    public async Task WithDbAsync(Func<MortgagesDbContext, Task> action)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MortgagesDbContext>();
+        await action(db);
+        await db.SaveChangesAsync();
     }
 }

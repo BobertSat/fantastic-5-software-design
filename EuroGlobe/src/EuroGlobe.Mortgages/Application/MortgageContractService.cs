@@ -2,6 +2,7 @@ using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
 using EuroGlobe.Mortgages.Calculation;
 using EuroGlobe.Mortgages.Domain;
+using EuroGlobe.Mortgages.Euribor;
 using EuroGlobe.Mortgages.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,7 @@ internal sealed class MortgageContractService(
     InterestStrategyFactory strategies,
     IScaService sca,
     IAccountService accounts,
+    IEuriborPublisher euriborPublisher,
     IClock clock,
     ILogger<MortgageContractService> logger) : IMortgageContractService
 {
@@ -96,6 +98,10 @@ internal sealed class MortgageContractService(
         var schedule = AmortizationCalculator.Schedule(mortgage.PrincipalAmount, mortgage.AnnualRate!.Value, mortgage.TermMonths,
             RepaymentCalendar.FirstDueDate(DateOnly.FromDateTime(now.UtcDateTime)));
         mortgage.StartRepayment(schedule, now);
+        if (mortgage.RateType == RateType.Variable)
+        {
+            euriborPublisher.Subscribe(mortgage); // Observer: follows Euribor from now on (ADR-M012)
+        }
 
         await DisburseAsync(mortgage, cancellationToken);
 

@@ -103,8 +103,60 @@ internal sealed partial class Mortgage
         RemainingTermMonths = schedule.Count;
         NextDueDate = schedule[0].DueDate;
         DisbursedAt = disbursedAt;
-        IsSubscribedToEuribor = RateType == Domain.RateType.Variable;
         UpdatedAt = disbursedAt;
+    }
+
+    /// <summary>
+    /// Observer update (spec §6.2, ADR-M011): a new Euribor gives a new installment on the principal still to be repaid
+    /// through the scheduled installments, over the same number of months. Paid and overdue installments keep their
+    /// amounts. Returns the recorded change, or null when the mortgage isn't affected or the rate is unchanged.
+    /// </summary>
+    public RateChange? ApplyNewEuribor(decimal euribor, DateTimeOffset at)
+    {
+        if (!IsSubscribedToEuribor || RateType != Domain.RateType.Variable || Margin is not { } margin || AnnualRate is not { } oldRate
+            || State is not (MortgageState.Active or MortgageState.Delinquent))
+        {
+            return null;
+        }
+
+        var newRate = euribor + margin;
+        if (newRate == oldRate)
+        {
+            return null;
+        }
+
+        var oldPayment = MonthlyPayment ?? 0m;
+        var newPayment = oldPayment;
+        var future = Installments.Where(i => i.Status == InstallmentStatus.Scheduled).OrderBy(i => i.Seq).ToList();
+        if (future.Count > 0)
+        {
+            var lines = AmortizationCalculator.Schedule(future.Sum(i => i.PrincipalPart), newRate, future.Count, future[0].DueDate);
+            for (var k = 0; k < future.Count; k++)
+            {
+                future[k].PrincipalPart = lines[k].PrincipalPart;
+                future[k].InterestPart = lines[k].InterestPart;
+                future[k].Amount = lines[k].Amount;
+            }
+
+            newPayment = AmortizationCalculator.MonthlyPayment(lines.Sum(l => l.PrincipalPart), newRate, future.Count);
+        }
+
+        AnnualRate = newRate;
+        MonthlyPayment = newPayment;
+        UpdatedAt = at;
+        var change = new RateChange
+        {
+            MortgageId = Id,
+            OldEuribor = oldRate - margin,
+            NewEuribor = euribor,
+            OldRate = oldRate,
+            NewRate = newRate,
+            OldPayment = oldPayment,
+            NewPayment = newPayment,
+            At = at,
+        };
+        RateChanges.Add(change);
+        return change;
     }
 
     /// <summary>Returns and forgets the transitions recorded since the last call.</summary>

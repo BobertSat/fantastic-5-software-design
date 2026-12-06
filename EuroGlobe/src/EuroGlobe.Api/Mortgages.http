@@ -150,3 +150,20 @@ X-User-Id: {{userId}}
 ### The amortization schedule (300 rows, first due one month after signing, day clamped to 28)
 GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/schedule
 X-User-Id: {{userId}}
+
+# ---------------------------------------------------------------------------------------------------
+# Euribor (admin/demo, needs Demo:EnableAdminEndpoints=true; ADR-M011, M012, J006)
+# ---------------------------------------------------------------------------------------------------
+
+### Current Euribor (2.75 % until one is set) and the last 20 values
+GET {{baseUrl}}/api/admin/euribor
+
+### Set Euribor to 3.75 % -> every signed variable mortgage gets a new installment (1072.31 -> 1186.73 for the example)
+PUT {{baseUrl}}/api/admin/euribor
+Content-Type: application/json
+
+{ "rate": 0.0375 }
+
+### See the effect on a variable mortgage (sign it with "Variable" above first)
+GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}
+X-User-Id: {{userId}}

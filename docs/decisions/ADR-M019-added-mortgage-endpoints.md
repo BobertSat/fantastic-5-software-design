@@ -1,7 +1,7 @@
 # ADR-M019: Mortgage endpoints added beyond the spec (running list)
 
 - **Status:** Proposed. **Living document:** each phase that adds an endpoint adds a row here, and the list is final in Phase 11.
-- **Date:** 2026-11-30 (last updated in Phase 7, 2026-12-06)
+- **Date:** 2026-11-30 (last updated in Phase 8, 2026-12-06)
 - **Area / owner:** Smart Mortgage API / member 3
 - **Spec deviation:** Yes (additions)
 
@@ -33,11 +33,12 @@ Add the endpoints below. All require a signed-in user and act only on that user'
 | `GET /api/mortgages/{id}/history` | Every state change: who, when, why (audit trail) | SCR-10, support | Phase 6 |
 | `POST /api/mortgages/{id}/sign` | Sign with the TOTP code; activates, stores the schedule and pays out (ADR-M013, M016) | SCR-09 | Phase 7 |
 | `GET /api/mortgages/{id}/schedule` | The amortization schedule | SCR-10 | Phase 7 |
+| `GET` / `PUT /api/admin/euribor` (admin, ADR-J006) | Read / set Euribor; setting it recalculates variable mortgages (ADR-M011) | demo | Phase 8 |
 
 Planned, to be added to this table when built:
 - `POST /{id}/payments` (Phase 9)
 - `GET /{id}/amortize/preview` (Phase 10)
-- Admin, only with `Demo:EnableAdminEndpoints` (ADR-J006): `GET|PUT /api/admin/euribor` (Phase 8), `POST /api/admin/mortgages/{id}/terminate` (Phase 9)
+- Admin, only with `Demo:EnableAdminEndpoints` (ADR-J006): `POST /api/admin/mortgages/{id}/terminate` (Phase 9)
 
 The spec's own three endpoints keep their paths. Their bodies are adjusted:
 - `POST /api/mortgages`: ADR-M007.

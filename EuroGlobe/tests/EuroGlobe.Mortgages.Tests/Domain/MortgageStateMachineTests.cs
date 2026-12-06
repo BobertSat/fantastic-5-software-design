@@ -260,7 +260,7 @@ public sealed class MortgageStateMachineTests
     }
 
     [Fact]
-    public void StartRepayment_Variable_StoresScheduleAndSubscribes()
+    public void StartRepayment_StoresScheduleWithoutSubscribing()
     {
         var m = In(MortgageState.Active);
         var lines = EuroGlobe.Mortgages.Calculation.AmortizationCalculator.Schedule(200_000m, 0.0415m, 300, new DateOnly(2026, 12, 28));
@@ -269,7 +269,7 @@ public sealed class MortgageStateMachineTests
 
         Assert.Equal((300, 200_000m, 300, new DateOnly(2026, 12, 28)), (m.Installments.Count, m.RemainingPrincipal, m.RemainingTermMonths, m.NextDueDate!.Value));
         Assert.Equal(T0.AddMinutes(9), m.DisbursedAt);
-        Assert.True(m.IsSubscribedToEuribor);
+        Assert.False(m.IsSubscribedToEuribor); // the EuriborPublisher subscribes it (ADR-M012)
         Assert.All(m.Installments, i => Assert.Equal(m.Id, i.MortgageId));
     }
 
