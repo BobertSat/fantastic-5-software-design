@@ -1,12 +1,10 @@
+using EuroGlobe.Vaults.Application;
 using EuroGlobe.Vaults.Domain;
 
-namespace EuroGlobe.Vaults.Application;
+namespace EuroGlobe.Vaults.Tests.TestDoubles;
 
-/// <summary>
-/// TEMPORARY: keeps vault accounts in memory until Contracts can open a group account and pay out reserved funds
-/// (ADR-V002). Money here never reaches the accounts module and is lost on restart.
-/// </summary>
-internal sealed class InMemoryVaultAccountGateway : IVaultAccountGateway, IVaultDemoFunding
+// Vault accounts in memory, with the accounts module's rules, for tests that don't need the real module.
+internal sealed class InMemoryVaultAccountGateway : IVaultAccountGateway
 {
     private readonly Lock _lock = new();
     private readonly Dictionary<Guid, Account> _accounts = [];
@@ -32,6 +30,14 @@ internal sealed class InMemoryVaultAccountGateway : IVaultAccountGateway, IVault
             var account = new Account(Guid.CreateVersion7(), iban);
             _accounts[account.Id] = account;
             return Task.FromResult(new VaultAccount(account.Id, iban));
+        }
+    }
+
+    public Guid AccountIdOf(string iban)
+    {
+        lock (_lock)
+        {
+            return _accounts.Values.Single(a => a.Iban == iban).Id;
         }
     }
 

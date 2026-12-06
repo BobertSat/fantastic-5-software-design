@@ -1,7 +1,7 @@
-# ADR-V002: Vault money in a group account, the temporary gateway, and the vault API
+# ADR-V002: Vault money in a group account, the account gateway, and the vault API
 
-- **Status:** Proposed. The gateway part is superseded once Contracts adds the two methods below.
-- **Date:** 2026-12-02
+- **Status:** Proposed
+- **Date:** 2026-12-02. **Updated 2026-12-06:** the accounts module now opens group accounts and pays out reserved funds (#21), so the vault pays through `AccountServiceVaultGateway`; the in-memory gateway and the demo deposit endpoint are gone.
 - **Area / owner:** Shared Vaults / member 4 (accounts are member 2's)
 - **Spec deviation:** Yes. See "Differences from the spec".
 
@@ -17,11 +17,9 @@
 
 So the vault's money belongs in a group account owned by the accounts module (member 2). The vault module keeps only the vault's rules: members, threshold and status.
 
-`IAccountService` in Contracts lacks two things the vault needs:
-1. **Opening a group account from another module.** Only the accounts module's own `AccountManagementService.CreateAsync(userId, currency, AccountType.Group)` can do it, and it isn't in Contracts.
-2. **Paying out reserved funds without the owner's TOTP.**
-   - `TransferAsync` runs the transfer chain. `BalanceHandler` checks the **available** balance, so the money a withdrawal reserved blocks its own payout.
-   - `ScaHandler` checks the TOTP of the **account owner**. A vault payout is authorised by the approvers' TOTPs instead (ADR-V005).
+The ordinary `TransferAsync` can't pay a vault withdrawal out: its `BalanceHandler` checks the **available** balance, so the money a withdrawal reserved blocks its own payout, and its `ScaHandler` checks the TOTP of the **account owner**, while a vault payout is authorised by the approvers' TOTPs (ADR-V005). At first `IAccountService` also couldn't open a group account from another module. Member 2 added both in #21:
+1. `OpenGroupAccountAsync(ownerId, currency)` → `AccountSummary`;
+2. `TransferReservedAsync(fromAccountId, toIban, amount, reference)`: pays out reserved money (lowering balance and reserved together) without the owner's TOTP, and pays a reference only once.
 
 ## Decision
 
@@ -31,22 +29,14 @@ So the vault's money belongs in a group account owned by the accounts module (me
   - `GetBalanceAsync` and `GetAvailableBalanceAsync`;
   - `ReserveAsync` and `ReleaseAsync`;
   - `TransferReservedAsync(accountId, toIban, amount, reference)`.
-- Failures are a `VaultAccountException` with a code (`ACCOUNT_NOT_FOUND`, `INSUFFICIENT_FUNDS`, `INVALID_AMOUNT`). The vault service turns them into 422 `VAULT_ACCOUNT_UNAVAILABLE`, or 422 `INSUFFICIENT_FUNDS` for withdrawals.
-- Every payout carries `reference` = the withdrawal request id, so the payment can be traced back to its request.
-- **Temporary implementation: `InMemoryVaultAccountGateway`** (singleton), registered by default with `TryAdd`. It keeps balances and reservations in memory, with the same rules as `IndividualAccount` (reserve needs available funds; release can't exceed the reserved amount).
-- **The two missing Contracts methods** (a request to member 2):
-  1. open a group account, for example `Task<AccountSummary> OpenGroupAccountAsync(Guid ownerId, string currency)`;
-  2. pay out reserved funds, for example `Task<Guid> TransferReservedAsync(Guid fromAccountId, string toIban, decimal amount, Guid reference)`. It lowers balance and reserved together and skips the owner's TOTP; the vault has already verified the approvers.
-- When they arrive, an adapter over `IAccountService` implements `IVaultAccountGateway`. **Only the registration changes**; no vault code does.
-- **Deposits:** members deposit with an ordinary bank transfer to the vault IBAN. That needs no vault code once the real account exists.
-- Until then, a Development-only demo endpoint, `POST /api/admin/vaults/{id}/deposit { amount }`, funds an active vault through the in-memory gateway. It exists only with `Demo:EnableAdminEndpoints=true` (ADR-J006). With a real gateway it returns 404 `DEMO_FUNDING_UNAVAILABLE`.
-
-**What the temporary gateway can't do:**
-- receive real transfers (the accounts module doesn't know the vault IBAN);
-- survive a restart (balances are then shown as `null`, and withdrawals are refused);
-- deliver payouts to anyone (they are only recorded);
-- appear in `GET /api/accounts` or the dashboard;
-- be shared by several app instances.
+- **`AccountServiceVaultGateway`** implements it over `IAccountService` and is the registered gateway:
+  - finalize opens the group account with `OpenGroupAccountAsync(vault creator, "EUR")` and stores its id and IBAN;
+  - balances, reservations and releases go straight to the account;
+  - payouts use `TransferReservedAsync` with `reference` = the withdrawal request id, so every payment can be traced to its request, and a retry after a crash can't pay twice.
+- Failures: every `AccountOperationException` becomes a `VaultAccountException` with the same code (`INSUFFICIENT_FUNDS`, `ACCOUNT_NOT_FOUND`, `ACCOUNT_NOT_ACTIVE`, `TRANSFER_REJECTED`, …), except `VALIDATION_FAILED`, which becomes `INVALID_AMOUNT`. The vault service turns them into 422 `VAULT_ACCOUNT_UNAVAILABLE`, or 422 `INSUFFICIENT_FUNDS` for withdrawals; the approval chain treats them as a stop (ADR-V004). Any other exception is not caught (500).
+- **Deposits:** members deposit with an ordinary transfer to the vault IBAN (`POST /api/accounts/{id}/transfers`); a group account receives transfers like any EUR account. No vault code is involved.
+- **Owner:** the group account's owner is the vault creator. Money leaves it only through `TransferReservedAsync`: the accounts module refuses `DebitAsync` (`GROUP_ACCOUNT_DEBIT`) and the owner's own transfers (`TRANSFER_FORBIDDEN`).
+- Tests use an in-memory fake of the gateway; end-to-end tests run the real accounts module on the test database.
 
 **Current user:** `ICurrentUser` / `HttpCurrentUser`, the vault module's own copy of the mortgages placeholder (ADR-M017): the `sub` claim, plus `X-User-Id` in Development only. No KYC gate, because §11.1's KYC list doesn't include vaults.
 
@@ -101,16 +91,16 @@ Every change locks the vault row (`SELECT … FOR UPDATE`) in a transaction, so 
 | **Call `IAccountService` now: `CreditAsync` / `DebitAsync` on a member's account** | There's no account to call: one can't be opened. Using a member's personal account mixes group money with private money. |
 | **Pay out with `TransferAsync`** | The reserved money blocks it, and it needs the owner's TOTP, not the approvers'. |
 | **Add the methods to Contracts ourselves** | Contracts and the accounts module are member 2's (team rule). |
-| **No demo deposit** | A live demo couldn't show a withdrawal at all until the adapter exists. |
+| **Let the vault service catch the accounts module's exceptions directly** | The service and the chain would depend on the accounts module's error codes; the gateway keeps that in one place. |
 
 ## Consequences
 
 - Good:
-  - The vault API and all its rules can be built, tested and demoed now.
-  - Swapping in the real account is one registration.
+  - Vault money is real: deposits arrive by transfer, payouts reach the recipient, and both appear in the accounts module's ledger.
+  - The swap from the in-memory gateway changed one registration; the vault service and chain didn't change.
 - Bad / costs:
-  - Until the adapter exists, vault money is not real: in memory, lost on restart, invisible to the accounts module and the dashboard.
-  - The demo endpoint must not be mistaken for a real deposit path.
+  - The group account belongs to the vault creator, so it appears in the creator's account list (and so, likely, in their dashboard totals); the other members don't see it there.
+  - The vault's and the accounts module's databases are saved separately: a vault saved without its account, or the reverse, is possible after a crash (ADR-V005, ADR-V006).
+  - `ReleaseAsync` in the accounts module throws a plain `InvalidOperationException` when releasing more than is reserved; that isn't caught here and becomes a 500.
 - Follow-ups:
-  - Ask member 2 for the two methods.
-  - Write `AccountServiceVaultGateway`, then remove the in-memory gateway and the demo endpoint.
+  - Ask member 2 whether group accounts should be left out of the owner's account list and dashboard, and to make over-release an `AccountOperationException`.

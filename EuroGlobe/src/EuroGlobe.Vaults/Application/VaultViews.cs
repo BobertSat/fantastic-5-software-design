@@ -19,5 +19,3 @@ public sealed record VaultView(
     decimal? Balance,
     decimal? AvailableBalance,
     IReadOnlyList<VaultMemberView> Members);
-
-public sealed record DemoDepositView(Guid VaultId, decimal Balance, decimal AvailableBalance);

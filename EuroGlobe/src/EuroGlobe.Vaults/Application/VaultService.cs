@@ -157,7 +157,7 @@ internal sealed class VaultService(
             }
             catch (VaultAccountException ex)
             {
-                // The vault is still shown; only its balances are unknown (e.g. the temporary gateway lost them on restart).
+                // The vault is still shown; only its balances are unknown (e.g. the account was closed or can't be read).
                 logger.LogWarning(ex, "Could not read the account of vault {VaultId}", vault.Id);
                 balance = available = null;
             }

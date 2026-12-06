@@ -12,7 +12,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace EuroGlobe.Vaults.Tests.Api;
 
 // The real API (Program) in memory against a test database; other modules' services are fakes.
-internal sealed class ApiFactory(string connectionString, params (string Key, string Value)[] overrides) : WebApplicationFactory<Program>
+// With realAccounts the vault pays through the real accounts module on the same test database.
+internal sealed class ApiFactory(string connectionString, bool realAccounts = false, params (string Key, string Value)[] overrides)
+    : WebApplicationFactory<Program>
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 2, 9, 0, 0, TimeSpan.Zero);
 
@@ -50,7 +52,11 @@ internal sealed class ApiFactory(string connectionString, params (string Key, st
 
         builder.ConfigureTestServices(services =>
         {
-            services.AddSingleton<IVaultAccountGateway>(Gateway);
+            if (!realAccounts)
+            {
+                services.AddSingleton<IVaultAccountGateway>(Gateway);
+            }
+
             services.AddSingleton<IAuditLog>(Audit);
             services.AddSingleton<IClock>(Clock);
             services.AddSingleton<IScaService>(new FakeScaService());
