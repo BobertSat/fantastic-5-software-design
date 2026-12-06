@@ -27,6 +27,19 @@ export interface UserProfile {
   twoFactorEnabled: boolean;
 }
 
+// EuroGlobe.Identity.Documents.KycDocumentKind / KycDocumentView (ADR-S007)
+export type KycDocumentKind = 'IdentityDocument' | 'StudentCertificate' | 'RegistryExtract' | 'ProofOfAddress';
+
+export interface KycDocumentView {
+  id: string;
+  kind: KycDocumentKind;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  sha256: string;
+  uploadedAt: string;
+}
+
 // EuroGlobe.Dashboard.DashboardView (ADR-D001)
 export interface DashboardView {
   generatedAt: string;

@@ -1,0 +1,148 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { KycDocumentView, LegalType } from '../api/types';
+import { fakeApi } from '../test/fakeApi';
+import { loginResult, profile } from '../test/fixtures';
+import { renderApp, signedInAs } from '../test/render';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const pending = { ...profile, kycStatus: 'Pending' as const, twoFactorEnabled: false };
+
+const passport: KycDocumentView = {
+  id: 'd1',
+  kind: 'IdentityDocument',
+  fileName: 'passport.pdf',
+  contentType: 'application/pdf',
+  sizeBytes: 2048,
+  sha256: 'ab'.repeat(32),
+  uploadedAt: '2026-12-05T08:00:00Z',
+};
+
+function open(legalType: LegalType, documents: KycDocumentView[] = [], overrides: Parameters<typeof fakeApi>[0] = {}) {
+  const calls = fakeApi({
+    'GET /api/users/me': { status: 200, body: { ...pending, legalType } },
+    'GET /api/users/me/documents': { status: 200, body: documents },
+    'POST /api/auth/2fa/setup': { status: 200, body: { setupKey: 'ABCD', otpAuthUri: 'otpauth://totp/EuroGlobe:x?secret=ABCD' } },
+    ...overrides,
+  });
+  signedInAs({ ...loginResult, kycStatus: 'Pending' });
+  renderApp('/onboarding/documents');
+  return calls;
+}
+
+const pdf = (name = 'passport.pdf', bytes = 2048) => new File([new Uint8Array(bytes)], name, { type: 'application/pdf' });
+
+describe('onboarding documents', () => {
+  it('asks each track for its own documents', async () => {
+    open('Local');
+    expect(await screen.findByRole('form', { name: 'ID card or passport' })).toBeInTheDocument();
+    expect(screen.getAllByRole('form')).toHaveLength(1);
+  });
+
+  it('asks a foreign resident for the passport and, optionally, the Erasmus proof', async () => {
+    open('Foreign');
+    expect(await screen.findByRole('form', { name: 'Passport scan' })).toBeInTheDocument();
+    const erasmus = screen.getByRole('form', { name: 'Erasmus proof' });
+    expect(within(erasmus).getByText('optional')).toBeInTheDocument();
+  });
+
+  it('asks a business for the registry extract', async () => {
+    open('Business');
+    expect(await screen.findByRole('form', { name: 'Certificate: registry extract' })).toBeInTheDocument();
+  });
+
+  it('uploads the file as multipart form data, shows it as OK and then lets the user continue to 2FA', async () => {
+    let listed: KycDocumentView[] = [];
+    const calls = open('Local', [], {
+      'GET /api/users/me/documents': () => ({ status: 200, body: listed }),
+      'POST /api/users/me/documents': () => {
+        listed = [passport];
+        return { status: 201, body: passport };
+      },
+    });
+    const slot = await screen.findByRole('form', { name: 'ID card or passport' });
+    const next = screen.getByRole('button', { name: 'Next: Set up 2FA' });
+    expect(next).toBeDisabled();
+    expect(within(slot).getByText('Not uploaded')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.upload(within(slot).getByLabelText('ID card or passport file'), pdf());
+    await user.click(within(slot).getByRole('button', { name: 'Upload' }));
+
+    expect(await within(slot).findByRole('status')).toHaveTextContent('passport.pdf OK');
+    const upload = calls.find((c) => c.method === 'POST');
+    expect(upload?.headers['Content-Type']).toBeUndefined();
+    expect(upload?.headers.Authorization).toBe('Bearer test-token');
+    const body = upload?.body as FormData;
+    expect(body.get('kind')).toBe('IdentityDocument');
+    expect((body.get('file') as File).name).toBe('passport.pdf');
+    expect((within(slot).getByLabelText('ID card or passport file') as HTMLInputElement).files).toHaveLength(0);
+    expect(within(slot).getByRole('button', { name: 'Replace' })).toBeInTheDocument();
+
+    await user.click(next);
+    expect(await screen.findByRole('heading', { name: 'Set up two-factor authentication' })).toBeInTheDocument();
+  });
+
+  it('does not need the optional Erasmus proof to continue', async () => {
+    open('Foreign', [passport]);
+    expect(await screen.findByRole('button', { name: 'Next: Set up 2FA' })).toBeEnabled();
+  });
+
+  it('catches a missing, wrong or too big file without calling the API', async () => {
+    const calls = open('Local');
+    const slot = await screen.findByRole('form', { name: 'ID card or passport' });
+    const user = userEvent.setup({ applyAccept: false });
+    const input = within(slot).getByLabelText('ID card or passport file');
+    const upload = within(slot).getByRole('button', { name: 'Upload' });
+
+    await user.click(upload);
+    expect(within(slot).getByRole('alert')).toHaveTextContent('Choose a file.');
+
+    await user.upload(input, new File(['hi'], 'notes.txt', { type: 'text/plain' }));
+    await user.click(upload);
+    expect(within(slot).getByRole('alert')).toHaveTextContent('Only PDF, JPG and PNG files are accepted.');
+
+    await user.upload(input, pdf('scan.PDF', 5 * 1024 * 1024 + 1));
+    await user.click(upload);
+    expect(within(slot).getByRole('alert')).toHaveTextContent('Upload a file of at most 5 MB.');
+
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it("shows the API's reason when it refuses the file", async () => {
+    open('Local', [], {
+      'POST /api/users/me/documents': {
+        status: 400,
+        body: { title: 'Invalid', code: 'VALIDATION_FAILED', errors: { file: ['Only PDF, JPG and PNG files are accepted.'] } },
+      },
+    });
+    const slot = await screen.findByRole('form', { name: 'ID card or passport' });
+    const user = userEvent.setup();
+    await user.upload(within(slot).getByLabelText('ID card or passport file'), pdf('fake.pdf'));
+    await user.click(within(slot).getByRole('button', { name: 'Upload' }));
+    expect(await within(slot).findByRole('alert')).toHaveTextContent('Only PDF, JPG and PNG files are accepted.');
+  });
+
+  it('is where a registered but not yet verified user lands after signing in', async () => {
+    fakeApi({
+      'POST /api/auth/login': { status: 200, body: { ...loginResult, kycStatus: 'Pending' } },
+      'GET /api/users/me': { status: 200, body: pending },
+      'GET /api/users/me/documents': { status: 200, body: [] },
+    });
+    renderApp('/login');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), 'ona@example.test');
+    await user.type(screen.getByLabelText('Password'), 'secret123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('heading', { name: 'Upload your documents' })).toBeInTheDocument();
+  });
+
+  it('shows a connection problem', async () => {
+    fakeApi({});
+    signedInAs(loginResult);
+    renderApp('/onboarding/documents');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server');
+  });
+});

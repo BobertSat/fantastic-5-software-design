@@ -96,16 +96,6 @@ describe('2FA setup', () => {
     renderApp('/setup-2fa');
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server');
   });
-
-  it('is where a registered but not yet verified user lands after signing in', async () => {
-    fakeApi({ 'POST /api/auth/login': { status: 200, body: { ...loginResult, kycStatus: 'Pending' } }, ...base });
-    renderApp('/login');
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Email'), 'ona@example.test');
-    await user.type(screen.getByLabelText('Password'), 'secret123');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { name: 'Set up two-factor authentication' })).toBeInTheDocument();
-  });
 });
 
 describe('an expired login', () => {

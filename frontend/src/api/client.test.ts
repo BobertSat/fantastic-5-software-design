@@ -29,4 +29,16 @@ describe('apiRequest', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ title: 'T', detail: 'D', errors: {} }), { status: 422 })));
     await expect(apiRequest('GET', '/api/x')).rejects.toThrow('D');
   });
+
+  it('sends FormData as it is, so the browser sets the multipart Content-Type', async () => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}', { status: 201 }));
+    vi.stubGlobal('fetch', fetch);
+    const form = new FormData();
+    form.append('kind', 'IdentityDocument');
+    await apiRequest('POST', '/api/x', form);
+    const init = fetch.mock.calls[0][1];
+    expect(init.body).toBe(form);
+    expect(init.headers).not.toHaveProperty('Content-Type');
+  });
 });
+

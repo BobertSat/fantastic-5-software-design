@@ -3,6 +3,8 @@ import type {
   AssetView,
   BuyRequest,
   DashboardView,
+  KycDocumentKind,
+  KycDocumentView,
   LoginRequest,
   LoginResult,
   OrderView,
@@ -27,6 +29,15 @@ export const beginTwoFactorSetup = () => apiRequest<TwoFactorSetup>('POST', '/ap
 export const confirmTwoFactorSetup = (code: string) => apiRequest<TwoFactorStatus>('POST', '/api/auth/2fa/confirm', { code });
 
 export const getProfile = () => apiRequest<UserProfile>('GET', '/api/users/me');
+
+export const getDocuments = () => apiRequest<KycDocumentView[]>('GET', '/api/users/me/documents');
+
+export function uploadDocument(kind: KycDocumentKind, file: File) {
+  const form = new FormData();
+  form.append('kind', kind);
+  form.append('file', file);
+  return apiRequest<KycDocumentView>('POST', '/api/users/me/documents', form);
+}
 
 export const getDashboard = () => apiRequest<DashboardView>('GET', '/api/dashboard');
 
