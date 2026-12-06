@@ -98,18 +98,28 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task CreateQuote_KycIncomplete_IsRefusedAndNothingSaved()
+    public async Task CreateQuote_KycNotVerified_IsRefusedAndNothingSaved()
     {
-        var user = Guid.NewGuid();
-        await using var harness = new LeasingHarness(await postgres.CreateDatabaseAsync(), ("Leasing:Kyc:UnverifiedUserIds:0", user.ToString()));
-        harness.CurrentUser.UserId = user;
-        var account = harness.Accounts.AddAccount(user, 1_000m);
+        var unverified = Guid.NewGuid();
+        _harness.CurrentUser.UserId = unverified;
+        var account = _harness.Accounts.AddAccount(unverified, 1_000m);
 
-        var ex = await Assert.ThrowsAsync<LeasingRuleViolationException>(() =>
-            harness.RunAsync(s => s.CreateQuoteAsync(SpecQuote(accountId: account))));
+        var ex = await Assert.ThrowsAsync<LeasingRuleViolationException>(() => QuoteAsync(SpecQuote(accountId: account)));
 
         Assert.Equal("KYC_INCOMPLETE", ex.Code);
-        Assert.Equal(0, await harness.QueryAsync(db => db.Contracts.CountAsync()));
+        Assert.Equal(0, await ContractCountAsync());
+    }
+
+    [Fact]
+    public async Task CreateQuote_VerifiedByTheIdentityModule_IsAllowed()
+    {
+        var user = Guid.NewGuid();
+        _harness.Kyc.Verify(user);
+        _harness.CurrentUser.UserId = user;
+
+        var quote = await QuoteAsync(SpecQuote(accountId: _harness.Accounts.AddAccount(user, 1_000m)));
+
+        Assert.Equal(LeasingState.Draft, quote.Status);
     }
 
     [Fact]
@@ -355,6 +365,7 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
         _harness.Clock.UtcNow = LeasingHarness.Now.AddMinutes(5);
         var second = await QuoteAsync();
         var stranger = Guid.NewGuid();
+        _harness.Kyc.Verify(stranger);
         _harness.CurrentUser.UserId = stranger;
         await QuoteAsync(SpecQuote(accountId: _harness.Accounts.AddAccount(stranger, 1_000m)));
         _harness.CurrentUser.UserId = _user;

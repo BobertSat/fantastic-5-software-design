@@ -1,14 +1,14 @@
 # ADR-L004: Leasing API, current user and KYC, and down payment and first payment at approval
 
 - **Status:** Proposed
-- **Date:** 2026-11-29. **Updated 2026-12-06:** the leasing module uses the shared `ICurrentUser` from Contracts (the Identity module's login token) instead of its own `X-User-Id` placeholder.
+- **Date:** 2026-11-29. **Updated 2026-12-06:** the leasing module uses the shared `ICurrentUser` from Contracts (the Identity module's login token) instead of its own `X-User-Id` placeholder, and the shared `IKycStatusService` instead of a configured list.
 - **Area / owner:** Leasing / member 4
 - **Spec deviation:** Yes. TOTP is required at approval, although spec §11.2 removed 2FA.
 
 ## Context
 
 The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `status: "draft"`) and `POST /api/leasing/{id}/approve` (returns `status: "active"`). Several things the API needs don't exist yet or are unclear:
-- main has no signed-in user and no KYC service (module 1 owns both, and `EuroGlobe.Contracts` has neither);
+- at first main had no signed-in user and no KYC service (module 1 owns both); Contracts now has `ICurrentUser` and `IKycStatusService`;
 - the spec doesn't say when the first payment is taken: Fig. 2 checks the balance at approval, while the API example only shows a `first_billing` date;
 - the spec has a down payment (§2.1 Must 4, §9.3, SCR-12) that lowers the monthly fee, but never says when or by whom it is collected;
 - §11.2 removed 2FA, but our implementation plan (`EuroGlobe Bank Implementation.pdf`) requires a TOTP to sign financial commitments;
@@ -17,7 +17,7 @@ The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `
 ## Decision
 
 **Who is calling:** `EuroGlobe.Contracts.Interfaces.ICurrentUser`, implemented by the Identity module from the login token (ADR-S001). No signed-in user gives **401** `UNAUTHENTICATED`. (Until 2026-12-06 the module had its own placeholder that read an `X-User-Id` header in every environment, so anyone could act as anyone; it is gone, and the header is ignored.)
-- `IKycStatus` reads the list `Leasing:Kyc:UnverifiedUserIds`. A listed user gets **422** `KYC_INCOMPLETE` when asking for a quote; everyone else counts as verified.
+**KYC:** `EuroGlobe.Contracts.Interfaces.IKycStatusService`, implemented by the Identity module. A user who isn't verified (unknown users aren't) gets **422** `KYC_INCOMPLETE` when asking for a quote (spec §11.1). (Until 2026-12-06 a configured list, `Leasing:Kyc:UnverifiedUserIds`, stood in; everyone else counted as verified. The setting is gone.)
 
 **Routes** (`api/leasing`, camelCase JSON, enums as names):
 
@@ -114,4 +114,4 @@ dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/
   - The customer needs the down payment plus one fee in the account at approval (6,048.42 EUR for the spec example), not just the fee.
   - If the app crashes after the debit but before the save, the money is taken and the contract is still a draft. The ledger entry's reference (the contract id) makes this visible (see ADR-L005).
 - Follow-ups:
-  - Replace `HeaderCurrentUser` and `ConfiguredKycStatus` once module 1 adds identity and KYC contracts.
+  - None for identity and KYC: both come from the Identity module now.

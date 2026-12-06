@@ -19,6 +19,7 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
     private readonly FakeAccountService _accounts = new();
     private readonly FakeScaService _sca = new();
     private readonly FakeAuditLog _audit = new();
+    private readonly FakeKycStatusService _kyc = new();
     private readonly Guid _user = Guid.NewGuid();
     private readonly Guid _unverifiedUser = Guid.NewGuid();
     private ApiFactory _api = null!;
@@ -37,8 +38,9 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
                 services.AddSingleton<IScaService>(_sca);
                 services.AddSingleton<IAuditLog>(_audit);
                 services.AddSingleton<IClock>(new FakeClock(Now));
-            },
-            ("Leasing:Kyc:UnverifiedUserIds:0", _unverifiedUser.ToString()));
+                services.AddSingleton<IKycStatusService>(_kyc);
+            });
+        _kyc.Verify(_user);
         _client = _api.CreateClient();
         _client.DefaultRequestHeaders.Add(TestHeaderCurrentUser.HeaderName, _user.ToString());
         _account = _accounts.AddAccount(_user, 10_000m);

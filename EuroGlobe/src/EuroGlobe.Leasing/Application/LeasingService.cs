@@ -22,7 +22,7 @@ internal sealed class LeasingService(
     IScaService sca,
     IAuditLog audit,
     ICurrentUser currentUser,
-    IKycStatus kyc,
+    IKycStatusService kyc,
     IClock clock,
     ILogger<LeasingService> logger) : ILeasingService
 {

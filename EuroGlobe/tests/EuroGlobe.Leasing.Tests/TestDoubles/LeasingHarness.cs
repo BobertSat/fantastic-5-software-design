@@ -23,12 +23,16 @@ internal sealed class LeasingHarness : IAsyncDisposable
         services.AddSingleton<IAuditLog>(Audit);
         services.AddSingleton<ICurrentUser>(CurrentUser);
         services.AddSingleton<IClock>(Clock);
+        services.AddSingleton<IKycStatusService>(Kyc);
+        Kyc.Verify(CurrentUser.UserId!.Value);
         _provider = services.BuildServiceProvider(validateScopes: true);
     }
 
     public FakeAccountService Accounts { get; } = new();
 
     public FakeScaService Sca { get; } = new();
+
+    public FakeKycStatusService Kyc { get; } = new();
 
     public FakeAuditLog Audit { get; } = new();
 
