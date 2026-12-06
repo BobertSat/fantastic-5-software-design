@@ -1,0 +1,27 @@
+# Dashboard demo (VS / Rider / VS Code REST Client), SCR-05 (ADR-D001).
+# Run the API in Development with a local PostgreSQL (ADR-J005). First do Identity.http and Accounts.http,
+# and Investments.http to have something invested; then paste the token here.
+
+@baseUrl = http://localhost:5000
+@token = paste-the-token-from-login-here
+
+### 1. My dashboard: totals per currency, accounts, investments (value, allocation, 90-day history, yield estimate)
+#    A section that can't be loaded is null and listed in "unavailable"; the rest is still shown.
+GET {{baseUrl}}/api/dashboard
+Authorization: Bearer {{token}}
+
+### 2. The yield estimate needs two snapshots at least 30 days apart (Development, Demo:EnableAdminEndpoints=true).
+#    First take today's snapshot ...
+POST {{baseUrl}}/api/admin/jobs/investment-snapshots/run
+
+### 3. ... move the simulated clock 30 days ahead ...
+POST {{baseUrl}}/api/admin/clock/advance
+Content-Type: application/json
+
+{ "days": 30 }
+
+### 4. ... take that day's snapshot, then call 1 again: "yieldEstimate" is filled in
+POST {{baseUrl}}/api/admin/jobs/investment-snapshots/run
+
+### 5. Back to real time when done
+POST {{baseUrl}}/api/admin/clock/reset

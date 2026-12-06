@@ -14,7 +14,7 @@ Each ADR cites the spec section/figure/screen and, where relevant, the point in 
 2. Fill in Status, Context, Decision, Alternatives, Consequences and Spec deviation.
 3. Add a row to the index below in the same PR as the code that introduces the decision.
 
-Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **P** = Payments, **S** = Identity & Security. Other modules can add their own letter.
+Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart Mortgage, **I** = Investments, **L** = Leasing, **A** = Accounts, **P** = Payments, **S** = Identity & Security, **D** = Dashboard, **E** = environment & database setup. Other modules can add their own letter.
 
 ## Index
 
@@ -49,6 +49,14 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
 | [I002](ADR-I002-strategy-allocation-and-price-sources.md) | Strategy pattern for round-up allocation and price sources | Proposed | Gap filled |
 | [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |
+| [I004](ADR-I004-investments-persistence.md) | Investments data in PostgreSQL | Proposed | Gap filled |
+| [I005](ADR-I005-market-data-sources.md) | Market data from CoinGecko, Yahoo Finance and the ECB rate | Proposed | Gap filled |
+| [I006](ADR-I006-round-up-investing.md) | Charging and investing the card round-up | Proposed | Partly |
+| [I007](ADR-I007-investments-api.md) | Investments API for the overview and round-up settings | Proposed | Gap filled |
+| [I008](ADR-I008-manual-buys.md) | Buying investments from the app (manual buys) | Proposed | Gap filled |
+| [I009](ADR-I009-portfolio-history.md) | Portfolio history from daily snapshots | Proposed | Gap filled |
+| [D001](ADR-D001-dashboard-module.md) | Dashboard module for SCR-05 and the yield estimate | Proposed | Gap filled |
+| [E001](ADR-E001-shared-supabase-database.md) | Shared Supabase database: session pooler, secrets and one-command migrations | Proposed | Gap filled |
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |

@@ -20,7 +20,7 @@
   - `SingleAssetAllocationStrategy` puts the whole amount into one asset.
   - `WeightedAllocationStrategy` splits by percent and rounds each part **down** to whole cents. The leftover cents go to the asset with the largest percent, so the parts always add up to the original amount, and zero amounts are skipped.
   - `AllocationStrategyFactory.For(RoundUpSettings)` picks the strategy: one allocation means single, more than one means weighted.
-- **Price sources:** `IPriceSource` has `CanHandle(Asset)` and `GetPriceEurAsync(...)`. `MarketPriceService` uses the first source that can handle the asset (CoinGecko for crypto and Stooq for ETFs, in follow-up PRs).
+- **Price sources:** `IPriceSource` has `CanHandle(Asset)` and `GetPriceEurAsync(...)`. `MarketPriceService` uses the first source that can handle the asset (CoinGecko for crypto; ETFs from Yahoo Finance instead of the planned Stooq, see ADR-I005).
 
 ## Alternatives considered
 

@@ -40,6 +40,6 @@
 - Bad / costs:
   - A buy may use a price up to 24 hours old. This is acceptable for a demo bank and visible through `IsStale`.
 - Follow-ups:
-  - CoinGecko and Stooq price sources, plus a USD→EUR rate.
+  - ~~CoinGecko and Stooq price sources, plus a USD→EUR rate.~~ Done with Yahoo Finance instead of Stooq (ADR-I005).
   - A price polling job (`IRecurringJob`).
-  - Move `InMemoryPriceQuoteStore` to `InvestmentsDbContext` (ADR-M001).
+  - ~~Move `InMemoryPriceQuoteStore` to `InvestmentsDbContext` (ADR-M001).~~ Done: `EfPriceQuoteStore` (ADR-I004).

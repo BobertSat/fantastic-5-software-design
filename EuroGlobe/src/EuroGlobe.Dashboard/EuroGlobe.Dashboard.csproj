@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -7,7 +7,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="EuroGlobe.Dashboard.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only contracts: the dashboard reads other modules through their interfaces, never their code (ADR-D001). -->
     <ProjectReference Include="..\EuroGlobe.Contracts\EuroGlobe.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- DI and logging, at the same version as the API host. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
 </Project>

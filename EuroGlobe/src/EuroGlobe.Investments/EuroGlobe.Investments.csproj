@@ -12,14 +12,18 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EuroGlobe.Contracts\EuroGlobe.Contracts.csproj" />
+    <!-- AddRecurringJob for the daily portfolio snapshot (ADR-I009), as Leasing and Vaults do. -->
+    <ProjectReference Include="..\EuroGlobe.Jobs\EuroGlobe.Jobs.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Analytics\" />
+    <!-- Options, DI, logging, hosted services and HttpClient, at the same version as the API host. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
+    <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
 </Project>
