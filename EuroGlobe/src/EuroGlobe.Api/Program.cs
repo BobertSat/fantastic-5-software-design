@@ -21,6 +21,16 @@ builder.Services.AddControllers(options => options.Filters.Add<AccountProblemDet
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 // Browser frontends (ADR-E002): any origin in Development; elsewhere only Cors:AllowedOrigins, none until it is set.
+// It may be a list or one comma-separated value; a trailing "/" is dropped, since browsers send origins without it.
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins");
+string[] allowedOrigins = [.. (corsOrigins.Get<string[]>() ?? corsOrigins.Value?.Split(',') ?? [])
+    .Select(origin => origin.Trim().TrimEnd('/'))
+    .Where(origin => origin.Length > 0)];
+if (!builder.Environment.IsDevelopment() && allowedOrigins.Contains("*"))
+{
+    throw new InvalidOperationException("Cors:AllowedOrigins must list the frontends' origins; \"*\" is allowed only in Development (ADR-E002).");
+}
+
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 {
     if (builder.Environment.IsDevelopment())
@@ -29,7 +39,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     }
     else
     {
-        policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? []);
+        policy.WithOrigins(allowedOrigins);
     }
 
     policy.AllowAnyHeader().AllowAnyMethod();
@@ -54,6 +64,18 @@ if (DatabaseMigrator.IsRequested(args))
 }
 
 var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    if (allowedOrigins.Length == 0)
+    {
+        app.Logger.LogWarning("CORS: Cors:AllowedOrigins is not set, so no browser frontend on another origin can call the API (ADR-E002).");
+    }
+    else
+    {
+        app.Logger.LogInformation("CORS: allowed origins {Origins}", string.Join(", ", allowedOrigins));
+    }
+}
 
 // One-off: apply every module's migrations and exit, e.g. against the shared Supabase database (ADR-E001).
 if (DatabaseMigrator.IsRequested(args))

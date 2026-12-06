@@ -15,12 +15,16 @@ public class ApiFactory : WebApplicationFactory<Program>
     }
 }
 
-// Outside Development only the configured frontend is allowed.
-public sealed class ProductionApiFactory : ApiFactory
+// Outside Development: no Cors:AllowedOrigins set, so no browser frontend is allowed.
+public class ProductionApiFactory : ApiFactory
+{
+    protected override string Environment => "Production";
+}
+
+// Outside Development with the configured frontend.
+public sealed class ConfiguredProductionApiFactory : ProductionApiFactory
 {
     public const string Frontend = "https://app.euroglobe.example";
-
-    protected override string Environment => "Production";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -44,10 +48,7 @@ public class CorsTests(ApiFactory api) : IClassFixture<ApiFactory>
     [Fact]
     public async Task ARealRequest_AlsoGetsTheHeader()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/accounts");
-        request.Headers.Add("Origin", "http://localhost:5173");
-
-        var response = await api.CreateClient().SendAsync(request);
+        var response = await Cors.GetAsync(api.CreateClient(), "http://localhost:5173");
 
         Assert.Equal(["*"], response.Headers.GetValues("Access-Control-Allow-Origin"));
     }
@@ -61,14 +62,22 @@ public class CorsTests(ApiFactory api) : IClassFixture<ApiFactory>
     }
 }
 
-public class ProductionCorsTests(ProductionApiFactory api) : IClassFixture<ProductionApiFactory>
+public class ProductionCorsTests(ConfiguredProductionApiFactory api) : IClassFixture<ConfiguredProductionApiFactory>
 {
     [Fact]
     public async Task TheConfiguredFrontend_IsAllowed()
     {
-        var response = await Cors.PreflightAsync(api.CreateClient(), ProductionApiFactory.Frontend);
+        var response = await Cors.PreflightAsync(api.CreateClient(), ConfiguredProductionApiFactory.Frontend);
 
-        Assert.Equal([ProductionApiFactory.Frontend], response.Headers.GetValues("Access-Control-Allow-Origin"));
+        Assert.Equal([ConfiguredProductionApiFactory.Frontend], response.Headers.GetValues("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public async Task ARealRequest_FromTheConfiguredFrontend_GetsTheHeader()
+    {
+        var response = await Cors.GetAsync(api.CreateClient(), ConfiguredProductionApiFactory.Frontend);
+
+        Assert.Equal([ConfiguredProductionApiFactory.Frontend], response.Headers.GetValues("Access-Control-Allow-Origin"));
     }
 
     [Fact]
@@ -80,6 +89,48 @@ public class ProductionCorsTests(ProductionApiFactory api) : IClassFixture<Produ
     }
 }
 
+public class UnconfiguredProductionCorsTests(ProductionApiFactory api) : IClassFixture<ProductionApiFactory>
+{
+    [Fact]
+    public async Task NoOrigin_IsAllowed_UntilOneIsConfigured()
+    {
+        var preflight = await Cors.PreflightAsync(api.CreateClient(), "http://localhost:5173");
+        var request = await Cors.GetAsync(api.CreateClient(), "http://localhost:5173");
+
+        Assert.False(preflight.Headers.Contains("Access-Control-Allow-Origin"));
+        Assert.False(request.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+}
+
+public class AllowedOriginsSettingTests
+{
+    [Theory]
+    [InlineData("https://a.example/, https://b.example", "https://a.example")]
+    [InlineData("https://a.example/, https://b.example", "https://b.example")]
+    [InlineData("https://a.example/", "https://a.example")]
+    public async Task OneValue_CanListSeveralOrigins_WithOrWithoutATrailingSlash(string setting, string origin)
+    {
+        using var api = WithOrigins(setting);
+
+        var response = await Cors.PreflightAsync(api.CreateClient(), origin);
+
+        Assert.Equal([origin], response.Headers.GetValues("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public void AStar_StopsTheApiFromStarting_OutsideDevelopment()
+    {
+        using var api = WithOrigins("*");
+
+        var error = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
+
+        Assert.Contains("only in Development", error.Message);
+    }
+
+    private static WebApplicationFactory<Program> WithOrigins(string setting) =>
+        new ProductionApiFactory().WithWebHostBuilder(builder => builder.UseSetting("Cors:AllowedOrigins", setting));
+}
+
 internal static class Cors
 {
     public static Task<HttpResponseMessage> PreflightAsync(HttpClient client, string origin)
@@ -88,6 +139,14 @@ internal static class Cors
         request.Headers.Add("Origin", origin);
         request.Headers.Add("Access-Control-Request-Method", "GET");
         request.Headers.Add("Access-Control-Request-Headers", "authorization");
+        return client.SendAsync(request);
+    }
+
+    // "/" needs no login or database (Production has no in-memory fallback); CORS headers are added on any path.
+    public static Task<HttpResponseMessage> GetAsync(HttpClient client, string origin)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        request.Headers.Add("Origin", origin);
         return client.SendAsync(request);
     }
 }

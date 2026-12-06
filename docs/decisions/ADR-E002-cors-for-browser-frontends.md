@@ -16,8 +16,11 @@
 ## Decision
 
 - **Development:** any origin is allowed, so any frontend on any port works without setup.
-- **Every other environment:** only the origins in `Cors:AllowedOrigins` (array; e.g. `Cors__AllowedOrigins__0=https://app.example`).
-  Not set means **no** origin is allowed.
+- **Every other environment:** only the origins in `Cors:AllowedOrigins`: an array (`Cors__AllowedOrigins__0=https://app.example`)
+  or one comma-separated value (`Cors__AllowedOrigins=https://a.example,https://b.example`). A trailing `/` is dropped,
+  since browsers send origins without it. Not set means **no** origin is allowed.
+- `*` outside Development stops the API at startup, so a typo can't open it to every site.
+- At startup outside Development the API logs the allowed origins, or warns when there are none.
 - Any header and any method. **Credentials (cookies) are never allowed**: the token goes in `Authorization`, so a page on
   another site can't call the API as a user without that user's token.
 - `UseCors()` runs before authentication, so a 401 also carries the CORS header and the frontend can read it.
@@ -36,4 +39,5 @@
 - Bad / costs: each deployment must set `Cors:AllowedOrigins`, or its frontend gets CORS errors.
 - **Call the `https://` address.** `UseHttpsRedirection` runs before CORS, so a preflight to `http://` gets a redirect,
   which browsers refuse for preflights. (On the `http` launch profile there is no HTTPS port, so nothing is redirected.)
-- Tests: `EuroGlobe.Api.Tests/CorsTests.cs` (Development: any origin, real request, no credentials; Production: only the configured origin).
+- Tests: `EuroGlobe.Api.Tests/CorsTests.cs` (Development: any origin, real request, no credentials; Production: only the configured origin,
+  preflight and real request, nothing when not configured, comma-separated value with trailing `/`, `*` refused).

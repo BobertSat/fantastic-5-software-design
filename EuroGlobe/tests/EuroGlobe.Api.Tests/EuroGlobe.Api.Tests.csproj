@@ -7,12 +7,11 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- Coverage gate (coverlet.msbuild): `dotnet test EuroGlobe.slnx /p:CollectCoverage=true` fails below 70 % line.
-       Line only: Program's migrate-and-exit branches run as a separate process (ADR-E001), which the test host can't start. -->
+  <!-- Coverage gate (coverlet.msbuild, ADR-J004): `dotnet test EuroGlobe.slnx /p:CollectCoverage=true` fails below 70 % line or branch. -->
   <PropertyGroup>
     <Include>[EuroGlobe.Api]Program*</Include>
     <Threshold>70</Threshold>
-    <ThresholdType>line</ThresholdType>
+    <ThresholdType>line,branch</ThresholdType>
     <CoverletOutputFormat>cobertura</CoverletOutputFormat>
     <CoverletOutput>$(MSBuildThisFileDirectory)TestResults/</CoverletOutput>
   </PropertyGroup>
