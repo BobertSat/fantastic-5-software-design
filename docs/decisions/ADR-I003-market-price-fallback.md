@@ -42,4 +42,4 @@
 - Follow-ups:
   - CoinGecko and Stooq price sources, plus a USD→EUR rate.
   - A price polling job (`IRecurringJob`).
-  - Move `InMemoryPriceQuoteStore` to `InvestmentsDbContext` (ADR-M001).
+  - ~~Move `InMemoryPriceQuoteStore` to `InvestmentsDbContext` (ADR-M001).~~ Done: `EfPriceQuoteStore` (ADR-I004).

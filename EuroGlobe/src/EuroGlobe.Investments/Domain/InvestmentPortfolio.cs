@@ -41,6 +41,8 @@ public class InvestmentPortfolio
         }
 
         // A replayed PaymentCompleted creates new orders, so de-duplicate by transaction and asset.
+        // This set is empty again after the portfolio is reloaded from the database; there the unique
+        // (source_transaction_id, asset_symbol) index on orders stops a replay instead (ADR-I004).
         if (order.SourceTransactionId is Guid transactionId && !_appliedRoundUps.Add((transactionId, order.AssetSymbol)))
         {
             return;
