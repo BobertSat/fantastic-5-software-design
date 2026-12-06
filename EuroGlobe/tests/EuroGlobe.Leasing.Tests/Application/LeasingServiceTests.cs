@@ -272,26 +272,79 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal(("LEASING_REJECTED", reason), (audit.Action, audit.Details));
     }
 
-    [Fact]
-    public async Task Approve_DebitFails_StaysDraft_AndReportsPaymentFailed()
+    // The account's code decides the answer; the contract stays a draft whatever the reason.
+    [Theory]
+    [InlineData(AccountOperationException.InsufficientFunds, "INSUFFICIENT_FUNDS")]
+    [InlineData(AccountOperationException.AccountNotActive, "ACCOUNT_NOT_ACTIVE")]
+    [InlineData(AccountOperationException.GroupAccountDebit, "PAYMENT_FAILED")]
+    [InlineData(AccountOperationException.ConcurrentUpdate, "PAYMENT_FAILED")]
+    public async Task Approve_DebitRefusedByTheAccount_Is422WithItsCode_StaysDraft(string accountCode, string leasingCode)
     {
         var quote = await QuoteAsync();
-        _harness.Accounts.DebitFailure = new InvalidOperationException("Account is frozen.");
+        _harness.Accounts.DebitFailure = new AccountOperationException(accountCode, "Refused.");
 
         var ex = await Assert.ThrowsAsync<LeasingRuleViolationException>(() => ApproveAsync(quote.Id));
 
-        Assert.Equal("PAYMENT_FAILED", ex.Code);
-        Assert.IsType<InvalidOperationException>(ex.InnerException);
+        Assert.Equal(leasingCode, ex.Code);
+        Assert.IsType<AccountOperationException>(ex.InnerException);
         var stored = await LoadAsync(quote.Id);
         Assert.Equal((LeasingState.Draft, 0, (DateOnly?)null), (stored.State, stored.PaymentsMade, stored.NextBillingDate));
         Assert.DoesNotContain(_harness.Audit.Entries, e => e.Action == "LEASING_APPROVED");
+        Assert.Contains(_harness.Logs.Lines, l => l.Contains(accountCode, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Approve_PaymentFailed_NamesTheAccountsCode()
+    {
+        var quote = await QuoteAsync();
+        _harness.Accounts.DebitFailure = new AccountOperationException(AccountOperationException.GroupAccountDebit, "Refused.");
+
+        var ex = await Assert.ThrowsAsync<LeasingRuleViolationException>(() => ApproveAsync(quote.Id));
+
+        Assert.Contains("(GROUP_ACCOUNT_DEBIT)", ex.Message);
+    }
+
+    [Fact]
+    public async Task Approve_BalanceReadRefusedByTheAccount_IsMappedToo_StaysDraft()
+    {
+        var quote = await QuoteAsync();
+        _harness.Accounts.BalanceFailure = new AccountOperationException(AccountOperationException.AccountNotActive, "Blocked.");
+
+        var ex = await Assert.ThrowsAsync<LeasingRuleViolationException>(() => ApproveAsync(quote.Id));
+
+        Assert.Equal("ACCOUNT_NOT_ACTIVE", ex.Code);
+        Assert.Equal(LeasingState.Draft, (await LoadAsync(quote.Id)).State);
+        Assert.Empty(_harness.Accounts.Debits);
+    }
+
+    [Fact]
+    public async Task Approve_UnexpectedError_IsNotSwallowed_StaysDraft_NoAudit()
+    {
+        var quote = await QuoteAsync();
+        _harness.Accounts.DebitFailure = new InvalidOperationException("A bug in the accounts module.");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ApproveAsync(quote.Id));
+
+        Assert.Equal(LeasingState.Draft, (await LoadAsync(quote.Id)).State);
+        Assert.DoesNotContain(_harness.Audit.Entries, e => e.Action == "LEASING_APPROVED");
+    }
+
+    [Fact]
+    public async Task CreateQuote_GroupAccount_IsNotEligible()
+    {
+        var vaultAccount = _harness.Accounts.AddAccount(_user, 10_000m, type: "Group");
+
+        var ex = await Assert.ThrowsAsync<LeasingRuleViolationException>(() => QuoteAsync(SpecQuote(accountId: vaultAccount)));
+
+        Assert.Equal("ACCOUNT_NOT_ELIGIBLE", ex.Code);
+        Assert.Equal(0, await ContractCountAsync());
     }
 
     [Fact]
     public async Task Approve_AfterFailedDebit_CanBeRetried()
     {
         var quote = await QuoteAsync();
-        _harness.Accounts.DebitFailure = new InvalidOperationException("Account is frozen.");
+        _harness.Accounts.DebitFailure = new AccountOperationException(AccountOperationException.AccountNotActive, "Account is frozen.");
         await Assert.ThrowsAsync<LeasingRuleViolationException>(() => ApproveAsync(quote.Id));
         _harness.Accounts.DebitFailure = null;
 

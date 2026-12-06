@@ -1,7 +1,7 @@
 # ADR-L004: Leasing API, current user and KYC, and down payment and first payment at approval
 
 - **Status:** Proposed
-- **Date:** 2026-11-29. **Updated 2026-12-06:** the leasing module uses the shared `ICurrentUser` from Contracts (the Identity module's login token) instead of its own `X-User-Id` placeholder, and the shared `IKycStatusService` instead of a configured list.
+- **Date:** 2026-11-29. **Updated 2026-12-06:** the leasing module uses the shared `ICurrentUser` from Contracts (the Identity module's login token) instead of its own `X-User-Id` placeholder, and the shared `IKycStatusService` instead of a configured list. Account refusals at approval are now told apart by `AccountOperationException.Code`, and a group (vault) account can't be chosen to pay.
 - **Area / owner:** Leasing / member 4
 - **Spec deviation:** Yes. TOTP is required at approval, although spec §11.2 removed 2FA.
 
@@ -38,9 +38,10 @@ The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `
 | 403 | `INVALID_TOTP` | wrong code at approval |
 | 404 | `LEASING_NOT_FOUND`, `VEHICLE_NOT_FOUND` | missing, or someone else's contract (they look the same, so ids can't be probed) |
 | 409 | `INVALID_LEASING_STATE` | approving a contract that isn't a draft |
-| 422 | `KYC_INCOMPLETE`, `ACCOUNT_NOT_OWNED`, `ACCOUNT_CURRENCY`, `PAYMENT_FAILED` | a well-formed request the rules refuse |
+| 422 | `KYC_INCOMPLETE`, `ACCOUNT_NOT_OWNED`, `ACCOUNT_NOT_ELIGIBLE`, `ACCOUNT_CURRENCY` | a quote the rules refuse (`ACCOUNT_NOT_ELIGIBLE`: a group / vault account) |
+| 422 | `INSUFFICIENT_FUNDS`, `ACCOUNT_NOT_ACTIVE`, `PAYMENT_FAILED` | the account refused the down payment and first payment at approval (see step 6) |
 
-**Quote:** user, then KYC, then vehicle, then the builder (ADR-L002), then the account check, then save and audit. The account must be one of the user's own (`GetAccountsAsync`) and in EUR.
+**Quote:** user, then KYC, then vehicle, then the builder (ADR-L002), then the account check, then save and audit. The account must be one of the user's own (`GetAccountsAsync`), not a group account (the accounts module refuses to debit those: `GROUP_ACCOUNT_DEBIT`), and in EUR.
 
 **Approval, in one database transaction:**
 1. Load the contract with `SELECT … FOR UPDATE`, so a second approval of the same contract waits and then gets 409 instead of a second debit. Return 404 if it's missing or not the user's.
@@ -50,7 +51,12 @@ The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `
 5. If all pass: debit the **down payment and the first payment now**, in one all-or-nothing call: `DebitAsync(accountId, [LedgerLine(downPayment, Withdrawal, "Leasing {id} down payment"), LedgerLine(fee, Withdrawal, "Leasing {id} payment 1")], reference: contractId)`. The down-payment line is left out when it is 0, because the accounts module refuses a 0 line. Then `Activate(today)` and `RecordPayment(today)`, audit, save. The next billing date is one month later.
 
    The bank collects the down payment, as part of financing the car; it is not paid to the dealer directly. The facade's balance check (ADR-L003) therefore asks for `DownPayment + MonthlyFee`.
-6. If the debit throws (anything except cancellation), the contract stays `Draft` and the API returns 422 `PAYMENT_FAILED`. The customer can approve again. The accounts module's exceptions aren't in Contracts, so leasing can't tell them apart.
+6. If the account refuses, at the facade's balance read or at the debit, it throws an `AccountOperationException` (Contracts). Nothing is saved, so the contract stays `Draft` and the customer can approve again. The account's code decides the answer, and is logged:
+   - `INSUFFICIENT_FUNDS` → 422 `INSUFFICIENT_FUNDS` (the balance changed after the check);
+   - `ACCOUNT_NOT_ACTIVE` → 422 `ACCOUNT_NOT_ACTIVE`;
+   - any other code → 422 `PAYMENT_FAILED`, naming the code in the message.
+
+   Any other exception is a bug and is not caught: 500, and the contract still stays `Draft`. (Until 2026-12-06 every exception was turned into `PAYMENT_FAILED`, because Contracts had no account error type.)
 
 The audit log records `LEASING_QUOTE_CREATED`, `LEASING_APPROVED` and `LEASING_REJECTED`.
 
@@ -103,6 +109,7 @@ dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/
 | **Return 422 for a rejected approval** | A refusal by the insurer or dealer is a valid business outcome with a stored reason, not a client error. |
 | **Optimistic concurrency (row version) instead of a row lock** | Would detect the second approval only at save time, after its debit had already happened. |
 | **Let the accounts exception through** | Gives a 500 for a common case (no money, frozen account). |
+| **Catch every exception as `PAYMENT_FAILED`** (as before 2026-12-06) | Hides bugs as business refusals, and the customer can't tell "no money" from "account blocked". |
 
 ## Consequences
 

@@ -233,11 +233,33 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Approve_DebitFails_Is422AndStaysDraft()
     {
         var id = await CreateAsync();
-        _accounts.DebitFailure = new InvalidOperationException("Account is frozen.");
+        _accounts.DebitFailure = new AccountOperationException(AccountOperationException.TransferRejected, "Refused.");
 
         await AssertProblemAsync(await ApproveAsync(id), (HttpStatusCode)422, "PAYMENT_FAILED");
         var contract = await _client.GetFromJsonAsync<JsonElement>($"/api/leasing/{id}");
         Assert.Equal("Draft", contract.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Approve_NotEnoughMoneyAtDebit_Is422InsufficientFunds()
+    {
+        var id = await CreateAsync();
+        _accounts.DebitFailure = new AccountOperationException(AccountOperationException.InsufficientFunds, "Insufficient funds.");
+
+        await AssertProblemAsync(await ApproveAsync(id), (HttpStatusCode)422, "INSUFFICIENT_FUNDS");
+    }
+
+    [Fact]
+    public async Task PostQuote_FromAVaultAccount_Is422NotEligible()
+    {
+        var vaultAccount = _accounts.AddAccount(_user, 10_000m, type: "Group");
+        var body = new
+        {
+            vehicleId = VehicleSeed.AudiQ4Id, accountId = vaultAccount, termMonths = 36, annualKm = 20_000,
+            downPayment = 5_620m, insurance = "FullKasko", extendedWarranty = false, travelCoverage = false,
+        };
+
+        await AssertProblemAsync(await _client.PostAsJsonAsync("/api/leasing", body), (HttpStatusCode)422, "ACCOUNT_NOT_ELIGIBLE");
     }
 
     [Fact]

@@ -28,6 +28,7 @@ internal sealed class LeasingService(
 {
     internal const string EntityType = "LeasingContract";
     internal const string LeasingCurrency = "EUR";
+    internal const string GroupAccountType = "Group";
 
     public async Task<IReadOnlyList<VehicleView>> GetCatalogAsync(CancellationToken cancellationToken = default) =>
         await db.Vehicles.AsNoTracking()
@@ -104,7 +105,16 @@ internal sealed class LeasingService(
         var vehicle = await db.Vehicles.FindAsync([contract.VehicleId], cancellationToken)
             ?? throw LeasingNotFoundException.Vehicle(contract.VehicleId);
 
-        var decision = await facade.ApproveLeasingAsync(contract, vehicle, cancellationToken);
+        ApprovalDecision decision;
+        try
+        {
+            decision = await facade.ApproveLeasingAsync(contract, vehicle, cancellationToken);
+        }
+        catch (AccountOperationException ex)
+        {
+            throw PaymentRefused(contract.Id, ex);
+        }
+
         if (!decision.Approved)
         {
             contract.Reject(decision.Reason!);
@@ -118,12 +128,10 @@ internal sealed class LeasingService(
         {
             await LeasingPayments.DebitFirstPaymentAsync(accounts, contract, cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (AccountOperationException ex)
         {
-            // The accounts module's exceptions are not in Contracts, so any failure here means "not paid".
-            logger.LogWarning(ex, "First payment for leasing contract {ContractId} failed", contract.Id);
-            throw new LeasingRuleViolationException(LeasingRuleViolationException.PaymentFailed,
-                "The down payment and first payment could not be taken, so the lease was not activated.", ex);
+            // Nothing is saved, so the contract stays a draft and can be approved again.
+            throw PaymentRefused(contract.Id, ex);
         }
 
         var today = clock.Today;
@@ -163,11 +171,33 @@ internal sealed class LeasingService(
 
     private Guid RequireUser() => currentUser.UserId ?? throw new LeasingUnauthenticatedException();
 
+    // The account's code decides the answer; anything that isn't an AccountOperationException is a bug and stays a 500.
+    private LeasingRuleViolationException PaymentRefused(Guid contractId, AccountOperationException ex)
+    {
+        logger.LogWarning(ex, "First payment for leasing contract {ContractId} refused by the account: {AccountCode}", contractId, ex.Code);
+        return ex.Code switch
+        {
+            AccountOperationException.InsufficientFunds => new(LeasingRuleViolationException.InsufficientFunds,
+                "The account doesn't have enough money for the down payment and first payment.", ex),
+            AccountOperationException.AccountNotActive => new(LeasingRuleViolationException.AccountNotActive,
+                "The account to pay from is not active.", ex),
+            _ => new(LeasingRuleViolationException.PaymentFailed,
+                $"The down payment and first payment could not be taken ({ex.Code}), so the lease was not activated.", ex),
+        };
+    }
+
     private async Task RequireOwnEuroAccountAsync(Guid userId, Guid accountId, CancellationToken cancellationToken)
     {
         var account = (await accounts.GetAccountsAsync(userId, cancellationToken)).FirstOrDefault(a => a.Id == accountId)
             ?? throw new LeasingRuleViolationException(LeasingRuleViolationException.AccountNotOwned,
                 "The account to pay from must be one of your own accounts.");
+
+        // A group (vault) account can't be debited: the accounts module refuses it (GROUP_ACCOUNT_DEBIT).
+        if (string.Equals(account.Type, GroupAccountType, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new LeasingRuleViolationException(LeasingRuleViolationException.AccountNotEligible,
+                "A shared vault account can't pay a lease; choose one of your own accounts.");
+        }
 
         if (!string.Equals(account.Currency, LeasingCurrency, StringComparison.OrdinalIgnoreCase))
         {

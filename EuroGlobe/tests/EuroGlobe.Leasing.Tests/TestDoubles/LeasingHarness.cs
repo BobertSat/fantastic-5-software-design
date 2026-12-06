@@ -3,6 +3,7 @@ using EuroGlobe.Contracts.Time;
 using EuroGlobe.Leasing.Application;
 using EuroGlobe.Leasing.Persistence;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace EuroGlobe.Leasing.Tests.TestDoubles;
 
@@ -16,7 +17,7 @@ internal sealed class LeasingHarness : IAsyncDisposable
     public LeasingHarness(string connectionString, params (string Key, string? Value)[] settings)
     {
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging => logging.AddProvider(Logs));
         services.AddLeasingModule(LeasingTestContext.Configuration([("ConnectionStrings:EuroGlobe", connectionString), .. settings]));
         services.AddSingleton<IAccountService>(Accounts);
         services.AddSingleton<IScaService>(Sca);
@@ -33,6 +34,8 @@ internal sealed class LeasingHarness : IAsyncDisposable
     public FakeScaService Sca { get; } = new();
 
     public FakeKycStatusService Kyc { get; } = new();
+
+    public ListLoggerProvider Logs { get; } = new();
 
     public FakeAuditLog Audit { get; } = new();
 
