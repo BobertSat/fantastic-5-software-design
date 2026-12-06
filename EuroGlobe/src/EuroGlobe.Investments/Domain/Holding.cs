@@ -42,7 +42,8 @@ public class Holding
         CostBasisEur += order.AmountEur;
     }
 
-    internal void Sell(decimal units)
+    // Returns the part of the cost basis that left with the units, so the sale can be undone exactly.
+    internal decimal Sell(decimal units)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(units);
 
@@ -51,6 +52,7 @@ public class Holding
             throw new InvalidOperationException("Cannot sell more unit than owned.");
         }
 
+        var costBefore = CostBasisEur;
         var costReduction = Math.Round(CostBasisEur * units / Units, 2);
 
         Units -= units;
@@ -60,6 +62,18 @@ public class Holding
         {
             CostBasisEur = 0;
         }
+
+        return costBefore - CostBasisEur;
+    }
+
+    // Puts back what Sell took out, when the payout failed (ADR-I010).
+    internal void UndoSell(decimal units, decimal costBasisEur)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(units);
+        ArgumentOutOfRangeException.ThrowIfNegative(costBasisEur);
+
+        Units += units;
+        CostBasisEur += costBasisEur;
     }
 
     public decimal CurrentValue(decimal priceEur)

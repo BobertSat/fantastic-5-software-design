@@ -1,6 +1,6 @@
 namespace EuroGlobe.Investments.Application;
 
-// Every error the investments API returns on purpose, with a machine-readable code (ADR-I007, ADR-I008).
+// Every error the investments API returns on purpose, with a machine-readable code (ADR-I007, ADR-I008, ADR-I010).
 public abstract class InvestmentException(string code, string message) : Exception(message)
 {
     public const string ValidationFailed = "VALIDATION_FAILED";
@@ -10,6 +10,10 @@ public abstract class InvestmentException(string code, string message) : Excepti
     public const string NoEurAccount = "NO_EUR_ACCOUNT";
     public const string PriceUnavailable = "PRICE_UNAVAILABLE";
     public const string InvestingFailed = "INVESTING_FAILED";
+    public const string NothingToSell = "NOTHING_TO_SELL";
+    public const string InsufficientUnits = "INSUFFICIENT_UNITS";
+    public const string SaleTooSmall = "SALE_TOO_SMALL";
+    public const string SellingFailed = "SELLING_FAILED";
 
     public string Code { get; } = code;
 }

@@ -141,4 +141,32 @@ public class InvestmentPortfolioTests
 
         Assert.Throws<InvalidOperationException>(() => portfolio.Sell("SPY", 1m));
     }
+
+    [Fact]
+    public void UndoSell_PutsUnitsAndCostBack()
+    {
+        var portfolio = new InvestmentPortfolio(UserId);
+        portfolio.ApplyOrder(Order("BTC", 100m, 50000m));
+        var cost = portfolio.Sell("BTC", 0.002m);
+
+        portfolio.UndoSell("BTC", 0.002m, cost);
+
+        Assert.Equal((0.002m, 100m), (portfolio.FindHolding("BTC")!.Units, portfolio.TotalInvestedEur));
+    }
+
+    [Fact]
+    public void UndoSell_AssetNotOwned_Throws()
+    {
+        var portfolio = new InvestmentPortfolio(UserId);
+
+        Assert.Throws<InvalidOperationException>(() => portfolio.UndoSell("SPY", 1m, 10m));
+    }
+
+    [Fact]
+    public void ApplyOrder_SaleOrder_Throws()
+    {
+        var portfolio = new InvestmentPortfolio(UserId);
+
+        Assert.Throws<ArgumentException>(() => portfolio.ApplyOrder(InvestmentOrder.CreateSale(UserId, "BTC", 0.001m, 50000m, Now)));
+    }
 }

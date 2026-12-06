@@ -40,6 +40,11 @@ public class InvestmentPortfolio
             throw new ArgumentException("Order belongs to a different user.", nameof(order));
         }
 
+        if (order.Side != OrderSide.Buy)
+        {
+            throw new ArgumentException("Only buy orders add units; a sale goes through Sell.", nameof(order));
+        }
+
         // A replayed PaymentCompleted creates new orders, so de-duplicate by transaction and asset.
         // This set is empty again after the portfolio is reloaded from the database; there the unique
         // (source_transaction_id, asset_symbol) index on orders stops a replay instead (ADR-I004).
@@ -59,10 +64,18 @@ public class InvestmentPortfolio
         holding.AddPurchase(order);
     }
 
-    public void Sell(string assetSymbol, decimal units)
+    // Returns the cost basis that left with the units.
+    public decimal Sell(string assetSymbol, decimal units)
     {
         var holding = FindHolding(assetSymbol) ?? throw new InvalidOperationException($"No holding for asset {assetSymbol}.");
 
-        holding.Sell(units);
+        return holding.Sell(units);
+    }
+
+    public void UndoSell(string assetSymbol, decimal units, decimal costBasisEur)
+    {
+        var holding = FindHolding(assetSymbol) ?? throw new InvalidOperationException($"No holding for asset {assetSymbol}.");
+
+        holding.UndoSell(units, costBasisEur);
     }
 }

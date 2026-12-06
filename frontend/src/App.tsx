@@ -1,0 +1,59 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { RequireAuth } from './auth/RequireAuth';
+import { Layout } from './components/Layout';
+import { DashboardPage } from './pages/DashboardPage';
+import { InvestmentsPage } from './pages/InvestmentsPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { RoundUpsPage } from './pages/RoundUpsPage';
+import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route
+        path="/setup-2fa"
+        element={
+          <RequireAuth>
+            <Layout>
+              <TwoFactorSetupPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <Layout>
+              <DashboardPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/investments"
+        element={
+          <RequireAuth>
+            <Layout>
+              <InvestmentsPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/investments/round-ups"
+        element={
+          <RequireAuth>
+            <Layout>
+              <RoundUpsPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

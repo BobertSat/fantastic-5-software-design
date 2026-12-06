@@ -10,7 +10,9 @@ public sealed record RoundUpSettingsBody(bool Enabled, int Multiplier, IReadOnly
 
 public sealed record BuyBody(string? Asset, decimal AmountEur, string? TotpCode, Guid? AccountId);
 
-// SCR-23/24: investment overview, history, buying, assets and round-up settings (ADR-I007, ADR-I008, ADR-I009). The spec defines no investment endpoints.
+public sealed record SellBody(string? Asset, decimal? Units, bool All, string? TotpCode, Guid? AccountId);
+
+// SCR-23/24: investment overview, history, buying, selling, assets and round-up settings (ADR-I007 to ADR-I010). The spec defines no investment endpoints.
 [ApiController]
 [InvestmentProblemDetails]
 [Route("api/investments")]
@@ -94,6 +96,26 @@ public sealed class InvestmentsController(ICurrentUser currentUser, IInvestmentS
         }
 
         var order = await buyer.BuyAsync(userId, new BuyRequest(body.Asset ?? "", body.AmountEur, body.TotpCode, body.AccountId), cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, order);
+    }
+
+    // Sell units (or all) at the current price; the EUR goes to the user's EUR account. Confirmed with a 2FA code (ADR-I010).
+    [HttpPost("sales")]
+    [ProducesResponseType<OrderView>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Sell(SellBody body, [FromServices] IManualSellService seller, CancellationToken cancellationToken)
+    {
+        if (currentUser.UserId is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        var order = await seller.SellAsync(userId, new SellRequest(body.Asset ?? "", body.Units, body.All, body.TotpCode, body.AccountId), cancellationToken);
         return StatusCode(StatusCodes.Status201Created, order);
     }
 

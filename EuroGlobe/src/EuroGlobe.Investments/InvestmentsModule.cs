@@ -54,7 +54,9 @@ public static class InvestmentsModule
         // Round-ups need the receipts table, so without a database payments simply aren't rounded up (ADR-I006).
         services.TryAddScoped<RoundUpInvestor>();
         services.TryAddScoped<IInvestmentService, InvestmentService>();
+        services.TryAddScoped<TradeSupport>();
         services.TryAddScoped<IManualBuyService, ManualBuyService>();
+        services.TryAddScoped<IManualSellService, ManualSellService>();
         services.TryAddScoped<IInvestmentSummaryService, InvestmentSummaryService>();
         if (!string.IsNullOrWhiteSpace(connectionString))
         {

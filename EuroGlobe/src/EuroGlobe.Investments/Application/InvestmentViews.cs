@@ -35,9 +35,11 @@ public sealed record PortfolioView(
     bool PricesComplete,
     IReadOnlyList<HoldingView> Holdings);
 
+// AmountEur is what was paid for a buy and what was paid out for a sale.
 public sealed record OrderView(
     Guid Id,
     string Asset,
+    OrderSide Side,
     decimal AmountEur,
     decimal PriceEur,
     decimal Units,

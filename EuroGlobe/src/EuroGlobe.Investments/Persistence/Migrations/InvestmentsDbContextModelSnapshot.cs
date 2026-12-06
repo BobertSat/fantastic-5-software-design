@@ -91,6 +91,12 @@ namespace EuroGlobe.Investments.Persistence.Migrations
                         .HasColumnType("numeric(19,8)")
                         .HasColumnName("price_eur");
 
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("side");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(20)
