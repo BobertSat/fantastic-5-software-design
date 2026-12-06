@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './auth/RequireAuth';
 import { Layout } from './components/Layout';
+import { AccountPage } from './pages/AccountPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
@@ -40,6 +41,16 @@ export function App() {
           <RequireAuth>
             <Layout>
               <AccountsPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/accounts/:id"
+        element={
+          <RequireAuth>
+            <Layout>
+              <AccountPage />
             </Layout>
           </RequireAuth>
         }

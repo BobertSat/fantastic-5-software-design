@@ -58,7 +58,7 @@ describe('accounts', () => {
 
     expect(await within(form).findByRole('status')).toHaveTextContent('Your USD account LT70 1010 0123 4567 8902 is open.');
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ currency: 'USD' });
-    expect(await screen.findByText('LT70 1010 0123 4567 8902', { selector: 'td' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'LT70 1010 0123 4567 8902' })).toHaveAttribute('href', '/accounts/a3');
   });
 
   it('shows why an account cannot be opened', async () => {

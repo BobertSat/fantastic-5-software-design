@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { getAccounts, openAccount } from '../api/endpoints';
 import type { AccountView } from '../api/types';
@@ -48,7 +49,7 @@ function AccountList({ accounts }: { accounts: AccountView[] }) {
         {accounts.map((a) => (
           <tr key={a.id}>
             <td className="mono">
-              {iban(a.iban)}
+              <Link to={`/accounts/${a.id}`}>{iban(a.iban)}</Link>
               {a.status !== 'Active' && <span className="badge">{a.status}</span>}
             </td>
             <td>{a.currency}</td>

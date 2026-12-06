@@ -14,6 +14,7 @@ import type {
   RoundUpSettingsView,
   RoundUpView,
   TwoFactorSetup,
+  TransactionView,
   TwoFactorStatus,
   UpdateRoundUpSettings,
   UserProfile,
@@ -35,6 +36,11 @@ export const getDashboard = () => apiRequest<DashboardView>('GET', '/api/dashboa
 export const getAccounts = () => apiRequest<AccountView[]>('GET', '/api/accounts');
 
 export const openAccount = (currency: string) => apiRequest<AccountView>('POST', '/api/accounts', { currency });
+
+export const getAccount = (id: string) => apiRequest<AccountView>('GET', `/api/accounts/${id}`);
+
+// The first 50 entries (the API lists them oldest first, 50 by default).
+export const getTransactions = (id: string) => apiRequest<TransactionView[]>('GET', `/api/accounts/${id}/transactions`);
 
 export const getAssets = () => apiRequest<AssetView[]>('GET', '/api/investments/assets');
 
