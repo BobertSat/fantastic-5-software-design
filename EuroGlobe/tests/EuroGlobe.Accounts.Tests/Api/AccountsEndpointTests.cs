@@ -219,6 +219,10 @@ public class AccountsEndpointTests(AccountsApi api) : IClassFixture<AccountsApi>
         var page = await client.GetFromJsonAsync<List<JsonElement>>($"/api/accounts/{account.Id}/transactions?skip=1&take=1");
 
         Assert.Equal(2m, Assert.Single(page!).GetProperty("amount").GetDecimal());
+
+        var newest = await client.GetFromJsonAsync<List<JsonElement>>($"/api/accounts/{account.Id}/transactions?take=2&newestFirst=true");
+
+        Assert.Equal([3m, 2m], newest!.Select(t => t.GetProperty("amount").GetDecimal()));
     }
 
     [Fact]

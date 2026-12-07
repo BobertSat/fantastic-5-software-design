@@ -65,8 +65,8 @@ Content-Type: application/json
 POST {{baseUrl}}/api/cards/{{cardId}}/freeze
 Authorization: Bearer {{token}}
 
-### 10. History: deposit, transfer and card payment, in order
-GET {{baseUrl}}/api/accounts/{{accountId}}/transactions
+### 10. History: deposit, transfer and card payment, in order (add &newestFirst=true for the latest first)
+GET {{baseUrl}}/api/accounts/{{accountId}}/transactions?take=50
 Authorization: Bearer {{token}}
 
 ### 11. Every money movement in the append-only audit log (Development only; needs the database)
