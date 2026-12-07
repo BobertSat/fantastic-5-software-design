@@ -15,6 +15,8 @@
 
 - `[ + New Transfer ]` on the dashboard opens `/transfers/new` (ADR-F001 frontend).
 - The screen has one form: from-account (my accounts, with the available balance), recipient IBAN, amount, and the code from the authenticator app. The currency is the from-account's currency (ADR-A003: no conversion).
+- Only active, non-vault accounts are offered as the from-account, because the server refuses the others (ADR-A001, ADR-A005).
+- The amount is checked before sending (above 0, at most 2 decimals), so a typo doesn't use up the authenticator code.
 - After sending it shows the amount, the recipient, the transfer id and status, and a link to the account's transactions. API errors are shown as the API returns them (ADR-A001).
 - The code field is cleared after every attempt, because a code works only once.
 

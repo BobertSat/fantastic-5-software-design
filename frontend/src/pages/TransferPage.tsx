@@ -7,6 +7,12 @@ import { useLoad } from '../api/useLoad';
 import { Section } from '../components/Section';
 import { iban, money } from '../format';
 
+// The server refuses transfers from vault (group) accounts and accounts that are not active (ADR-A001, ADR-A005).
+const canSendFrom = (a: AccountView) => a.type !== 'Group' && a.status === 'Active';
+
+// Up to 2 decimals, with a dot or a comma: "25", "25.5", "25,50".
+const amountPattern = /^\d+([.,]\d{1,2})?$/;
+
 // Instant transfer, confirmed with a code from the authenticator app (2FA/SCA, ADR-A004).
 export function TransferPage() {
   const accounts = useLoad(getAccounts);
@@ -17,7 +23,7 @@ export function TransferPage() {
       <section className="card" aria-labelledby="transfer-title">
         <h2 id="transfer-title">Send money</h2>
         <Section error={accounts.error} loaded={accounts.data}>
-          {(a) => <TransferForm accounts={a} onSent={accounts.reload} />}
+          {(a) => <TransferForm accounts={a.filter(canSendFrom)} onSent={accounts.reload} />}
         </Section>
       </section>
     </div>
@@ -34,7 +40,7 @@ function TransferForm({ accounts, onSent }: { accounts: AccountView[]; onSent: (
   const [busy, setBusy] = useState(false);
 
   if (accounts.length === 0) {
-    return <p className="muted">You have no account to send from yet.</p>;
+    return <p className="muted">You have no active account to send from.</p>;
   }
   const from = accounts.find((a) => a.id === fromId) ?? accounts[0];
 
@@ -42,8 +48,13 @@ function TransferForm({ accounts, onSent }: { accounts: AccountView[]; onSent: (
     event.preventDefault();
     setError(null);
     setSent(null);
+    const value = Number(amount.trim().replace(',', '.'));
+    // Checked here, so a typo doesn't use up the authenticator code.
+    if (!amountPattern.test(amount.trim()) || value <= 0) {
+      setError('Enter an amount above 0 with at most 2 decimals, e.g. 25.50.');
+      return;
+    }
     setBusy(true);
-    const value = Number(amount.replace(',', '.'));
     const to = toIban.replace(/\s+/g, '').toUpperCase();
     try {
       const result = await sendTransfer(from.id, { toIban: to, amount: value, currency: from.currency, totpCode: code });
