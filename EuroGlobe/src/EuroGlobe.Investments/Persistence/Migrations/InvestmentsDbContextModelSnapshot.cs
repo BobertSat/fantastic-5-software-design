@@ -162,6 +162,10 @@ namespace EuroGlobe.Investments.Persistence.Migrations
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("invested_eur");
 
+                    b.Property<decimal>("NetInvestedEur")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("net_invested_eur");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");

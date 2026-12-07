@@ -19,14 +19,15 @@ public sealed class WithdrawalsApiTests(PostgresFixture postgres) : IAsyncLifeti
 
     public async Task InitializeAsync()
     {
-        _api = new ApiFactory(await postgres.CreateDatabaseAsync(), ("Demo:EnableAdminEndpoints", "true"));
+        _api = new ApiFactory(await postgres.CreateDatabaseAsync());
         var created = await (await As(_jonas).PostAsJsonAsync("/api/vaults", new { name = "Flat Vilnius Rent", currency = "EUR", members = new[] { _laura, _tomas } }))
             .Content.ReadFromJsonAsync<JsonElement>();
         _vaultId = created.GetProperty("id").GetGuid();
         await As(_laura).PostAsync($"/api/vaults/{_vaultId}/invitations/accept", null);
         await As(_tomas).PostAsync($"/api/vaults/{_vaultId}/invitations/accept", null);
-        await As(_jonas).PostAsync($"/api/vaults/{_vaultId}/finalize", null);
-        Assert.Equal(HttpStatusCode.OK, (await _api.CreateClient().PostAsJsonAsync($"/api/admin/vaults/{_vaultId}/deposit", new { amount = 1_850m })).StatusCode);
+        var iban = (await (await As(_jonas).PostAsync($"/api/vaults/{_vaultId}/finalize", null)).Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("iban").GetString()!;
+        await _api.Gateway.Inner.DepositAsync(_api.Gateway.Inner.AccountIdOf(iban), 1_850m);
     }
 
     public async Task DisposeAsync() => await _api.DisposeAsync();

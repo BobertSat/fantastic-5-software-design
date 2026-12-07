@@ -32,6 +32,7 @@ public sealed class ProblemDetailsMappingTests
         { new MortgageAccessDeniedException("Not your account."), 403, "FORBIDDEN" },
         { new MortgageNotFoundException(Guid.Empty), 404, "MORTGAGE_NOT_FOUND" },
         { new InvalidMortgageStateException(MortgageState.Closed, "sign"), 409, "INVALID_MORTGAGE_STATE" },
+        { new MortgageConcurrencyException(), 409, "CONCURRENT_UPDATE" },
         { new MortgageRuleViolationException("KYC_NOT_VERIFIED", "KYC is pending."), 422, "KYC_NOT_VERIFIED" },
     };
 

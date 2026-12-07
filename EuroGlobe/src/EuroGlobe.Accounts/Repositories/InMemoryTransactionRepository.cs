@@ -26,13 +26,14 @@ public sealed class InMemoryTransactionRepository : ITransactionRepository
         }
     }
 
-    public Task<IReadOnlyList<Transaction>> ListByAccountAsync(Guid accountId, int take = 100, int skip = 0, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Transaction>> ListByAccountAsync(Guid accountId, int take = 100, int skip = 0, bool newestFirst = false,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (_lock)
         {
-            var transactions = _transactions
-                .Where(t => t.AccountId == accountId)
+            var entries = _transactions.Where(t => t.AccountId == accountId);
+            var transactions = (newestFirst ? entries.Reverse() : entries)
                 .Skip(skip)
                 .Take(take)
                 .ToList()

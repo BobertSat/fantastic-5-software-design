@@ -1,0 +1,84 @@
+# Shared vaults demo (VS / Rider / VS Code REST Client), following SCR-15 to SCR-20.
+# Run the API in Development with a local PostgreSQL (ADR-J005) and Demo:EnableAdminEndpoints=true (ADR-J006).
+# You need three users. For each one do Identity.http (register, log in, set up 2FA, which makes them Verified and
+# opens their primary EUR account) and paste the three tokens and user ids here. Ids come from the responses below.
+
+@baseUrl = http://localhost:5000
+@jonasToken = paste-jonas-token-here
+@lauraToken = paste-laura-token-here
+@tomasToken = paste-tomas-token-here
+@lauraId = paste-laura-user-id-here
+@tomasId = paste-tomas-user-id-here
+@lauraAccountId = paste-laura-primary-account-id-here
+@vaultId = paste-the-vault-id-here
+@vaultIban = paste-the-vault-iban-here
+@withdrawalId = paste-the-withdrawal-id-here
+
+### 1. Jonas creates the vault and invites Laura and Tomas (SCR-15, SCR-16) -> 201 Forming; copy id into @vaultId
+POST {{baseUrl}}/api/vaults
+Authorization: Bearer {{jonasToken}}
+Content-Type: application/json
+
+{ "name": "Flat Vilnius Rent", "currency": "EUR", "members": ["{{lauraId}}", "{{tomasId}}"], "threshold": 2 }
+
+### 2. Laura accepts
+POST {{baseUrl}}/api/vaults/{{vaultId}}/invitations/accept
+Authorization: Bearer {{lauraToken}}
+
+### 3. Tomas accepts
+POST {{baseUrl}}/api/vaults/{{vaultId}}/invitations/accept
+Authorization: Bearer {{tomasToken}}
+
+### 4. Jonas finalizes -> 200 Active, with the vault's group account IBAN; copy it into @vaultIban
+POST {{baseUrl}}/api/vaults/{{vaultId}}/finalize
+Authorization: Bearer {{jonasToken}}
+
+### 5. Fund Laura's primary account (Development demo deposit, Accounts.http step 3)
+POST {{baseUrl}}/api/admin/accounts/{{lauraAccountId}}/deposit
+Authorization: Bearer {{lauraToken}}
+Content-Type: application/json
+
+{ "amount": 2000.00 }
+
+### 6. Laura deposits into the vault with an ordinary transfer to the vault IBAN (fresh code from her authenticator app)
+POST {{baseUrl}}/api/accounts/{{lauraAccountId}}/transfers
+Authorization: Bearer {{lauraToken}}
+Content-Type: application/json
+
+{ "toIban": "{{vaultIban}}", "amount": 1850.00, "currency": "EUR", "totpCode": "123456" }
+
+### 7. The vault ledger (SCR-17) -> balance 1850.00, available 1850.00
+GET {{baseUrl}}/api/vaults/{{vaultId}}
+Authorization: Bearer {{tomasToken}}
+
+### 8. Jonas requests a withdrawal (SCR-18) -> 201 Pending, approvals 1 of 2; 900 is reserved. Copy id into @withdrawalId
+POST {{baseUrl}}/api/vaults/{{vaultId}}/withdrawals
+Authorization: Bearer {{jonasToken}}
+Content-Type: application/json
+
+{ "amount": 900.00, "toIban": "LT12 1000 0111 0100 1000", "reason": "Nov 2026 rent", "totpCode": "123456" }
+
+### 9. Laura approves with her code (SCR-19) -> 200 Executed (SCR-20); the vault balance drops to 950.00
+POST {{baseUrl}}/api/vaults/{{vaultId}}/withdrawals/{{withdrawalId}}/approve
+Authorization: Bearer {{lauraToken}}
+Content-Type: application/json
+
+{ "decision": "Approve", "totpCode": "123456" }
+
+### 10. A second request, for repairs -> 201 Pending; copy its id into @withdrawalId
+POST {{baseUrl}}/api/vaults/{{vaultId}}/withdrawals
+Authorization: Bearer {{jonasToken}}
+Content-Type: application/json
+
+{ "amount": 300.00, "toIban": "LT12 1000 0111 0100 1000", "reason": "Boiler repair", "totpCode": "123456" }
+
+### 11. Tomas rejects it -> 200 Rejected; the 300 is released, available is back to 950.00
+POST {{baseUrl}}/api/vaults/{{vaultId}}/withdrawals/{{withdrawalId}}/approve
+Authorization: Bearer {{tomasToken}}
+Content-Type: application/json
+
+{ "decision": "Reject", "totpCode": "123456" }
+
+### 12. All the vault's requests with their votes
+GET {{baseUrl}}/api/vaults/{{vaultId}}/withdrawals
+Authorization: Bearer {{tomasToken}}

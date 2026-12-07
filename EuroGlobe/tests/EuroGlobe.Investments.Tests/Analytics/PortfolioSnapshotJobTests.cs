@@ -74,6 +74,29 @@ public sealed class PortfolioSnapshotJobTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task AfterASale_NetInvestedIsBuysMinusPayouts()
+    {
+        await using var h = await HarnessAsync();
+        await SeedAsync(h, Jonas, ("BTC", 100m, 40000m)); // 0.0025 BTC
+        await SeedAsync(h, Ona, ("SPY", 50m, 500m));
+        await h.WithDbAsync(async db =>
+        {
+            // Sold 0.001 BTC at 50,000: 50 EUR paid out, 40 EUR of cost basis gone.
+            var portfolio = await db.Portfolios.Include(p => p.Holdings).SingleAsync(p => p.UserId == Jonas);
+            portfolio.Sell("BTC", 0.001m);
+            db.Orders.Add(InvestmentOrder.CreateSale(Jonas, "BTC", 0.001m, 50000m, TestSupport.Now.AddDays(-1)));
+            await db.SaveChangesAsync();
+        });
+        h.Prices.Prices["BTC"] = 50000m;
+
+        await RunAsync(h);
+
+        var jonas = (await SnapshotsAsync(h)).Single(s => s.UserId == Jonas);
+        Assert.Equal((75m, 60m, 50m), (jonas.ValueEur, jonas.InvestedEur, jonas.NetInvestedEur));
+        Assert.Equal(50m, (await SnapshotsAsync(h)).Single(s => s.UserId == Ona).NetInvestedEur);
+    }
+
+    [Fact]
     public async Task RunTwiceTheSameDay_AddsNothingNew()
     {
         await using var h = await HarnessAsync();

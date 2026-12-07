@@ -4,6 +4,8 @@ import type {
   AssetView,
   BuyRequest,
   DashboardView,
+  KycDocumentKind,
+  KycDocumentView,
   LoginRequest,
   LoginResult,
   OrderView,
@@ -13,6 +15,7 @@ import type {
   RegistrationResult,
   RoundUpSettingsView,
   RoundUpView,
+  SellRequest,
   TwoFactorSetup,
   TransactionView,
   TransferRequest,
@@ -32,6 +35,15 @@ export const confirmTwoFactorSetup = (code: string) => apiRequest<TwoFactorStatu
 
 export const getProfile = () => apiRequest<UserProfile>('GET', '/api/users/me');
 
+export const getDocuments = () => apiRequest<KycDocumentView[]>('GET', '/api/users/me/documents');
+
+export function uploadDocument(kind: KycDocumentKind, file: File) {
+  const form = new FormData();
+  form.append('kind', kind);
+  form.append('file', file);
+  return apiRequest<KycDocumentView>('POST', '/api/users/me/documents', form);
+}
+
 export const getDashboard = () => apiRequest<DashboardView>('GET', '/api/dashboard');
 
 // GET/POST /api/accounts return EuroGlobe.Contracts AccountSummary, which has the AccountView fields (plus ownerId).
@@ -41,8 +53,9 @@ export const openAccount = (currency: string) => apiRequest<AccountView>('POST',
 
 export const getAccount = (id: string) => apiRequest<AccountView>('GET', `/api/accounts/${id}`);
 
-// The first 50 entries (the API lists them oldest first, 50 by default).
-export const getTransactions = (id: string) => apiRequest<TransactionView[]>('GET', `/api/accounts/${id}/transactions`);
+// The latest 50 entries, newest first.
+export const getTransactions = (id: string) =>
+  apiRequest<TransactionView[]>('GET', `/api/accounts/${id}/transactions?take=50&newestFirst=true`);
 
 export const sendTransfer = (accountId: string, request: TransferRequest) =>
   apiRequest<TransferResult>('POST', `/api/accounts/${accountId}/transfers`, request);
@@ -56,6 +69,8 @@ export const getPerformance = (days = 30) => apiRequest<PerformanceView>('GET', 
 export const getOrders = (take = 10) => apiRequest<OrderView[]>('GET', `/api/investments/orders?take=${take}`);
 
 export const buyInvestment = (request: BuyRequest) => apiRequest<OrderView>('POST', '/api/investments/orders', request);
+
+export const sellInvestment = (request: SellRequest) => apiRequest<OrderView>('POST', '/api/investments/sales', request);
 
 export const getRoundUpSettings = () => apiRequest<RoundUpSettingsView>('GET', '/api/investments/round-up-settings');
 

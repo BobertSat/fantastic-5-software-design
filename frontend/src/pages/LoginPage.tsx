@@ -28,8 +28,8 @@ export function LoginPage() {
     setBusy(true);
     try {
       const result = await login({ email, password, totpCode: needsCode ? totpCode : undefined });
-      // Pending = registered but onboarding not finished: 2FA setup comes next (SCR-02).
-      setTarget(result.kycStatus === 'Pending' ? '/setup-2fa' : from);
+      // Pending = registered but onboarding not finished: the documents and the 2FA setup (SCR-02) come next.
+      setTarget(result.kycStatus === 'Pending' ? '/onboarding/documents' : from);
       signIn(result);
     } catch (e) {
       setError(messageFor(e, needsCode));

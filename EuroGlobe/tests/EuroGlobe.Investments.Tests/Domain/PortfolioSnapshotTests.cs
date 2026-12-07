@@ -10,7 +10,7 @@ public class PortfolioSnapshotTests
     [Fact]
     public void Constructor_SetsValues()
     {
-        var snapshot = new PortfolioSnapshot(UserId, Today, 1420.80m, 1244.40m);
+        var snapshot = new PortfolioSnapshot(UserId, Today, 1420.80m, 1244.40m, 1244.40m);
 
         Assert.NotEqual(Guid.Empty, snapshot.Id);
         Assert.Equal(UserId, snapshot.UserId);
@@ -22,7 +22,7 @@ public class PortfolioSnapshotTests
     [Fact]
     public void Profit_And_Yield_AreCalculated()
     {
-        var snapshot = new PortfolioSnapshot(UserId, Today, 1420.80m, 1244.40m);
+        var snapshot = new PortfolioSnapshot(UserId, Today, 1420.80m, 1244.40m, 1244.40m);
 
         Assert.Equal(176.40m, snapshot.ProfitEur);
         Assert.Equal(14.18m, snapshot.YieldPercent);
@@ -31,7 +31,7 @@ public class PortfolioSnapshotTests
     [Fact]
     public void Loss_GivesNegativeYield()
     {
-        var snapshot = new PortfolioSnapshot(UserId, Today, 90m, 100m);
+        var snapshot = new PortfolioSnapshot(UserId, Today, 90m, 100m, 100m);
 
         Assert.Equal(-10m, snapshot.ProfitEur);
         Assert.Equal(-10m, snapshot.YieldPercent);
@@ -40,7 +40,7 @@ public class PortfolioSnapshotTests
     [Fact]
     public void EmptyPortfolio_HasZeroYield()
     {
-        var snapshot = new PortfolioSnapshot(UserId, Today, 0m, 0m);
+        var snapshot = new PortfolioSnapshot(UserId, Today, 0m, 0m, 0m);
 
         Assert.Equal(0m, snapshot.YieldPercent);
     }
@@ -48,7 +48,7 @@ public class PortfolioSnapshotTests
     [Fact]
     public void Constructor_WithEmptyUserId_Throws()
     {
-        Assert.Throws<ArgumentException>(() => new PortfolioSnapshot(Guid.Empty, Today, 0m, 0m));
+        Assert.Throws<ArgumentException>(() => new PortfolioSnapshot(Guid.Empty, Today, 0m, 0m, 0m));
     }
 
     [Theory]
@@ -56,6 +56,6 @@ public class PortfolioSnapshotTests
     [InlineData(0, -1)]
     public void Constructor_WithNegativeAmount_Throws(decimal value, decimal invested)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PortfolioSnapshot(UserId, Today, value, invested));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PortfolioSnapshot(UserId, Today, value, invested, invested));
     }
 }

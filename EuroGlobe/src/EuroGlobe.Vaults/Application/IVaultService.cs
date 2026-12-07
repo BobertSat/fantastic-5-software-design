@@ -16,8 +16,3 @@ public interface IVaultService
 
     Task<VaultView> GetAsync(Guid vaultId, CancellationToken cancellationToken = default);
 }
-
-public interface IVaultDemoService
-{
-    Task<DemoDepositView> DepositAsync(Guid vaultId, decimal amount, CancellationToken cancellationToken = default);
-}

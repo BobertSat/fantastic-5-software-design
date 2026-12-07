@@ -22,7 +22,7 @@ public sealed class LeasingValidationException(IReadOnlyDictionary<string, strin
 }
 
 public sealed class LeasingUnauthenticatedException()
-    : LeasingException("UNAUTHENTICATED", "Send your user id in the X-User-Id header.");
+    : LeasingException("UNAUTHENTICATED", "You must be signed in.");
 
 public sealed class InvalidTotpException()
     : LeasingException("INVALID_TOTP", "The confirmation code is not valid.");
@@ -46,5 +46,8 @@ public sealed class LeasingRuleViolationException(string code, string message, E
     public const string KycIncomplete = "KYC_INCOMPLETE";
     public const string AccountNotOwned = "ACCOUNT_NOT_OWNED";
     public const string AccountCurrency = "ACCOUNT_CURRENCY";
+    public const string AccountNotEligible = "ACCOUNT_NOT_ELIGIBLE";
+    public const string InsufficientFunds = "INSUFFICIENT_FUNDS";
+    public const string AccountNotActive = "ACCOUNT_NOT_ACTIVE";
     public const string PaymentFailed = "PAYMENT_FAILED";
 }

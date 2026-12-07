@@ -1,7 +1,7 @@
 # ADR-L005: Monthly leasing billing job
 
 - **Status:** Proposed
-- **Date:** 2026-11-29
+- **Date:** 2026-11-29. **Updated 2026-12-06:** a failed charge is logged with the account's error code.
 - **Area / owner:** Leasing / member 4
 - **Spec deviation:** Gap filled (the spec says billing is monthly and automatic, nothing more)
 
@@ -18,7 +18,7 @@ After approval (ADR-L004) the first fee is paid and the contract has a `NextBill
   3. Report each contract with `ReportProcessed` or `ReportFailed`.
 - **Idempotency:** `LastPaymentOn` (set by `RecordPayment`) means a second run on the same day charges nothing. The contract itself refuses a second payment dated the same day.
 - **One payment per contract per run.** A contract two months behind (for example after the demo clock jumped) catches up one payment a day, never two charges at once.
-- **Failed debit:** the job logs a warning, calls `ReportFailed`, skips the contract and carries on with the others. Its billing date doesn't move, so the next day's run tries again. As in ADR-L004, every exception except cancellation counts as "not paid", because the accounts module's exceptions aren't in Contracts. Other errors (database, audit) escape and mark the run Failed, as J001 asks.
+- **Failed debit:** the job logs a warning, calls `ReportFailed`, skips the contract and carries on with the others. Its billing date doesn't move, so the next day's run tries again. Every exception except cancellation counts as "not paid" here (one bad contract must not stop the run); the log line names the `AccountOperationException` code when there is one (`INSUFFICIENT_FUNDS`, `ACCOUNT_NOT_ACTIVE`, `GROUP_ACCOUNT_DEBIT`, …), and the exception type otherwise. Other errors (database, audit) escape and mark the run Failed, as J001 asks.
 - **Cancellation** is checked before each batch and each contract. Once a debit has succeeded, the payment, audit and save finish with `CancellationToken.None`, so a shutdown can't leave money taken but not recorded.
 - **Ledger reference:** every leasing debit, at approval and in this job, uses the `DebitAsync` overload with `LedgerLine`s (`Withdrawal`, `"Leasing {id} payment {n}"`, plus `"Leasing {id} down payment"` at approval) and `reference = contract id`.
 - **Registered only with a database.** `AddLeasingModule` calls `AddRecurringJob<LeasingBillingJob>()` only when `ConnectionStrings:EuroGlobe` is set. The job registry builds every job the first time it is used, and a job whose `DbContext` can't be created would break the job list for every module. Leasing references `EuroGlobe.Jobs` only for that call; the job itself uses Contracts.

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
 import { getAssets, getRoundUps, getRoundUpSettings, saveRoundUpSettings } from '../api/endpoints';
-import type { AssetView, RoundUpSettingsView, RoundUpView } from '../api/types';
+import type { AssetView, RoundUpAllocation, RoundUpSettingsView, RoundUpView } from '../api/types';
 import { useLoad } from '../api/useLoad';
 import { Section } from '../components/Section';
 import { dateTime, money } from '../format';
@@ -43,9 +43,11 @@ function SettingsForm({ settings, assets }: { settings: RoundUpSettingsView; ass
   const [enabled, setEnabled] = useState(settings.enabled);
   const [multiplier, setMultiplier] = useState(settings.multiplier);
   // One text box per asset; an asset that isn't in the split starts empty.
-  const [split, setSplit] = useState<Record<string, string>>(() =>
-    Object.fromEntries(assets.map((a) => [a.symbol, String(settings.allocations.find((x) => x.asset === a.symbol)?.percent ?? '')])),
-  );
+  const toSplit = (saved: RoundUpAllocation[]) =>
+    Object.fromEntries(assets.map((a) => [a.symbol, String(saved.find((x) => x.asset === a.symbol)?.percent ?? '')]));
+  const [split, setSplit] = useState<Record<string, string>>(() => toSplit(settings.allocations));
+  // The API checks the split even when round-ups are off, so switching off sends the last saved split if the boxes don't add up.
+  const [savedSplit, setSavedSplit] = useState(settings.allocations);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,6 +57,7 @@ function SettingsForm({ settings, assets }: { settings: RoundUpSettingsView; ass
     .filter((a) => a.percent > 0);
   // Rounded, so 33.33 + 66.67 shows as exactly 100.
   const total = Math.round(allocations.reduce((sum, a) => sum + a.percent, 0) * 100) / 100;
+  const splitNeeded = enabled && total !== 100;
   const multipliers = Array.from({ length: settings.maxMultiplier - settings.minMultiplier + 1 }, (_, i) => settings.minMultiplier + i);
 
   async function submit(event: FormEvent) {
@@ -63,7 +66,9 @@ function SettingsForm({ settings, assets }: { settings: RoundUpSettingsView; ass
     setSaved(false);
     setBusy(true);
     try {
-      await saveRoundUpSettings({ enabled, multiplier, allocations });
+      const view = await saveRoundUpSettings({ enabled, multiplier, allocations: total === 100 ? allocations : savedSplit });
+      setSavedSplit(view.allocations);
+      setSplit(toSplit(view.allocations));
       setSaved(true);
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'KYC_NOT_VERIFIED' ? 'Finish identity verification (2FA setup) before turning on round-ups.' : errorMessage(e));
@@ -104,7 +109,10 @@ function SettingsForm({ settings, assets }: { settings: RoundUpSettingsView; ass
             <span>%</span>
           </label>
         ))}
-        <p className={total === 100 ? 'muted' : 'field-error'}>Total: {total}% {total !== 100 && '(must be 100%)'}</p>
+        <p className={splitNeeded ? 'field-error' : 'muted'}>
+          Total: {total}% {splitNeeded && '(must be 100%)'}
+          {!enabled && total !== 100 && '(the saved split is kept while round-ups are off)'}
+        </p>
       </fieldset>
       {error && (
         <p className="error" role="alert">
@@ -116,7 +124,7 @@ function SettingsForm({ settings, assets }: { settings: RoundUpSettingsView; ass
           Saved.
         </p>
       )}
-      <button type="submit" disabled={busy}>
+      <button type="submit" disabled={busy || splitNeeded}>
         {busy ? 'Saving…' : 'Save'}
       </button>
     </form>

@@ -10,6 +10,11 @@ const typeNames: Record<string, string> = { CardPayment: 'Card payment', RoundUp
 // One account and its ledger (the "View in Ledger" target of SCR-22).
 export function AccountPage() {
   const { id = '' } = useParams();
+  // The router keeps this page when only :id changes (back/forward), so a new key loads the other account.
+  return <Account key={id} id={id} />;
+}
+
+function Account({ id }: { id: string }) {
   const account = useLoad(() => getAccount(id));
   const transactions = useLoad(() => getTransactions(id));
 
@@ -69,7 +74,7 @@ function Transactions({ transactions }: { transactions: TransactionView[] }) {
         </tr>
       </thead>
       <tbody>
-        {[...transactions].reverse().map((t) => (
+        {transactions.map((t) => (
           <tr key={t.id}>
             <td>{dateTime(t.createdAt)}</td>
             <td>{typeNames[t.type] ?? t.type}</td>

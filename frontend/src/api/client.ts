@@ -33,20 +33,23 @@ export function configureClient(tokenSource: TokenSource, unauthorized: Unauthor
   onUnauthorized = unauthorized;
 }
 
+/** A FormData body (file upload) is sent as multipart/form-data; anything else as JSON. */
 export async function apiRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const token = getToken();
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  if (body !== undefined) {
+  const form = body instanceof FormData;
+  // For FormData the browser sets the multipart Content-Type itself, with the boundary.
+  if (body !== undefined && !form) {
     headers['Content-Type'] = 'application/json';
   }
 
   const response = await fetch(path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : form ? body : JSON.stringify(body),
   });
 
   if (!response.ok) {

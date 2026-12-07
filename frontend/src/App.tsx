@@ -10,6 +10,8 @@ import { RegisterPage } from './pages/RegisterPage';
 import { RoundUpsPage } from './pages/RoundUpsPage';
 import { TransferPage } from './pages/TransferPage';
 import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
+// Onboarding step between registration and 2FA (SCR-01A/B/C document uploads).
+import { OnboardingDocumentsPage } from './pages/OnboardingDocumentsPage';
 
 export function App() {
   return (
@@ -22,6 +24,16 @@ export function App() {
           <RequireAuth>
             <Layout>
               <TwoFactorSetupPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/onboarding/documents"
+        element={
+          <RequireAuth>
+            <Layout>
+              <OnboardingDocumentsPage />
             </Layout>
           </RequireAuth>
         }

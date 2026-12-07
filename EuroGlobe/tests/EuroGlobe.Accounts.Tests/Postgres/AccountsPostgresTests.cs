@@ -89,6 +89,23 @@ public class AccountsPostgresTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Ledger_NewestFirst_StartsWithTheLatestEntry()
+    {
+        await using var provider = await postgres.CreateModuleAsync(_clock);
+        var id = await OpenAsync(provider, 10m);
+        await InScopeAsync(provider, async sp =>
+        {
+            await sp.GetRequiredService<IAccountService>().DebitAsync(id, 2.40m, "coffee");
+            return true;
+        });
+
+        var newest = await InScopeAsync(provider, sp =>
+            sp.GetRequiredService<ITransactionRepository>().ListByAccountAsync(id, take: 1, newestFirst: true));
+
+        Assert.Equal("coffee", Assert.Single(newest).Description);
+    }
+
+    [Fact]
     public async Task Debit_IsAllOrNothing_WhenTheDatabaseRejectsALine()
     {
         await using var provider = await postgres.CreateModuleAsync(_clock);
