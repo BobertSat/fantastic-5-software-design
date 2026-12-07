@@ -72,6 +72,17 @@ public class InMemoryTransactionRepositoryTests
     }
 
     [Fact]
+    public async Task List_NewestFirst_PagesFromTheLatestEntry()
+    {
+        var account = Guid.NewGuid();
+        await AddManyAsync(account, 10);
+
+        var page = await _repository.ListByAccountAsync(account, take: 3, skip: 1, newestFirst: true);
+
+        Assert.Equal(["8", "7", "6"], page.Select(t => t.Description));
+    }
+
+    [Fact]
     public async Task List_SkipPastTheEnd_IsEmpty()
     {
         var account = Guid.NewGuid();

@@ -69,6 +69,19 @@ export interface AccountView {
   status: string;
 }
 
+/** One ledger entry of an account; a negative amount is money going out. */
+export interface TransactionView {
+  id: string;
+  accountId: string;
+  type: string;
+  amount: number;
+  currency: string;
+  description: string;
+  counterpartyIban: string | null;
+  reference: string | null;
+  createdAt: string;
+}
+
 export interface InvestmentsSection {
   valueEur: number;
   investedEur: number;

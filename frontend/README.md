@@ -10,6 +10,7 @@ Screens so far:
   the registry extract (PDF, JPG or PNG, up to 5 MB), stored encrypted. 2FA setup comes once the required ones are uploaded.
 - **Login** (with the 2FA code when it's on). A registered user who hasn't finished onboarding is sent to the documents step.
 - **Dashboard** (SCR-05): balances, accounts, investments, history, yield estimate.
+- **Accounts**: my accounts (IBAN, currency, balances) and opening one in EUR, USD or GBP. Each account opens its page with the latest transactions.
 - **Investments** (SCR-23): portfolio and holdings, 30-day history, buying and selling (units or all) with a 2FA code, latest orders (buys and sales).
 - **Round-ups** (SCR-24): on/off, multiplier and the split between assets; what happened to each round-up.
 

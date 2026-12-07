@@ -1,5 +1,6 @@
 import { apiRequest } from './client';
 import type {
+  AccountView,
   AssetView,
   BuyRequest,
   DashboardView,
@@ -16,6 +17,7 @@ import type {
   RoundUpView,
   SellRequest,
   TwoFactorSetup,
+  TransactionView,
   TwoFactorStatus,
   UpdateRoundUpSettings,
   UserProfile,
@@ -41,6 +43,17 @@ export function uploadDocument(kind: KycDocumentKind, file: File) {
 }
 
 export const getDashboard = () => apiRequest<DashboardView>('GET', '/api/dashboard');
+
+// GET/POST /api/accounts return EuroGlobe.Contracts AccountSummary, which has the AccountView fields (plus ownerId).
+export const getAccounts = () => apiRequest<AccountView[]>('GET', '/api/accounts');
+
+export const openAccount = (currency: string) => apiRequest<AccountView>('POST', '/api/accounts', { currency });
+
+export const getAccount = (id: string) => apiRequest<AccountView>('GET', `/api/accounts/${id}`);
+
+// The latest 50 entries, newest first.
+export const getTransactions = (id: string) =>
+  apiRequest<TransactionView[]>('GET', `/api/accounts/${id}/transactions?take=50&newestFirst=true`);
 
 export const getAssets = () => apiRequest<AssetView[]>('GET', '/api/investments/assets');
 

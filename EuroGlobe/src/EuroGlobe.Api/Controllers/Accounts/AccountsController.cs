@@ -65,10 +65,10 @@ public sealed class AccountsController(ICurrentUser currentUser, AccountManageme
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Transactions(Guid id, [FromQuery] int skip = 0, [FromQuery] int take = 50,
-        CancellationToken cancellationToken = default)
+        [FromQuery] bool newestFirst = false, CancellationToken cancellationToken = default)
     {
         var (account, error) = await FindOwnAsync(id, cancellationToken);
-        return error ?? Ok(await ledger.ListByAccountAsync(account!.Id, Math.Clamp(take, 1, 100), Math.Max(skip, 0), cancellationToken));
+        return error ?? Ok(await ledger.ListByAccountAsync(account!.Id, Math.Clamp(take, 1, 100), Math.Max(skip, 0), newestFirst, cancellationToken));
     }
 
     // Spec §11.1: without completed KYC, opening accounts and transfers are refused with 422.
