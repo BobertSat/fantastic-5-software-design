@@ -69,6 +69,18 @@ export interface AccountView {
   status: string;
 }
 
+export interface TransferRequest {
+  toIban: string;
+  amount: number;
+  currency: string;
+  totpCode: string;
+}
+
+export interface TransferResult {
+  transferId: string;
+  status: string;
+}
+
 /** One ledger entry of an account; a negative amount is money going out. */
 export interface TransactionView {
   id: string;

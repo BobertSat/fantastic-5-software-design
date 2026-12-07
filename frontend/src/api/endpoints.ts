@@ -18,6 +18,8 @@ import type {
   SellRequest,
   TwoFactorSetup,
   TransactionView,
+  TransferRequest,
+  TransferResult,
   TwoFactorStatus,
   UpdateRoundUpSettings,
   UserProfile,
@@ -54,6 +56,9 @@ export const getAccount = (id: string) => apiRequest<AccountView>('GET', `/api/a
 // The latest 50 entries, newest first.
 export const getTransactions = (id: string) =>
   apiRequest<TransactionView[]>('GET', `/api/accounts/${id}/transactions?take=50&newestFirst=true`);
+
+export const sendTransfer = (accountId: string, request: TransferRequest) =>
+  apiRequest<TransferResult>('POST', `/api/accounts/${accountId}/transfers`, request);
 
 export const getAssets = () => apiRequest<AssetView[]>('GET', '/api/investments/assets');
 
