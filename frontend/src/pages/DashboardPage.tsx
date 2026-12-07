@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
+import { ActiveCards } from '../components/ActiveCards';
 import { getDashboard } from '../api/endpoints';
 import type { AccountsSection, DashboardView, InvestmentsSection } from '../api/types';
 import { HistoryChart } from '../components/HistoryChart';
@@ -54,6 +55,7 @@ export function DashboardPage() {
       )}
       {data.accounts && <Accounts section={data.accounts} />}
       {data.investments && <Investments section={data.investments} />}
+      <ActiveCards />
     </div>
   );
 }

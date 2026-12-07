@@ -87,6 +87,23 @@ button.secondary { background: #fff; color: var(--accent); border: 1px solid var
 .topbar nav a.active { color: var(--accent); font-weight: 600; }
 .topbar nav[hidden] { display: none; }
 .success { color: var(--gain); }
+/* SCR-21 cards */
+.card-panel { border-top: 1px solid var(--line); padding: 0.9rem 0; }
+.card-panel:first-child { border-top: 0; padding-top: 0; }
+.card-panel p { margin: 0.4rem 0; }
+.card-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.card-status { font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 0.15rem 0.55rem; background: #e5f4ea; color: var(--gain); }
+.card-status.frozen { background: #e8eef9; color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+.controls button, .controls button.secondary { margin: 0; }
+.card-form { max-width: 360px; margin-top: 0.75rem; }
+button.danger { background: var(--loss); }
+.success-box { background: #e5f4ea; border: 1px solid #b7dfc3; border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 1rem; }
+.success-box p { margin: 0.25rem 0; }
+.card-rows { list-style: none; padding: 0; margin: 0 0 0.75rem; }
+.card-rows li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.card-rows li span:first-child { flex: 1; }
+.card-rows button { padding: 0.35rem 0.8rem; margin: 0; }
 .split { display: flex; align-items: center; gap: 0.5rem; color: inherit; }
 .split span:first-child { flex: 1; }
 .split input { width: 6rem; margin: 0; text-align: right; }

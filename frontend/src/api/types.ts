@@ -96,6 +96,32 @@ export interface CardView {
   createdAt: string;
 }
 
+// EuroGlobe.Identity.Cards.IssueCardRequest / IssuedCard / ChangeCardLimitRequest / ChangeCardPinRequest (ADR-S006)
+export interface IssueCardRequest {
+  accountId: string;
+  type: 'Virtual' | 'Physical';
+  dailyLimit?: number;
+  /** 4 digits; physical cards only. */
+  pin?: string;
+}
+
+/** The full card number is in this response only. */
+export interface IssuedCard {
+  card: CardView;
+  cardNumber: string;
+}
+
+export interface ChangeCardLimitRequest {
+  dailyLimit: number;
+  /** Needed only to raise the limit. */
+  totpCode?: string;
+}
+
+export interface ChangeCardPinRequest {
+  newPin: string;
+  totpCode: string;
+}
+
 export interface CardPaymentRequest {
   amount: number;
   currency: string;

@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { AccountPage } from './pages/AccountPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { CardPaymentPage } from './pages/CardPaymentPage';
+import { CardsPage } from './pages/CardsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
 import { LoginPage } from './pages/LoginPage';
@@ -85,6 +86,16 @@ export function App() {
           <RequireAuth>
             <Layout>
               <CardPaymentPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/cards"
+        element={
+          <RequireAuth>
+            <Layout>
+              <CardsPage />
             </Layout>
           </RequireAuth>
         }
