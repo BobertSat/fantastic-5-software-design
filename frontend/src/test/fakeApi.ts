@@ -14,7 +14,8 @@ export function fakeApi(routes: Record<string, Route | Reply>) {
         method,
         url,
         headers: (init.headers ?? {}) as Record<string, string>,
-        body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+        // JSON bodies are parsed; a FormData upload is kept as it is.
+        body: typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? undefined),
       };
       calls.push(request);
       const route = routes[`${method} ${url}`];

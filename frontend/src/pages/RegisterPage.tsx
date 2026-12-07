@@ -7,7 +7,8 @@ import { useAuth } from '../auth/AuthContext';
 import { TextField } from '../components/TextField';
 
 // SCR-01A/B/C: one form with a track switch. The API runs the (mocked) KYC checks and answers Pending or
-// Rejected (ADR-S003). Pending users are signed in and sent to the 2FA setup (SCR-02), which verifies them.
+// Rejected (ADR-S003). Pending users are signed in and sent to upload their documents, then to the 2FA setup
+// (SCR-02), which verifies them.
 
 const tracks: { type: LegalType; label: string }[] = [
   { type: 'Local', label: 'Local citizen' },
@@ -125,9 +126,9 @@ export function RegisterPage() {
         setRejection(result.rejectionReasons);
         return;
       }
-      // Registered and Pending: sign in with the same details, then set up 2FA.
+      // Registered and Pending: sign in with the same details, then upload the documents and set up 2FA.
       const signedIn = await login({ email: form.email, password: form.password });
-      setTarget('/setup-2fa');
+      setTarget('/onboarding/documents');
       signIn(signedIn);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'EMAIL_TAKEN') {

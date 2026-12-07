@@ -7,16 +7,22 @@ import { renderApp, signedInAs } from '../test/render';
 
 afterEach(() => vi.unstubAllGlobals());
 
+// Someone in the middle of onboarding: registered (Pending), documents uploaded, 2FA not on yet.
+const onboarding = { ...profile, kycStatus: 'Pending' as const, twoFactorEnabled: false };
+const pendingLogin = { ...loginResult, kycStatus: 'Pending' as const };
+const passport = { id: 'd1', kind: 'IdentityDocument' as const, fileName: 'passport.pdf', contentType: 'application/pdf', sizeBytes: 2048, sha256: '', uploadedAt: '2026-12-05T08:00:00Z' };
+
 const setup = { setupKey: 'ABCD EFGH IJKL', otpAuthUri: 'otpauth://totp/EuroGlobe:ona?secret=ABCDEFGHIJKL&issuer=EuroGlobe' };
 const base = {
-  'GET /api/users/me': { status: 200, body: profile },
+  'GET /api/users/me': { status: 200, body: onboarding },
+  'GET /api/users/me/documents': { status: 200, body: [passport] },
   'GET /api/dashboard': { status: 200, body: dashboard },
   'POST /api/auth/2fa/setup': { status: 200, body: setup },
 };
 
 function open(routes: Parameters<typeof fakeApi>[0]) {
   const calls = fakeApi(routes);
-  signedInAs(loginResult);
+  signedInAs(pendingLogin);
   renderApp('/setup-2fa');
   return calls;
 }
@@ -66,14 +72,14 @@ describe('2FA setup', () => {
   });
 
   it('shows an error when the setup cannot start', async () => {
-    open({ 'GET /api/users/me': { status: 200, body: profile }, 'POST /api/auth/2fa/setup': { status: 500, body: { title: 'Server error' } } });
+    open({ 'GET /api/users/me': { status: 200, body: onboarding }, 'POST /api/auth/2fa/setup': { status: 500, body: { title: 'Server error' } } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
     expect(screen.getByRole('button', { name: 'Verify & finish onboarding' })).toBeDisabled();
   });
 
   it('starts the setup only once, even when React runs effects twice', async () => {
     const calls = fakeApi(base);
-    signedInAs(loginResult);
+    signedInAs(pendingLogin);
     renderApp('/setup-2fa', { strict: true });
     await screen.findByRole('img', { name: /QR code/ });
     expect(calls.filter((c) => c.url === '/api/auth/2fa/setup')).toHaveLength(1);
@@ -82,7 +88,7 @@ describe('2FA setup', () => {
   it('offers to try again when the setup fails', async () => {
     let attempt = 0;
     fakeApi({ ...base, 'POST /api/auth/2fa/setup': () => (attempt++ === 0 ? { status: 500, body: { title: 'Server error' } } : { status: 200, body: setup }) });
-    signedInAs(loginResult);
+    signedInAs(pendingLogin);
     renderApp('/setup-2fa');
     expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
@@ -92,19 +98,9 @@ describe('2FA setup', () => {
 
   it('shows a connection problem when the setup cannot start', async () => {
     fakeApi({});
-    signedInAs(loginResult);
+    signedInAs(pendingLogin);
     renderApp('/setup-2fa');
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server');
-  });
-
-  it('is where a registered but not yet verified user lands after signing in', async () => {
-    fakeApi({ 'POST /api/auth/login': { status: 200, body: { ...loginResult, kycStatus: 'Pending' } }, ...base });
-    renderApp('/login');
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Email'), 'ona@example.test');
-    await user.type(screen.getByLabelText('Password'), 'secret123');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { name: 'Set up two-factor authentication' })).toBeInTheDocument();
   });
 });
 
@@ -116,10 +112,10 @@ describe('an expired login', () => {
     vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
     let attempt = 0;
     const calls = fakeApi({
-      'GET /api/users/me': { status: 200, body: profile },
+      'GET /api/users/me': { status: 200, body: onboarding },
       'POST /api/auth/2fa/setup': () => (attempt++ === 0 ? { status: 500, body: { title: 'Server error' } } : problem(401, 'UNAUTHENTICATED')),
     });
-    signedInAs({ ...loginResult, expiresAt: '2026-12-06T12:30:00Z' });
+    signedInAs({ ...pendingLogin, expiresAt: '2026-12-06T12:30:00Z' });
     renderApp('/setup-2fa');
     await screen.findByRole('alert');
 
