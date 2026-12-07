@@ -12,6 +12,7 @@ import type {
   RegistrationResult,
   RoundUpSettingsView,
   RoundUpView,
+  SellRequest,
   TwoFactorSetup,
   TwoFactorStatus,
   UpdateRoundUpSettings,
@@ -39,6 +40,8 @@ export const getPerformance = (days = 30) => apiRequest<PerformanceView>('GET', 
 export const getOrders = (take = 10) => apiRequest<OrderView[]>('GET', `/api/investments/orders?take=${take}`);
 
 export const buyInvestment = (request: BuyRequest) => apiRequest<OrderView>('POST', '/api/investments/orders', request);
+
+export const sellInvestment = (request: SellRequest) => apiRequest<OrderView>('POST', '/api/investments/sales', request);
 
 export const getRoundUpSettings = () => apiRequest<RoundUpSettingsView>('GET', '/api/investments/round-up-settings');
 
