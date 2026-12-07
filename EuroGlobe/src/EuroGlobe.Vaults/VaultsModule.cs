@@ -37,14 +37,11 @@ public static class VaultsModule
                 .UseSnakeCaseNamingConvention();
         });
 
-        services.AddHttpContextAccessor();
-        services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
 
-        // Temporary until Contracts can open group accounts (ADR-V002); a real gateway registered earlier wins.
-        services.TryAddSingleton<IVaultAccountGateway, InMemoryVaultAccountGateway>();
+        // The vault's money is a group account in the accounts module (ADR-V002).
+        services.TryAddScoped<IVaultAccountGateway, AccountServiceVaultGateway>();
 
         services.TryAddScoped<IVaultService, VaultService>();
-        services.TryAddScoped<IVaultDemoService, VaultDemoService>();
         services.TryAddSingleton<IVaultNotifier, LoggingVaultNotifier>();
         services.TryAddScoped<WithdrawalChain>();
         services.TryAddScoped<WithdrawalOutcomes>();

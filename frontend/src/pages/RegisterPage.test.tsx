@@ -12,6 +12,7 @@ const pending = { ...loginResult, kycStatus: 'Pending' as const };
 const setupRoutes = {
   'GET /api/users/me': { status: 200, body: { ...profile, kycStatus: 'Pending', twoFactorEnabled: false } },
   'POST /api/auth/2fa/setup': { status: 200, body: { setupKey: 'ABCD EFGH', otpAuthUri: 'otpauth://totp/EuroGlobe:x?secret=ABCDEFGH' } },
+  'GET /api/users/me/documents': { status: 200, body: [] },
 };
 
 async function fillLocal(user: ReturnType<typeof userEvent.setup>) {
@@ -31,7 +32,7 @@ describe('register', () => {
     expect(screen.getByRole('form', { name: 'Register' })).toBeInTheDocument();
   });
 
-  it('registers a local citizen, signs in and goes to the 2FA setup', async () => {
+  it('registers a local citizen, signs in and goes to the document upload', async () => {
     const calls = fakeApi({
       'POST /api/users/register': { status: 201, body: { userId: pending.userId, kycStatus: 'Pending', rejectionReasons: [] } },
       'POST /api/auth/login': { status: 200, body: pending },
@@ -42,7 +43,7 @@ describe('register', () => {
     await fillLocal(user);
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByRole('heading', { name: 'Set up two-factor authentication' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Upload your documents' })).toBeInTheDocument();
     expect(calls[0].body).toEqual({
       legalType: 'Local',
       fullName: 'Jonas Kazlauskas',

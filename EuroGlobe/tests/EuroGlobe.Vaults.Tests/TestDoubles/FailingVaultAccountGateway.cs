@@ -3,7 +3,7 @@ using EuroGlobe.Vaults.Application;
 namespace EuroGlobe.Vaults.Tests.TestDoubles;
 
 // Wraps the real in-memory gateway; a test can make chosen operations fail or slow down, and count calls.
-internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inner) : IVaultAccountGateway, IVaultDemoFunding
+internal sealed class FailingVaultAccountGateway(InMemoryVaultAccountGateway inner) : IVaultAccountGateway
 {
     private int _openCalls;
 

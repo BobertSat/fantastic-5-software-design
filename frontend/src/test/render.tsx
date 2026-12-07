@@ -6,7 +6,7 @@ import { AuthProvider } from '../auth/AuthContext';
 import type { LoginResult } from '../api/types';
 
 export function signedInAs(result: LoginResult) {
-  sessionStorage.setItem('euroglobe.session', JSON.stringify({ token: result.token, expiresAt: result.expiresAt }));
+  sessionStorage.setItem('euroglobe.session', JSON.stringify({ token: result.token, expiresAt: result.expiresAt, kycStatus: result.kycStatus }));
 }
 
 /** strict: render like main.tsx does in development, where React runs effects twice. */

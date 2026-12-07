@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
 using EuroGlobe.Mortgages.Application;
+using EuroGlobe.Mortgages.Persistence;
 using EuroGlobe.Mortgages.Tests.Api;
 using EuroGlobe.Mortgages.Tests.Fakes;
 using Microsoft.AspNetCore.Hosting;
@@ -27,11 +28,16 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
 
     public FakeClock Clock { get; } = new(Start);
 
+    public FakeScaService Sca { get; } = new();
+
+    public FailingCommitInterceptor Commits { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:EuroGlobe", connectionString);
         builder.UseSetting("Jobs:SchedulerEnabled", "false");
+        builder.UseSetting("Demo:EnableAdminEndpoints", "true");
         foreach (var (key, value) in settings)
         {
             builder.UseSetting(key, value);
@@ -43,6 +49,8 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
             services.AddSingleton<IAuditLog>(Audit);
             services.AddSingleton<IMortgageKycGate>(Kyc);
             services.AddSingleton<IClock>(Clock);
+            services.AddSingleton<IScaService>(Sca);
+            services.AddSingleton<IMortgagesDbInterceptor>(Commits);
         });
     }
 
@@ -70,4 +78,38 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
 
     public async Task<HttpResponseMessage> ApplyAsync(Guid userId, Dictionary<string, object?> body) =>
         await ClientFor(userId).PostAsJsonAsync("/api/mortgages", body);
+
+    /// <summary>Applies with the SCR-06 example for <paramref name="userId"/> (new account) and returns the mortgage id.</summary>
+    public async Task<(Guid MortgageId, Guid AccountId)> ApprovedMortgageAsync(Guid userId)
+    {
+        var account = Accounts.AddAccount(userId);
+        var response = await ApplyAsync(userId, ValidApplication(account));
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        return (body.GetProperty("id").GetGuid(), account);
+    }
+
+    public async Task<HttpResponseMessage> DecideRateAsync(Guid userId, Guid mortgageId, string rateType) =>
+        await ClientFor(userId).PostAsJsonAsync($"/api/mortgages/{mortgageId}/rate-decision", new { rateType });
+
+    public async Task<HttpResponseMessage> SignAsync(Guid userId, Guid mortgageId, string? totpCode = FakeScaService.ValidCode) =>
+        await ClientFor(userId).PostAsJsonAsync($"/api/mortgages/{mortgageId}/sign", new { totpCode });
+
+    /// <summary>Applies, chooses <paramref name="rateType"/> and signs: an Active mortgage with its schedule.</summary>
+    public async Task<(Guid MortgageId, Guid AccountId)> ActiveMortgageAsync(Guid userId, string rateType = "Fixed")
+    {
+        var (mortgageId, accountId) = await ApprovedMortgageAsync(userId);
+        (await DecideRateAsync(userId, mortgageId, rateType)).EnsureSuccessStatusCode();
+        (await SignAsync(userId, mortgageId)).EnsureSuccessStatusCode();
+        return (mortgageId, accountId);
+    }
+
+    /// <summary>Direct database access for test setup (e.g. marking installments paid before Phase 9 exists).</summary>
+    public async Task WithDbAsync(Func<MortgagesDbContext, Task> action)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MortgagesDbContext>();
+        await action(db);
+        await db.SaveChangesAsync();
+    }
 }

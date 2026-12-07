@@ -85,6 +85,31 @@ public sealed class ModuleTests
         Assert.Contains("MaxMembers", ex.ToString());
     }
 
+    [Fact]
+    public void Module_RegistersNoCurrentUserOfItsOwn()
+    {
+        var services = new ServiceCollection();
+
+        services.AddVaultsModule(TestSupport.Configuration());
+
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(EuroGlobe.Contracts.Interfaces.ICurrentUser));
+    }
+
+    [Fact]
+    public void Module_PaysThroughTheAccountsModule()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(TestSupport.Environment("Development"));
+        services.AddVaultsModule(TestSupport.Configuration());
+        services.AddSingleton<EuroGlobe.Contracts.Interfaces.IAccountService>(new TestDoubles.StubAccountService());
+        using var provider = services.BuildServiceProvider(validateScopes: true);
+        using var scope = provider.CreateScope();
+
+        Assert.IsType<EuroGlobe.Vaults.Application.AccountServiceVaultGateway>(
+            scope.ServiceProvider.GetRequiredService<EuroGlobe.Vaults.Application.IVaultAccountGateway>());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("  ")]

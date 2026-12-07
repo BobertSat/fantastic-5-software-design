@@ -9,6 +9,16 @@ namespace EuroGlobe.Leasing.Tests;
 public sealed class LeasingModuleTests
 {
     [Fact]
+    public void AddLeasingModule_RegistersNoCurrentUserOfItsOwn()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+
+        services.AddLeasingModule(TestDoubles.LeasingTestContext.Configuration());
+
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(EuroGlobe.Contracts.Interfaces.ICurrentUser));
+    }
+
+    [Fact]
     public void AddLeasingModule_RegistersOptionsSingleton()
     {
         using var provider = LeasingTestContext.BuildModule(("Leasing:Unused", "x"));

@@ -7,7 +7,7 @@ internal sealed record RecordedDebit(Guid AccountId, IReadOnlyList<LedgerLine> L
     public decimal Amount => Lines.Sum(l => l.Amount);
 }
 
-// In-memory accounts with real balances: a debit above the balance fails, like the accounts module.
+// In-memory accounts with real balances, refusing debits with the accounts module's AccountOperationException codes.
 internal sealed class FakeAccountService(List<string>? calls = null) : IAccountService
 {
     private readonly Lock _lock = new();
@@ -17,6 +17,8 @@ internal sealed class FakeAccountService(List<string>? calls = null) : IAccountS
 
     public Exception? DebitFailure { get; set; }
 
+    public Exception? BalanceFailure { get; set; }
+
     public Action? OnDebit { get; set; }
 
     public IReadOnlyList<RecordedDebit> Debits
@@ -24,13 +26,13 @@ internal sealed class FakeAccountService(List<string>? calls = null) : IAccountS
         get { lock (_lock) { return [.. _debits]; } }
     }
 
-    public Guid AddAccount(Guid ownerId, decimal balance, string currency = "EUR")
+    public Guid AddAccount(Guid ownerId, decimal balance, string currency = "EUR", string type = "Individual")
     {
         var id = Guid.NewGuid();
         lock (_lock)
         {
             _balances[id] = balance;
-            _accounts.Add(new AccountSummary(id, ownerId, "LT000000000000000000", currency, "Individual", balance, balance, "Active"));
+            _accounts.Add(new AccountSummary(id, ownerId, "LT000000000000000000", currency, type, balance, balance, "Active"));
         }
 
         return id;
@@ -49,7 +51,7 @@ internal sealed class FakeAccountService(List<string>? calls = null) : IAccountS
     public Task<decimal> GetAvailableBalanceAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
         calls?.Add("balance");
-        return Task.FromResult(BalanceOf(accountId));
+        return BalanceFailure is { } failure ? Task.FromException<decimal>(failure) : Task.FromResult(BalanceOf(accountId));
     }
 
     public Task<decimal> GetBalanceAsync(Guid accountId, CancellationToken cancellationToken = default) =>
@@ -62,7 +64,7 @@ internal sealed class FakeAccountService(List<string>? calls = null) : IAccountS
         // Same rule as the accounts module: every line must be a positive amount.
         if (lines.Count == 0 || lines.Any(l => l.Amount <= 0))
         {
-            throw new ArgumentOutOfRangeException(nameof(lines), "Amount must be positive.");
+            throw new AccountOperationException(AccountOperationException.ValidationFailed, "Amount must be positive.");
         }
 
         if (DebitFailure is { } failure)
@@ -75,12 +77,17 @@ internal sealed class FakeAccountService(List<string>? calls = null) : IAccountS
             var amount = lines.Sum(l => l.Amount);
             if (!_balances.TryGetValue(accountId, out var balance))
             {
-                throw new InvalidOperationException($"Account {accountId} was not found.");
+                throw new AccountOperationException(AccountOperationException.AccountNotFound, $"Account {accountId} was not found.");
+            }
+
+            if (_accounts.Single(a => a.Id == accountId).Type == "Group")
+            {
+                throw new AccountOperationException(AccountOperationException.GroupAccountDebit, $"Account {accountId} is a group account.");
             }
 
             if (balance < amount)
             {
-                throw new InvalidOperationException($"Insufficient funds: requested {amount:0.00}, available {balance:0.00}.");
+                throw new AccountOperationException(AccountOperationException.InsufficientFunds, $"Insufficient funds: requested {amount:0.00}, available {balance:0.00}.");
             }
 
             _balances[accountId] = balance - amount;

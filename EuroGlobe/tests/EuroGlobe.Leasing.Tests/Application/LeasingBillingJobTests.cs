@@ -118,6 +118,32 @@ public sealed class LeasingBillingJobTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Fact]
+    public async Task AccountError_LogsTheAccountsCode_AndTheRunContinues()
+    {
+        var poorAccount = _harness.Accounts.AddAccount(_user, 10m);
+        var poor = await SeedActiveAsync(Today.AddMonths(-1), accountId: poorAccount);
+        var rich = await SeedActiveAsync(Today.AddMonths(-1));
+
+        var context = await RunAsync(Today);
+
+        Assert.Equal((1, 1), (context.ItemsProcessed, context.ItemsFailed));
+        Assert.Single(DebitsFor(rich));
+        Assert.Contains(_harness.Logs.Lines, l => l.Contains(poor.ToString(), StringComparison.Ordinal) && l.EndsWith("INSUFFICIENT_FUNDS", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task UnexpectedError_IsStillSkippedAndReported_WithItsType()
+    {
+        var id = await SeedActiveAsync(Today.AddMonths(-1));
+        _harness.Accounts.DebitFailure = new InvalidOperationException("A bug in the accounts module.");
+
+        var context = await RunAsync(Today);
+
+        Assert.Equal((0, 1), (context.ItemsProcessed, context.ItemsFailed));
+        Assert.Contains(_harness.Logs.Lines, l => l.Contains(id.ToString(), StringComparison.Ordinal) && l.EndsWith("InvalidOperationException", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task NoMoney_IsSkippedAndReported_OthersAreCharged_AndItIsRetriedNextDay()
     {
         var poorAccount = _harness.Accounts.AddAccount(_user, 10m);

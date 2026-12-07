@@ -275,6 +275,48 @@ public sealed class MortgagesDbContextTests(PostgresFixture postgres) : IDisposa
     }
 
     [Fact]
+    public async Task SaveOrConflict_LostRaceOnRow_ThrowsMortgageConcurrency()
+    {
+        var newContext = await NewDatabaseAsync();
+        await using (var db = newContext())
+        {
+            db.Mortgages.Add(FullMortgage());
+            await db.SaveChangesAsync();
+        }
+
+        await using var first = newContext();
+        await using var second = newContext();
+        var a = await first.Mortgages.SingleAsync();
+        var b = await second.Mortgages.SingleAsync();
+        a.RemainingPrincipal = 1m;
+        await first.SaveOrConflictAsync(CancellationToken.None);
+        b.RemainingPrincipal = 2m;
+
+        await Assert.ThrowsAsync<MortgageConcurrencyException>(() => second.SaveOrConflictAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SaveOrConflict_BothAddTheNextTransition_ThrowsMortgageConcurrency()
+    {
+        var newContext = await NewDatabaseAsync();
+        await using (var db = newContext())
+        {
+            db.Mortgages.Add(FullMortgage());
+            await db.SaveChangesAsync();
+        }
+
+        await using var first = newContext();
+        await using var second = newContext();
+        var a = await first.Mortgages.SingleAsync();
+        var b = await second.Mortgages.SingleAsync();
+        a.Regularize(new StateChange(Now, StateChange.SystemActor));
+        await first.SaveOrConflictAsync(CancellationToken.None);
+        b.Terminate(new StateChange(Now, StateChange.AdminActor));
+
+        await Assert.ThrowsAsync<MortgageConcurrencyException>(() => second.SaveOrConflictAsync(CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Delete_Mortgage_CascadesToItsChildRows()
     {
         var newContext = await NewDatabaseAsync();

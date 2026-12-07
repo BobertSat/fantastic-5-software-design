@@ -1,6 +1,8 @@
 using EuroGlobe.Investments.Domain;
 using EuroGlobe.Investments.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -319,19 +321,43 @@ public sealed class InvestmentsPersistenceTests(PostgresFixture postgres)
         await WithDbAsync(connectionString, db =>
         {
             db.Snapshots.AddRange(
-                new PortfolioSnapshot(userId, today.AddDays(-1), 100m, 90m),
-                new PortfolioSnapshot(userId, today, 110m, 90m));
+                new PortfolioSnapshot(userId, today.AddDays(-1), 100m, 90m, 90m),
+                new PortfolioSnapshot(userId, today, 110m, 90m, 90m));
             return db.SaveChangesAsync();
         });
 
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() => WithDbAsync(connectionString, db =>
         {
-            db.Snapshots.Add(new PortfolioSnapshot(userId, today, 120m, 90m));
+            db.Snapshots.Add(new PortfolioSnapshot(userId, today, 120m, 90m, 90m));
             return db.SaveChangesAsync();
         }));
 
         Assert.Equal(PostgresErrorCodes.UniqueViolation, UniqueViolation(ex));
         var loaded = await WithDbAsync(connectionString, db => db.Snapshots.AsNoTracking().OrderBy(s => s.Date).ToListAsync());
         Assert.Equal([(100m, 90m, 10m), (110m, 90m, 20m)], loaded.Select(s => (s.ValueEur, s.InvestedEur, s.ProfitEur)));
+    }
+
+    [Fact]
+    public async Task NetInvestedMigration_FillsOldSnapshotsFromTheOrdersBeforeEachRun()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync();
+        var user = Guid.NewGuid();
+        // Back to before the column existed, with data from that time.
+        await WithDbAsync(connectionString, db => db.GetService<IMigrator>().MigrateAsync("20261206120000_AddOrderSide"));
+        await ReadAsync(connectionString, """
+            INSERT INTO investments.orders (id, user_id, asset_symbol, side, amount_eur, price_eur, units, source, executed_at) VALUES
+              (gen_random_uuid(), @u, 'BTC', 'Buy', 100, 40000, 0.0025, 'Manual', '2026-12-01 10:00Z'),
+              (gen_random_uuid(), @u, 'BTC', 'Buy', 20, 40000, 0.0005, 'RoundUp', '2026-12-02 23:00Z'),
+              (gen_random_uuid(), @u, 'BTC', 'Sell', 50, 50000, 0.001, 'Manual', '2026-12-03 09:00Z');
+            INSERT INTO investments.portfolio_snapshots (id, user_id, date, value_eur, invested_eur) VALUES
+              (gen_random_uuid(), @u, '2026-12-02', 100, 100),
+              (gen_random_uuid(), @u, '2026-12-03', 100, 72);
+            """, ("u", user));
+
+        await WithDbAsync(connectionString, db => db.Database.MigrateAsync());
+
+        // 2 Dec: the 23:00 round-up came after that day's 22:00 run. 3 Dec: 100 + 20 - 50.
+        Assert.Equal(["100.00", "70.00"],
+            await ReadAsync(connectionString, "SELECT net_invested_eur::text FROM investments.portfolio_snapshots WHERE user_id = @u ORDER BY date", ("u", user)));
     }
 }

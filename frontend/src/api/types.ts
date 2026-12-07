@@ -27,6 +27,19 @@ export interface UserProfile {
   twoFactorEnabled: boolean;
 }
 
+// EuroGlobe.Identity.Documents.KycDocumentKind / KycDocumentView (ADR-S007)
+export type KycDocumentKind = 'IdentityDocument' | 'StudentCertificate' | 'RegistryExtract' | 'ProofOfAddress';
+
+export interface KycDocumentView {
+  id: string;
+  kind: KycDocumentKind;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  sha256: string;
+  uploadedAt: string;
+}
+
 // EuroGlobe.Dashboard.DashboardView (ADR-D001)
 export interface DashboardView {
   generatedAt: string;
@@ -181,9 +194,11 @@ export interface PortfolioView {
   holdings: HoldingView[];
 }
 
+// amountEur: paid for a buy, paid out for a sale (ADR-I010).
 export interface OrderView {
   id: string;
   asset: string;
+  side: 'Buy' | 'Sell';
   amountEur: number;
   priceEur: number;
   units: number;
@@ -202,6 +217,14 @@ export interface PerformanceView {
 export interface BuyRequest {
   asset: string;
   amountEur: number;
+  totpCode: string;
+}
+
+// A number of units, or all = true for the whole holding (ADR-I010).
+export interface SellRequest {
+  asset: string;
+  units?: number;
+  all?: boolean;
   totpCode: string;
 }
 

@@ -1,4 +1,4 @@
-using EuroGlobe.Leasing.Application;
+using EuroGlobe.Contracts.Interfaces;
 
 namespace EuroGlobe.Leasing.Tests.TestDoubles;
 
