@@ -8,11 +8,14 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EuroGlobe.Vaults.Tests.Api;
 
 // The real API (Program) in memory against a test database; other modules' services are fakes.
-internal sealed class ApiFactory(string connectionString, params (string Key, string Value)[] overrides) : WebApplicationFactory<Program>
+// With realAccounts the vault pays through the real accounts module on the same test database.
+internal sealed class ApiFactory(string connectionString, bool realAccounts = false, params (string Key, string Value)[] overrides)
+    : WebApplicationFactory<Program>
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 2, 9, 0, 0, TimeSpan.Zero);
 
@@ -24,10 +27,13 @@ internal sealed class ApiFactory(string connectionString, params (string Key, st
 
     public FakeVaultNotifier Notifier { get; } = new();
 
+    // On by default: the test names the user in TestHeaderCurrentUser's header instead of logging in.
+    public bool UseTestUser { get; init; } = true;
+
     public HttpClient ClientFor(Guid userId)
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Add("X-User-Id", userId.ToString());
+        client.DefaultRequestHeaders.Add(TestHeaderCurrentUser.HeaderName, userId.ToString());
         return client;
     }
 
@@ -50,7 +56,17 @@ internal sealed class ApiFactory(string connectionString, params (string Key, st
 
         builder.ConfigureTestServices(services =>
         {
-            services.AddSingleton<IVaultAccountGateway>(Gateway);
+            if (UseTestUser)
+            {
+                services.RemoveAll<ICurrentUser>();
+                services.AddScoped<ICurrentUser, TestHeaderCurrentUser>();
+            }
+
+            if (!realAccounts)
+            {
+                services.AddSingleton<IVaultAccountGateway>(Gateway);
+            }
+
             services.AddSingleton<IAuditLog>(Audit);
             services.AddSingleton<IClock>(Clock);
             services.AddSingleton<IScaService>(new FakeScaService());

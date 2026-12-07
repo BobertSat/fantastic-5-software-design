@@ -1,4 +1,3 @@
-using System.Text.Json;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
 using EuroGlobe.Mortgages.Calculation;
@@ -33,13 +32,13 @@ internal sealed class MortgageService(
     MortgageScorer scorer,
     IMortgageKycGate kyc,
     IAccountService accounts,
-    IAuditLog audit,
+    MortgageAccess access,
+    MortgageAudit audit,
     IClock clock,
     IOptions<MortgageOptions> options) : IMortgageService
 {
     internal const string MortgageCurrency = "EUR";
     internal const string ActiveAccountStatus = "Active";
-    internal const string StateChangedAuditAction = "MORTGAGE_STATE_CHANGED";
 
     public async Task<MortgageDetails> ApplyAsync(Guid userId, ApplyForMortgageRequest request, CancellationToken cancellationToken)
     {
@@ -67,8 +66,8 @@ internal sealed class MortgageService(
         }
 
         db.Mortgages.Add(mortgage);
-        await db.SaveChangesAsync(cancellationToken);
-        await AuditTransitionsAsync(mortgage, cancellationToken);
+        await db.SaveOrConflictAsync(cancellationToken);
+        await audit.TransitionsAsync(mortgage, cancellationToken);
 
         return ToDetails(mortgage);
     }
@@ -95,15 +94,15 @@ internal sealed class MortgageService(
     }
 
     public async Task<MortgageDetails> GetAsync(Guid userId, Guid mortgageId, CancellationToken cancellationToken) =>
-        ToDetails(await FindOwnedAsync(userId, mortgageId, cancellationToken));
+        ToDetails(await access.FindOwnedAsync(userId, mortgageId, forUpdate: false, withInstallments: false, cancellationToken));
 
     public async Task<ScoringResult> GetScoringAsync(Guid userId, Guid mortgageId, CancellationToken cancellationToken) =>
-        ToScoring(await FindOwnedAsync(userId, mortgageId, cancellationToken))
+        ToScoring(await access.FindOwnedAsync(userId, mortgageId, forUpdate: false, withInstallments: false, cancellationToken))
         ?? throw new MortgageRuleViolationException("NOT_SCORED", "This application has not been scored.");
 
     public async Task<IReadOnlyList<StateTransitionView>> GetHistoryAsync(Guid userId, Guid mortgageId, CancellationToken cancellationToken)
     {
-        await FindOwnedAsync(userId, mortgageId, cancellationToken);
+        await access.FindOwnedAsync(userId, mortgageId, forUpdate: false, withInstallments: false, cancellationToken);
 
         var transitions = await db.StateTransitions.AsNoTracking()
             .Where(t => t.MortgageId == mortgageId)
@@ -130,27 +129,7 @@ internal sealed class MortgageService(
         }
     }
 
-    /// <summary>404 if it doesn't exist, 403 if it belongs to someone else.</summary>
-    private async Task<Mortgage> FindOwnedAsync(Guid userId, Guid mortgageId, CancellationToken cancellationToken)
-    {
-        var mortgage = await db.Mortgages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == mortgageId, cancellationToken)
-            ?? throw new MortgageNotFoundException(mortgageId);
-
-        return mortgage.UserId == userId
-            ? mortgage
-            : throw new MortgageAccessDeniedException("This mortgage belongs to another customer.");
-    }
-
-    private async Task AuditTransitionsAsync(Mortgage mortgage, CancellationToken cancellationToken)
-    {
-        foreach (var transition in mortgage.DequeueNewTransitions())
-        {
-            var details = JsonSerializer.Serialize(new { from = transition.FromState, to = transition.ToState, transition.Reason, transition.Actor });
-            await audit.LogAsync(mortgage.UserId, StateChangedAuditAction, "Mortgage", mortgage.Id.ToString(), details, cancellationToken);
-        }
-    }
-
-    private static MortgageDetails ToDetails(Mortgage m) => new()
+    internal static MortgageDetails ToDetails(Mortgage m) => new()
     {
         Id = m.Id,
         State = m.State,
@@ -172,13 +151,15 @@ internal sealed class MortgageService(
         RemainingTermMonths = m.RemainingTermMonths,
         NextDueDate = m.NextDueDate,
         SignedAt = m.SignedAt,
+        DisbursedAt = m.DisbursedAt,
+        IsSubscribedToEuribor = m.IsSubscribedToEuribor,
         ClosedAt = m.ClosedAt,
         CreatedAt = m.CreatedAt,
         UpdatedAt = m.UpdatedAt,
         Scoring = ToScoring(m),
     };
 
-    private static ScoringResult? ToScoring(Mortgage m) => m.ScoringReport is null
+    internal static ScoringResult? ToScoring(Mortgage m) => m.ScoringReport is null
         ? null
         : new ScoringResult
         {

@@ -71,7 +71,8 @@ internal sealed class LeasingBillingJob(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Its billing date doesn't move, so tomorrow's run tries again.
-            logger.LogWarning(ex, "Could not bill leasing contract {ContractId}, payment {Payment}", contract.Id, payment);
+            var code = (ex as AccountOperationException)?.Code ?? ex.GetType().Name;
+            logger.LogWarning(ex, "Could not bill leasing contract {ContractId}, payment {Payment}: {AccountCode}", contract.Id, payment, code);
             context.ReportFailed();
             return false;
         }

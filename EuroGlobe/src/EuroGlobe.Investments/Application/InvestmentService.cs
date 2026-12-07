@@ -173,22 +173,26 @@ internal sealed class InvestmentService(
 
         var to = clock.Today;
         var from = to.AddDays(1 - days);
-        var points = await db.Snapshots.AsNoTracking()
+        var snapshots = await db.Snapshots.AsNoTracking()
             .Where(s => s.UserId == userId && s.Date >= from && s.Date <= to)
             .OrderBy(s => s.Date)
-            .Select(s => new PerformancePointView(s.Date, s.ValueEur, s.InvestedEur, s.ValueEur - s.InvestedEur, 0m))
             .ToListAsync(cancellationToken);
-        points = points.Select(p => p with { YieldPercent = Percent(p.ProfitEur, p.InvestedEur) }).ToList();
+        var points = snapshots
+            .Select(s => new PerformancePointView(s.Date, s.ValueEur, s.InvestedEur, s.ProfitEur, Percent(s.ProfitEur, s.InvestedEur)))
+            .ToList();
 
-        if (points.Count == 0)
+        if (snapshots.Count == 0)
         {
             return new PerformanceView(from, to, 0m, 0m, 0m, 0m, 0m, points);
         }
 
-        var (start, end) = (points[0], points[^1]);
-        var netInvested = end.InvestedEur - start.InvestedEur;
+        // Money put in minus money taken out by sales meanwhile (ADR-I010): a sale's profit counts as gain.
+        var (start, end) = (snapshots[0], snapshots[^1]);
+        var netInvested = end.NetInvestedEur - start.NetInvestedEur;
         var gain = end.ValueEur - start.ValueEur - netInvested;
-        return new PerformanceView(from, to, start.ValueEur, end.ValueEur, netInvested, gain, Percent(gain, start.ValueEur + netInvested), points);
+        // Relative to what was at work: money taken out doesn't shrink the base and inflate the percentage.
+        var basis = start.ValueEur + Math.Max(netInvested, 0m);
+        return new PerformanceView(from, to, start.ValueEur, end.ValueEur, netInvested, gain, Percent(gain, basis), points);
     }
 
     private async Task<PriceView?> PriceAsync(string symbol, CancellationToken cancellationToken)

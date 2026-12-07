@@ -15,6 +15,7 @@ h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
 h3 { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
 button { font: inherit; cursor: pointer; border: 0; border-radius: 6px; padding: 0.6rem 1rem; background: var(--accent); color: #fff; }
 button:disabled { opacity: 0.6; cursor: default; }
+a.button { display: inline-block; margin-bottom: 1rem; border-radius: 6px; padding: 0.6rem 1rem; background: var(--accent); color: #fff; text-decoration: none; }
 button.link { background: none; color: var(--accent); padding: 0.25rem 0.5rem; }
 input { font: inherit; width: 100%; padding: 0.55rem 0.65rem; border: 1px solid var(--line); border-radius: 6px; margin-top: 0.25rem; }
 label { display: block; margin-bottom: 0.9rem; font-size: 0.9rem; color: var(--muted); }
@@ -49,6 +50,12 @@ th { color: var(--muted); font-weight: 500; }
 .key::before { content: ''; display: inline-block; width: 12px; height: 3px; margin-right: 0.35rem; vertical-align: middle; }
 .key.value::before { background: var(--accent); }
 .key.invested::before { background: #9aa5b4; }
+input[type='file'] { padding: 0.45rem; background: #fff; }
+.document-slot { border-top: 1px solid var(--line); padding: 0.9rem 0; }
+.document-head { display: flex; align-items: center; gap: 0.5rem; }
+.document-pick { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.document-pick input { flex: 1; margin: 0; }
+.document-pick button.secondary { margin: 0; }
 select { font: inherit; width: 100%; padding: 0.55rem 0.65rem; border: 1px solid var(--line); border-radius: 6px; margin-top: 0.25rem; background: #fff; }
 fieldset { border: 0; padding: 0; margin: 0 0 0.9rem; }
 legend { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.35rem; }
@@ -78,6 +85,7 @@ button.secondary { background: #fff; color: var(--accent); border: 1px solid var
 .topbar nav { display: flex; gap: 1rem; margin-left: 1rem; }
 .topbar nav a { color: var(--muted); text-decoration: none; }
 .topbar nav a.active { color: var(--accent); font-weight: 600; }
+.topbar nav[hidden] { display: none; }
 .success { color: var(--gain); }
 .split { display: flex; align-items: center; gap: 0.5rem; color: inherit; }
 .split span:first-child { flex: 1; }

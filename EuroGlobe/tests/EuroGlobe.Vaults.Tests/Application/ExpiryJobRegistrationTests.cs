@@ -20,6 +20,7 @@ public sealed class ExpiryJobRegistrationTests
         services.AddEuroGlobeJobs(configuration, environment);
         services.AddVaultsModule(configuration);
         services.AddSingleton<IAuditLog>(new FakeAuditLog());
+        services.AddSingleton<IAccountService>(new StubAccountService());
         return services.BuildServiceProvider(validateScopes: true);
     }
 

@@ -69,4 +69,39 @@ public sealed class MortgagesController(ICurrentUser currentUser) : MortgageCont
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IReadOnlyList<StateTransitionView>> History(Guid id, [FromServices] IMortgageService mortgages, CancellationToken cancellationToken) =>
         mortgages.GetHistoryAsync(currentUser.RequireUserId(), id, cancellationToken);
+
+    /// <summary>SCR-08: choose fixed or variable (Approved only; choosing again replaces it).</summary>
+    [HttpPost("{id:guid}/rate-decision")]
+    [ProducesResponseType<RateDecisionResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<RateDecisionResult> DecideRate(Guid id, RateDecisionRequest request, [FromServices] IMortgageContractService contracts, CancellationToken cancellationToken) =>
+        contracts.DecideRateAsync(currentUser.RequireUserId(), id, request, cancellationToken);
+
+    /// <summary>
+    /// SCR-09: sign with the authenticator code. The mortgage becomes Active, the schedule is created and the loan is
+    /// paid into the chosen account (ADR-M013, ADR-M016).
+    /// </summary>
+    [HttpPost("{id:guid}/sign")]
+    [ProducesResponseType<MortgageDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public Task<MortgageDetails> Sign(Guid id, SignContractRequest request, [FromServices] IMortgageContractService contracts, CancellationToken cancellationToken) =>
+        contracts.SignAsync(currentUser.RequireUserId(), id, request, cancellationToken);
+
+    /// <summary>SCR-10: the amortization schedule (empty until signed).</summary>
+    [HttpGet("{id:guid}/schedule")]
+    [ProducesResponseType<IReadOnlyList<InstallmentView>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public Task<IReadOnlyList<InstallmentView>> Schedule(Guid id, [FromServices] IMortgageContractService contracts, CancellationToken cancellationToken) =>
+        contracts.GetScheduleAsync(currentUser.RequireUserId(), id, cancellationToken);
 }

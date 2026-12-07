@@ -79,6 +79,17 @@ public sealed class VaultsApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OldXUserIdHeader_WithoutLogin_Is401()
+    {
+        // The vault placeholder accepted this header in Development; the shared current user only reads the login token.
+        await using var api = new ApiFactory(_connectionString) { UseTestUser = false };
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add("X-User-Id", _admin.ToString());
+
+        await AssertProblemAsync(await client.GetAsync("/api/vaults"), HttpStatusCode.Unauthorized, "UNAUTHENTICATED");
+    }
+
+    [Fact]
     public async Task Invite_ByInvitedMember_Is403()
     {
         var id = await CreateAsync();
@@ -143,37 +154,5 @@ public sealed class VaultsApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(id, Assert.Single(mine.EnumerateArray()).GetProperty("id").GetGuid());
         Assert.Equal(finalized.GetProperty("iban").GetString(), one.GetProperty("iban").GetString());
         Assert.Equal(new[] { "VAULT_CREATED", "VAULT_MEMBER_INVITED", "VAULT_INVITATION_ACCEPTED", "VAULT_INVITATION_ACCEPTED", "VAULT_FINALIZED" }, _api.Audit.Actions);
-    }
-
-    [Fact]
-    public async Task DemoDeposit_Disabled_IsNotMapped()
-    {
-        var id = await CreateAsync();
-
-        var response = await As(_admin).PostAsJsonAsync($"/api/admin/vaults/{id}/deposit", new { amount = 100m });
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Empty(_api.Audit.Actions.Where(a => a == "VAULT_DEMO_DEPOSIT"));
-    }
-
-    [Fact]
-    public async Task DemoDeposit_Enabled_AddsToTheBalance()
-    {
-        await using var demo = new ApiFactory(_connectionString, ("Demo:EnableAdminEndpoints", "true"));
-        HttpClient Client(Guid user) => demo.ClientFor(user);
-        var created = await (await Client(_admin).PostAsJsonAsync("/api/vaults", new { name = "Fund", currency = "EUR", members = new[] { _laura, _tomas } }))
-            .Content.ReadFromJsonAsync<JsonElement>();
-        var id = created.GetProperty("id").GetGuid();
-        await Client(_laura).PostAsync($"/api/vaults/{id}/invitations/accept", null);
-        await Client(_tomas).PostAsync($"/api/vaults/{id}/invitations/accept", null);
-        await Client(_admin).PostAsync($"/api/vaults/{id}/finalize", null);
-
-        var response = await demo.CreateClient().PostAsJsonAsync($"/api/admin/vaults/{id}/deposit", new { amount = 1_850m });
-        var invalid = await demo.CreateClient().PostAsJsonAsync($"/api/admin/vaults/{id}/deposit", new { });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(1_850m, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("balance").GetDecimal());
-        await AssertProblemAsync(invalid, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
-        Assert.Equal(1_850m, (await Client(_laura).GetFromJsonAsync<JsonElement>($"/api/vaults/{id}")).GetProperty("availableBalance").GetDecimal());
     }
 }

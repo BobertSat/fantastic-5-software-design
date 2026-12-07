@@ -34,12 +34,16 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M006](ADR-M006-state-machine-and-auto-approval.md) | Mortgage state machine, state names and automatic approval | Proposed | Yes |
 | [M007](ADR-M007-application-request-fields.md) | The application request carries what scoring needs; the rate is chosen later | Proposed | Yes |
 | [M008](ADR-M008-fixed-rate-whole-term.md) | A fixed rate stays fixed for the whole term | Proposed | Gap filled |
+| [M011](ADR-M011-variable-recalculation-keeps-term.md) | Euribor is a set value; variable mortgages recalculate the installment and keep the term | Proposed | Gap filled |
+| [M012](ADR-M012-observer-subscription-flag.md) | The Observer's subscription is a persisted flag on the mortgage | Proposed | No |
+| [M013](ADR-M013-sca-scope.md) | TOTP (SCA) only for signing and early repayment | Proposed | Yes |
 | [M014](ADR-M014-credit-bureau-mock.md) | Deterministic, configurable credit-bureau mock | Proposed | Gap filled |
 | [M015](ADR-M015-income-proof.md) | Proof of income is a required document reference plus explicit consent | Proposed | Gap filled |
+| [M016](ADR-M016-money-movement-and-compensation.md) | Moving money across modules: save, call, commit, compensate | Proposed | Gap filled |
 | [M017](ADR-M017-current-user-and-kyc-placeholders.md) | Temporary current-user and KYC placeholders | Proposed | No |
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
 | [V001](ADR-V001-vault-and-member-states.md) | Vault and member states, and the approval threshold | Proposed | Yes |
-| [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the temporary gateway, and the vault API | Proposed | Yes |
+| [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the account gateway, and the vault API | Proposed | Yes |
 | [V003](ADR-V003-withdrawal-states.md) | Withdrawal request states | Proposed | Yes |
 | [V004](ADR-V004-approval-chain.md) | Approval chain for vault withdrawals | Proposed | Gap filled |
 | [V005](ADR-V005-withdrawal-api.md) | Withdrawal API, locking, notifications and a TOTP for every approver | Proposed | Yes |
@@ -63,13 +67,14 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
-| [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, identity and KYC placeholders, and down payment and first payment at approval | Proposed | Yes |
+| [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, current user and KYC, and down payment and first payment at approval | Proposed | Yes |
 | [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
 | [A001](ADR-A001-account-errors.md) | Account errors carry a code and become problem details | Proposed | Yes |
 | [A002](ADR-A002-accounts-persistence.md) | Accounts and the ledger in PostgreSQL | Proposed | Partly |
 | [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |
 | [A004](ADR-A004-transfers-chain-and-sepa.md) | Transfers as a Chain of Responsibility; SEPA is instant and EUR only | Proposed | Gap filled |
 | [A005](ADR-A005-composite-and-vault-accounts.md) | Composite totals per currency; vault money in a group account | Proposed | Yes |
+| [A006](ADR-A006-new-transfer-screen.md) | `[ + New Transfer ]` opens our own transfer screen | Proposed | Gap filled |
 | [P001](ADR-P001-card-payments.md) | Card payments through the API; round-up announced, not charged | Proposed | Yes |
 | [S001](ADR-S001-shared-identity-contracts.md) | Shared current-user and KYC-status contracts | Proposed | Gap filled |
 | [S002](ADR-S002-jwt-login-token.md) | The login token is a signed JWT | Proposed | Gap filled |

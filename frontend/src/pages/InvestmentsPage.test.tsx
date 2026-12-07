@@ -111,6 +111,80 @@ describe('investments', () => {
     expect(await screen.findByText('No orders yet.')).toBeInTheDocument();
   });
 
+  it('sells some units with a 2FA code, shows the estimate and refreshes', async () => {
+    let sold = false;
+    const calls = open({
+      'POST /api/investments/sales': () => {
+        sold = true;
+        return { status: 201, body: { id: 'o4', asset: 'BTC', side: 'Sell', amountEur: 40, priceEur: 80000, units: 0.0005, source: 'Manual', executedAt: '2026-12-06T12:00:00Z' } };
+      },
+      'GET /api/investments/orders?take=10': () => ({
+        status: 200,
+        body: sold ? [{ ...orders[0], id: 'o4', side: 'Sell' }] : orders,
+      }),
+    });
+    const form = await screen.findByRole('form', { name: 'Sell' });
+    const user = userEvent.setup();
+    await user.type(within(form).getByLabelText('Units to sell'), '0,0005');
+    expect(within(form).getByText(/About €40.00 at the current price/)).toBeInTheDocument();
+    await user.type(within(form).getByLabelText('Code from your authenticator app'), '123456');
+    await user.click(within(form).getByRole('button', { name: 'Sell' }));
+
+    expect(await within(form).findByRole('status')).toHaveTextContent('Sold 0.0005 BTC for €40.00 at €80,000.00.');
+    expect(calls.find((c) => c.url === '/api/investments/sales')?.body).toEqual({ asset: 'BTC', units: 0.0005, totpCode: '123456' });
+    expect(within(form).getByLabelText('Units to sell')).toHaveValue('');
+    expect(calls.filter((c) => c.url === '/api/investments/portfolio')).toHaveLength(2);
+    const latest = screen.getByRole('region', { name: 'Latest orders' });
+    expect(await within(latest).findByText('Sell')).toBeInTheDocument();
+  });
+
+  it('sells all of a holding and then has nothing left to sell', async () => {
+    let sold = false;
+    const calls = open({
+      'GET /api/investments/portfolio': () => ({ status: 200, body: sold ? { ...portfolio, holdings: [] } : portfolio }),
+      'POST /api/investments/sales': () => {
+        sold = true;
+        return { status: 201, body: { id: 'o5', asset: 'SPY', side: 'Sell', amountEur: 40, priceEur: 500, units: 0.08, source: 'Manual', executedAt: '2026-12-06T12:00:00Z' } };
+      },
+    });
+    const form = await screen.findByRole('form', { name: 'Sell' });
+    const user = userEvent.setup();
+    await user.selectOptions(within(form).getByLabelText('Asset'), 'SPY');
+    await user.click(within(form).getByLabelText('Sell all'));
+    expect(within(form).getByLabelText('Units to sell')).toBeDisabled();
+    expect(within(form).getByLabelText('Units to sell')).toHaveValue('0.08');
+    // The SPY price is only a last known one, so no estimate is shown.
+    expect(within(form).getByText(/Sold at the current price/)).toBeInTheDocument();
+    await user.type(within(form).getByLabelText('Code from your authenticator app'), '123456');
+    await user.click(within(form).getByRole('button', { name: 'Sell' }));
+
+    const sell = screen.getByRole('region', { name: 'Sell' });
+    expect(await within(sell).findByText('Nothing to sell yet.')).toBeInTheDocument();
+    expect(within(sell).getByRole('status')).toHaveTextContent('Sold 0.08 SPY for €40.00');
+    expect(calls.find((c) => c.url === '/api/investments/sales')?.body).toEqual({ asset: 'SPY', all: true, totpCode: '123456' });
+  });
+
+  it('explains a wrong sell code and shows other sell errors', async () => {
+    let attempt = 0;
+    open({
+      'POST /api/investments/sales': () =>
+        ++attempt === 1
+          ? problem(403, 'INVALID_TOTP')
+          : { status: 422, body: { title: 'Business rule failed', detail: 'You own only 0.00112345 BTC.', code: 'INSUFFICIENT_UNITS' } },
+    });
+    const form = await screen.findByRole('form', { name: 'Sell' });
+    const user = userEvent.setup();
+    await user.type(within(form).getByLabelText('Units to sell'), '1');
+    await user.type(within(form).getByLabelText('Code from your authenticator app'), '000000');
+    await user.click(within(form).getByRole('button', { name: 'Sell' }));
+    expect(await within(form).findByRole('alert')).toHaveTextContent('That code is not valid.');
+    expect(within(form).getByLabelText('Code from your authenticator app')).toHaveValue('');
+
+    await user.type(within(form).getByLabelText('Code from your authenticator app'), '123456');
+    await user.click(within(form).getByRole('button', { name: 'Sell' }));
+    expect(await within(form).findByText('You own only 0.00112345 BTC.')).toBeInTheDocument();
+  });
+
   it('keeps the other sections when one call fails', async () => {
     open({ 'GET /api/investments/portfolio': { status: 500, body: { title: 'Server error' } } });
     const p = screen.getByRole('region', { name: 'Portfolio' });

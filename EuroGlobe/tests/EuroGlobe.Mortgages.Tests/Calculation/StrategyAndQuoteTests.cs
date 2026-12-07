@@ -71,7 +71,7 @@ public sealed class StrategyAndQuoteTests
     [Fact]
     public async Task CentralBankAdapter_Mock_ReturnsConfiguredEuribor()
     {
-        var adapter = new CentralBankAdapter(Options.Create(new MortgageOptions { DefaultEuribor = 0.031m }));
+        var adapter = new ConfiguredCentralBankAdapter(Options.Create(new MortgageOptions { DefaultEuribor = 0.031m }));
 
         Assert.Equal(0.031m, await adapter.GetCurrentEuriborAsync(Ct));
     }

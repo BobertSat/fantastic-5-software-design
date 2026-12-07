@@ -63,6 +63,7 @@ public sealed class MortgageProblemDetailsAttribute : ExceptionFilterAttribute
         MortgageAccessDeniedException => StatusCodes.Status403Forbidden,
         MortgageNotFoundException => StatusCodes.Status404NotFound,
         InvalidMortgageStateException => StatusCodes.Status409Conflict,
+        MortgageConcurrencyException => StatusCodes.Status409Conflict,
         MortgageRuleViolationException => StatusCodes.Status422UnprocessableEntity,
         _ => null,
     };

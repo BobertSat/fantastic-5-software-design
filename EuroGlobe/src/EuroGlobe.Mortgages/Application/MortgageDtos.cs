@@ -75,6 +75,11 @@ public sealed class MortgageDetails
 
     public DateTimeOffset? SignedAt { get; init; }
 
+    public DateTimeOffset? DisbursedAt { get; init; }
+
+    /// <summary>Variable-rate mortgages follow Euribor changes after signing (Observer, ADR-M012).</summary>
+    public bool IsSubscribedToEuribor { get; init; }
+
     public DateTimeOffset? ClosedAt { get; init; }
 
     public required DateTimeOffset CreatedAt { get; init; }
@@ -150,4 +155,58 @@ public sealed class StateTransitionView
     public required DateTimeOffset At { get; init; }
 
     public required string Actor { get; init; }
+}
+
+/// <summary>SCR-08: choose fixed or variable. Can be changed until signing.</summary>
+public sealed class RateDecisionRequest
+{
+    public RateType? RateType { get; init; }
+}
+
+/// <summary>The chosen rate with its installment and totals.</summary>
+public sealed class RateDecisionResult
+{
+    public required Guid MortgageId { get; init; }
+
+    public required MortgageState State { get; init; }
+
+    public required RateType RateType { get; init; }
+
+    public required decimal AnnualRate { get; init; }
+
+    public decimal? Euribor { get; init; }
+
+    public decimal? Margin { get; init; }
+
+    public required decimal MonthlyPayment { get; init; }
+
+    public required decimal TotalInterest { get; init; }
+
+    public required decimal TotalCost { get; init; }
+}
+
+/// <summary>SCR-09: sign with the authenticator code (SCA, ADR-M013).</summary>
+public sealed class SignContractRequest
+{
+    public string? TotpCode { get; init; }
+}
+
+/// <summary>One row of the amortization schedule (SCR-10).</summary>
+public sealed class InstallmentView
+{
+    public required int Seq { get; init; }
+
+    public required DateOnly DueDate { get; init; }
+
+    public required decimal PrincipalPart { get; init; }
+
+    public required decimal InterestPart { get; init; }
+
+    public required decimal Amount { get; init; }
+
+    public required InstallmentStatus Status { get; init; }
+
+    public DateTimeOffset? PaidAt { get; init; }
+
+    public decimal? PaidAmount { get; init; }
 }

@@ -20,13 +20,16 @@ internal sealed class EfTransactionRepository(AccountsDbContext db) : ITransacti
     }
 
     public async Task<IReadOnlyList<Transaction>> ListByAccountAsync(Guid accountId, int take = 100, int skip = 0,
-        CancellationToken cancellationToken = default)
-        => await db.Transactions.AsNoTracking()
-            .Where(t => t.AccountId == accountId)
-            .OrderBy(t => EF.Property<long>(t, AccountsDbContext.Sequence))
+        bool newestFirst = false, CancellationToken cancellationToken = default)
+    {
+        var entries = db.Transactions.AsNoTracking().Where(t => t.AccountId == accountId);
+        return await (newestFirst
+                ? entries.OrderByDescending(t => EF.Property<long>(t, AccountsDbContext.Sequence))
+                : entries.OrderBy(t => EF.Property<long>(t, AccountsDbContext.Sequence)))
             .Skip(skip)
             .Take(take)
             .ToListAsync(cancellationToken);
+    }
 
     public Task<bool> HasReferenceAsync(Guid accountId, Guid reference, CancellationToken cancellationToken = default)
         => db.Transactions.AnyAsync(t => t.AccountId == accountId && t.Reference == reference, cancellationToken);

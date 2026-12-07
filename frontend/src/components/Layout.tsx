@@ -5,7 +5,9 @@ import type { UserProfile } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { signOut } = useAuth();
+  const { session, signOut } = useAuth();
+  // During onboarding (documents, then 2FA) the bank's pages aren't open yet, so their links are hidden.
+  const onboarding = session?.kycStatus === 'Pending';
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <>
       <header className="topbar">
         <span className="brand">EuroGlobe Bank</span>
-        <nav aria-label="Main">
+        <nav aria-label="Main" hidden={onboarding}>
           <NavLink to="/" end>
             Overview
           </NavLink>

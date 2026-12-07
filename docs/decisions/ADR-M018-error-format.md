@@ -29,7 +29,8 @@ A team-wide error middleware is an open request to member 2, so the mortgage mod
   | `MortgageAccessDeniedException` | 403 | `FORBIDDEN` |
   | `MortgageNotFoundException` | 404 | `MORTGAGE_NOT_FOUND` |
   | `InvalidMortgageStateException` | 409 | `INVALID_MORTGAGE_STATE` |
-  | `MortgageRuleViolationException` | 422 | specific: `KYC_NOT_VERIFIED`, `SCA_FAILED`, `INSUFFICIENT_FUNDS`, `AMOUNT_EXCEEDS_REMAINING` (new ones are added in the PR that introduces them) |
+  | `MortgageConcurrencyException` | 409 | `CONCURRENT_UPDATE`: another request changed the mortgage first; reload and retry (added in Phase 7) |
+  | `MortgageRuleViolationException` | 422 | specific: `KYC_NOT_VERIFIED`, `SCA_FAILED`, `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_CURRENCY_NOT_SUPPORTED`, `INSUFFICIENT_FUNDS`, `AMOUNT_EXCEEDS_REMAINING`. When the Accounts module refuses a money movement, its `AccountOperationException.Code` is passed through unchanged (ADR-M016). New codes are added in the PR that introduces them. |
 
 - Any other exception is left to the framework (500, no internals leaked). An unmapped `MortgageException` subtype is also left alone: a test makes forgetting a mapping visible instead of silently guessing a status.
 - The jobs admin endpoints (ADR-J006) already use the same shape and codes, for example `JOB_NOT_FOUND`.
