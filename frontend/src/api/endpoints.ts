@@ -2,6 +2,9 @@ import { apiRequest } from './client';
 import type {
   AccountView,
   AssetView,
+  CardPaymentReceipt,
+  CardPaymentRequest,
+  CardView,
   BuyRequest,
   DashboardView,
   KycDocumentKind,
@@ -59,6 +62,11 @@ export const getTransactions = (id: string) =>
 
 export const sendTransfer = (accountId: string, request: TransferRequest) =>
   apiRequest<TransferResult>('POST', `/api/accounts/${accountId}/transfers`, request);
+
+export const getCards = () => apiRequest<CardView[]>('GET', '/api/cards');
+
+export const payByCard = (cardId: string, request: CardPaymentRequest) =>
+  apiRequest<CardPaymentReceipt>('POST', `/api/cards/${cardId}/payments`, request);
 
 export const getAssets = () => apiRequest<AssetView[]>('GET', '/api/investments/assets');
 

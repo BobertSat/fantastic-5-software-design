@@ -5,13 +5,10 @@ import { getAccounts, sendTransfer } from '../api/endpoints';
 import type { AccountView } from '../api/types';
 import { useLoad } from '../api/useLoad';
 import { Section } from '../components/Section';
-import { iban, money } from '../format';
+import { iban, invalidAmount, money, parseAmount } from '../format';
 
 // The server refuses transfers from vault (group) accounts and accounts that are not active (ADR-A001, ADR-A005).
 const canSendFrom = (a: AccountView) => a.type !== 'Group' && a.status === 'Active';
-
-// Up to 2 decimals, with a dot or a comma: "25", "25.5", "25,50".
-const amountPattern = /^\d+([.,]\d{1,2})?$/;
 
 // Instant transfer, confirmed with a code from the authenticator app (2FA/SCA, ADR-A004).
 export function TransferPage() {
@@ -48,10 +45,10 @@ function TransferForm({ accounts, onSent }: { accounts: AccountView[]; onSent: (
     event.preventDefault();
     setError(null);
     setSent(null);
-    const value = Number(amount.trim().replace(',', '.'));
+    const value = parseAmount(amount);
     // Checked here, so a typo doesn't use up the authenticator code.
-    if (!amountPattern.test(amount.trim()) || value <= 0) {
-      setError('Enter an amount above 0 with at most 2 decimals, e.g. 25.50.');
+    if (value === null) {
+      setError(invalidAmount);
       return;
     }
     setBusy(true);
