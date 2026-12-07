@@ -43,7 +43,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M017](ADR-M017-current-user-and-kyc-placeholders.md) | Temporary current-user and KYC placeholders | Proposed | No |
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
 | [V001](ADR-V001-vault-and-member-states.md) | Vault and member states, and the approval threshold | Proposed | Yes |
-| [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the temporary gateway, and the vault API | Proposed | Yes |
+| [V002](ADR-V002-vault-money-gateway-and-api.md) | Vault money in a group account, the account gateway, and the vault API | Proposed | Yes |
 | [V003](ADR-V003-withdrawal-states.md) | Withdrawal request states | Proposed | Yes |
 | [V004](ADR-V004-approval-chain.md) | Approval chain for vault withdrawals | Proposed | Gap filled |
 | [V005](ADR-V005-withdrawal-api.md) | Withdrawal API, locking, notifications and a TOTP for every approver | Proposed | Yes |
@@ -67,7 +67,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [L001](ADR-L001-leasing-contract-states.md) | Leasing contract states: Draft, Active, Rejected, Closed | Proposed | Yes |
 | [L002](ADR-L002-monthly-fee-formula.md) | Monthly leasing fee formula and default pricing parameters | Proposed | Gap filled |
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
-| [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, identity and KYC placeholders, and down payment and first payment at approval | Proposed | Yes |
+| [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, current user and KYC, and down payment and first payment at approval | Proposed | Yes |
 | [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
 | [A001](ADR-A001-account-errors.md) | Account errors carry a code and become problem details | Proposed | Yes |
 | [A002](ADR-A002-accounts-persistence.md) | Accounts and the ledger in PostgreSQL | Proposed | Partly |

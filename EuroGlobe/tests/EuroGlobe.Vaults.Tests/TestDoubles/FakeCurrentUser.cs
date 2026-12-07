@@ -1,4 +1,4 @@
-using EuroGlobe.Vaults.Application;
+using EuroGlobe.Contracts.Interfaces;
 
 namespace EuroGlobe.Vaults.Tests.TestDoubles;
 

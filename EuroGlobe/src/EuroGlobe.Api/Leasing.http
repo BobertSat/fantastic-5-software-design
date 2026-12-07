@@ -1,0 +1,105 @@
+# Leasing demo (VS / Rider / VS Code REST Client), following SCR-11 to SCR-14.
+# Run the API in Development with a local PostgreSQL (ADR-J005) and Demo:EnableAdminEndpoints=true (ADR-J006).
+# First do Identity.http: register, log in, set up 2FA (that makes you Verified and opens your primary EUR account),
+# then paste the token here. Ids come from the responses below.
+
+@baseUrl = http://localhost:5000
+@token = paste-the-token-from-login-here
+@accountId = paste-your-primary-account-id-here
+@leasingId = paste-the-quote-id-here
+
+### 1. Fund your primary account (Development demo deposit) -> 200; the Audi needs 6,048.42 at approval
+POST {{baseUrl}}/api/admin/accounts/{{accountId}}/deposit
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": 10000.00 }
+
+### 2. Car catalog (SCR-11)
+GET {{baseUrl}}/api/leasing/vehicles
+Authorization: Bearer {{token}}
+
+### 3. Quote the spec example (SCR-12): Audi Q4, 36 months, 20,000 km, Full Kasko, 5,620 down -> 201 Draft, 428.42 / month
+# Copy the returned id into @leasingId.
+POST {{baseUrl}}/api/leasing
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicleId": "3f1c2a90-6b1e-4c2e-9a51-0a7d4e5b1001",
+  "accountId": "{{accountId}}",
+  "termMonths": 36,
+  "annualKm": 20000,
+  "downPayment": 5620.00,
+  "insurance": "FullKasko",
+  "extendedWarranty": false,
+  "travelCoverage": false
+}
+
+### 4. Wrong code -> 403 INVALID_TOTP; nothing is charged and the quote stays Draft
+POST {{baseUrl}}/api/leasing/{{leasingId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "totpCode": "000000" }
+
+### 5. Approve with a fresh code from your authenticator app (SCR-13) -> 200 Active
+# The down payment and payment 1 are taken together; nextBillingDate is one month later.
+POST {{baseUrl}}/api/leasing/{{leasingId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "totpCode": "123456" }
+
+### 6. My leases (SCR-14)
+GET {{baseUrl}}/api/leasing
+Authorization: Bearer {{token}}
+
+### 7. Porsche Taycan (120,000) -> quote, then approve: 200 Rejected "Insurer declined: vehicle value above insurable limit"
+POST {{baseUrl}}/api/leasing
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicleId": "3f1c2a90-6b1e-4c2e-9a51-0a7d4e5b1003",
+  "accountId": "{{accountId}}",
+  "termMonths": 48,
+  "annualKm": 15000,
+  "downPayment": 0,
+  "insurance": "FullKasko",
+  "extendedWarranty": false,
+  "travelCoverage": false
+}
+
+### 8. Approve the Porsche quote (put its id in the URL) -> Rejected by the insurer, no money taken
+POST {{baseUrl}}/api/leasing/{{leasingId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "totpCode": "123456" }
+
+### 9. Volkswagen ID.4 (no stock) -> quote, then approve: 200 Rejected "Dealer: vehicle not available"
+POST {{baseUrl}}/api/leasing
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicleId": "3f1c2a90-6b1e-4c2e-9a51-0a7d4e5b1004",
+  "accountId": "{{accountId}}",
+  "termMonths": 36,
+  "annualKm": 15000,
+  "downPayment": 0,
+  "insurance": "Franchise",
+  "extendedWarranty": false,
+  "travelCoverage": false
+}
+
+### 10. Approve the VW quote (put its id in the URL) -> Rejected by the dealer, no money taken
+POST {{baseUrl}}/api/leasing/{{leasingId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "totpCode": "123456" }
+
+### 11. Without a token -> 401 UNAUTHENTICATED
+GET {{baseUrl}}/api/leasing

@@ -1,8 +1,8 @@
 namespace EuroGlobe.Vaults.Application;
 
 /// <summary>
-/// Exactly what the vault needs from its group account in the accounts module (ADR-V002). Only the registration
-/// changes when Contracts can open group accounts and pay out reserved funds.
+/// Exactly what the vault needs from its group account in the accounts module (ADR-V002), so the vault's
+/// services and approval chain depend on this, not on how the accounts module reports errors.
 /// </summary>
 public interface IVaultAccountGateway
 {
@@ -21,12 +21,6 @@ public interface IVaultAccountGateway
 }
 
 public sealed record VaultAccount(Guid AccountId, string Iban);
-
-// Only the temporary in-memory gateway can do this; the demo deposit endpoint uses it.
-public interface IVaultDemoFunding
-{
-    Task DepositAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default);
-}
 
 // What the account refused, independent of how the accounts module reports it.
 public sealed class VaultAccountException(string code, string message) : Exception(message)

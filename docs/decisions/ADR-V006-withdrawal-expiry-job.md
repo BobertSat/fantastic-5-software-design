@@ -1,7 +1,7 @@
 # ADR-V006: Withdrawal expiry job
 
 - **Status:** Proposed
-- **Date:** 2026-12-02
+- **Date:** 2026-12-02. **Updated 2026-12-06:** releases go to the real accounts module (ADR-V002); the risk below still applies.
 - **Area / owner:** Shared Vaults / member 4
 - **Spec deviation:** Gap filled (the spec says requests expire automatically, not how)
 
@@ -36,7 +36,8 @@
 - **A double release after a crash.** If the process dies after the release but before the commit, the request is still Pending, and the next run releases its amount again. Reservations in Contracts are per account, not per request, so the second release would take money reserved for another request.
   - The window is a single commit.
   - The audit log shows a missing `VAULT_WITHDRAWAL_EXPIRED` entry for a released amount.
-  - It goes away once the account module supports reservations per reference.
+  - It goes away once the accounts module supports reservations per reference; the payouts already have one (ADR-V002), the reservations don't.
+- **Releasing more than is reserved** makes the accounts module throw a plain `InvalidOperationException`, not an `AccountOperationException`, so the job doesn't report it per request: the whole run fails, and every later run fails on the same request until it is fixed by hand. Asked member 2 to change it (ADR-V002).
 
 ## Differences from the spec
 

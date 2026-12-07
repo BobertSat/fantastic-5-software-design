@@ -1,7 +1,7 @@
 # ADR-V005: Withdrawal API, locking, notifications and a TOTP for every approver
 
 - **Status:** Proposed
-- **Date:** 2026-12-02
+- **Date:** 2026-12-02. **Updated 2026-12-06:** payouts go through the real accounts module (ADR-V002); the double-payout risk below is solved.
 - **Area / owner:** Shared Vaults / member 4
 - **Spec deviation:** Yes. See "Differences from the spec".
 
@@ -89,5 +89,4 @@
   - Double execution is impossible by construction, and a test proves it with two simultaneous approvals.
   - Every refusal has a code, and every outcome is audited.
 - Bad / costs:
-  - With the temporary gateway (ADR-V002), "executed" money doesn't really leave the bank.
-  - If the app crashes after the payout but before the commit, the money is paid and the request is still `Pending`. The payment's reference (the request id) makes this visible; the real gateway should make `TransferReservedAsync` idempotent per reference.
+  - If the app crashes after the payout but before the commit, the money is paid and the request is still `Pending`. The accounts module pays a reference only once, so a retried vote can't pay twice. But the retry's balance check then finds the money no longer reserved: the chain stops, and releasing the amount fails (the accounts module throws a plain `InvalidOperationException`, see ADR-V002), so the call returns 500 and the request stays `Pending` until someone looks at it. The payment's reference (the request id) shows what happened.

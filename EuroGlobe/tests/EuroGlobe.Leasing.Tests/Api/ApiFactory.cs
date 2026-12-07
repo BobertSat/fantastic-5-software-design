@@ -1,9 +1,12 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Leasing.Tests.TestDoubles;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EuroGlobe.Leasing.Tests.Api;
 
@@ -18,6 +21,9 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
     };
 
     private readonly Action<IServiceCollection>? _testServices;
+
+    // On by default: the test names the user in TestHeaderCurrentUser's header instead of logging in.
+    public bool UseTestUser { get; init; } = true;
 
     public ApiFactory(string connectionString = "", Action<IServiceCollection>? testServices = null, params (string Key, string Value)[] overrides)
     {
@@ -38,10 +44,16 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
             builder.UseSetting(key, value);
         }
 
-        if (_testServices is not null)
+        builder.ConfigureTestServices(services =>
         {
-            builder.ConfigureTestServices(_testServices);
-        }
+            if (UseTestUser)
+            {
+                services.RemoveAll<ICurrentUser>();
+                services.AddScoped<ICurrentUser, TestHeaderCurrentUser>();
+            }
+
+            _testServices?.Invoke(services);
+        });
     }
 
     public static async Task<JsonElement> ReadProblemAsync(HttpResponseMessage response)
