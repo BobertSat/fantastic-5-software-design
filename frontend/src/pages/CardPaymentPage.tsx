@@ -5,7 +5,7 @@ import { getAccounts, getCards, payByCard } from '../api/endpoints';
 import type { AccountView, CardPaymentReceipt, CardView } from '../api/types';
 import { useLoad } from '../api/useLoad';
 import { Section } from '../components/Section';
-import { money } from '../format';
+import { invalidAmount, money, parseAmount } from '../format';
 
 // A card payment at a shop (stands in for the card terminal, ADR-P001), then the SCR-22 receipt.
 export function CardPaymentPage() {
@@ -21,8 +21,15 @@ export function CardPaymentPage() {
         {receipt ? (
           <Receipt receipt={receipt.value} accountId={receipt.accountId} onNew={() => setReceipt(null)} />
         ) : (
-          <Section error={cards.error ?? accounts.error} loaded={cards.data && accounts.data && { cards: cards.data, accounts: accounts.data }}>
-            {(d) => <PaymentForm cards={d.cards} accounts={d.accounts} onPaid={(value, accountId) => setReceipt({ value, accountId })} />}
+          <Section error={cards.error} loaded={cards.data}>
+            {(c) => (
+              <PaymentForm
+                cards={c}
+                accounts={accounts.data}
+                accountsError={accounts.error}
+                onPaid={(value, accountId) => setReceipt({ value, accountId })}
+              />
+            )}
           </Section>
         )}
       </section>
@@ -30,13 +37,16 @@ export function CardPaymentPage() {
   );
 }
 
+// The accounts are only needed for the card's currency, so the form shows as soon as the cards are loaded.
 function PaymentForm({
   cards,
   accounts,
+  accountsError,
   onPaid,
 }: {
   cards: CardView[];
-  accounts: AccountView[];
+  accounts?: AccountView[];
+  accountsError?: string;
   onPaid: (receipt: CardPaymentReceipt, accountId: string) => void;
 }) {
   const [cardId, setCardId] = useState(cards[0]?.id ?? '');
@@ -49,15 +59,23 @@ function PaymentForm({
     return <p className="muted">You have no card yet.</p>;
   }
   const card = cards.find((c) => c.id === cardId) ?? cards[0];
-  // The card's account decides the currency; EUR if the account is not in the list.
-  const currency = accounts.find((a) => a.id === card.accountId)?.currency ?? 'EUR';
+  // The card's account decides the currency. Without it there is no paying: guessing could charge EUR on a USD card.
+  const currency = accounts?.find((a) => a.id === card.accountId)?.currency;
+  const currencyProblem = accountsError
+    ? `The card's currency is unknown, because your accounts couldn't be loaded: ${accountsError}`
+    : accounts && !currency && "The card's currency is unknown, because its account wasn't found.";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    const value = parseAmount(amount);
+    if (value === null) {
+      setError(invalidAmount);
+      return;
+    }
     setBusy(true);
     try {
-      const receipt = await payByCard(card.id, { amount: Number(amount.replace(',', '.')), currency, merchant });
+      const receipt = await payByCard(card.id, { amount: value, currency: currency!, merchant });
       onPaid(receipt, card.accountId);
     } catch (e) {
       setError(errorMessage(e));
@@ -83,15 +101,20 @@ function PaymentForm({
         <input required value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="Caffeine Roasters Vilnius" />
       </label>
       <label>
-        Amount in {currency}
+        Amount{currency && ` in ${currency}`}
         <input inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
+      {currencyProblem && (
+        <p className="error" role="alert">
+          {currencyProblem}
+        </p>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy}>
+      <button type="submit" disabled={busy || !currency}>
         {busy ? 'Paying…' : 'Pay'}
       </button>
     </form>

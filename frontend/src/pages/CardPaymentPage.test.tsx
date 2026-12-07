@@ -71,6 +71,35 @@ describe('card payment', () => {
     expect(within(form).getByRole('button', { name: 'Pay' })).toBeEnabled();
   });
 
+  it.each(['1,000.50', '1 000', 'abc', '0', '-5', '2.345'])('refuses the amount "%s" without calling the API', async (amount) => {
+    const calls = open();
+    const form = await screen.findByRole('form', { name: 'Pay by card' });
+    await pay(form, 'Shop', amount);
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Enter an amount above 0 with at most 2 decimals, e.g. 25.50.');
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it("doesn't guess a currency when the card's account is not in my accounts", async () => {
+    open({ 'GET /api/cards': { status: 200, body: [card('c9', 'gone', '****9999')] } });
+    const form = await screen.findByRole('form', { name: 'Pay by card' });
+
+    expect(within(form).getByRole('alert')).toHaveTextContent("The card's currency is unknown, because its account wasn't found.");
+    expect(within(form).getByLabelText('Amount')).toBeInTheDocument();
+    expect(within(form).getByRole('button', { name: 'Pay' })).toBeDisabled();
+  });
+
+  it('still shows the form when my accounts cannot be loaded, but without paying', async () => {
+    open({ 'GET /api/accounts': problem(500, 'INTERNAL', 'Something went wrong.') });
+    const form = await screen.findByRole('form', { name: 'Pay by card' });
+
+    expect(within(form).getAllByRole('option')).toHaveLength(3);
+    expect(await within(form).findByRole('alert')).toHaveTextContent(
+      "The card's currency is unknown, because your accounts couldn't be loaded: Something went wrong.",
+    );
+    expect(within(form).getByRole('button', { name: 'Pay' })).toBeDisabled();
+  });
+
   it('says so when I have no card', async () => {
     open({ 'GET /api/cards': { status: 200, body: [] } });
     expect(await screen.findByText('You have no card yet.')).toBeInTheDocument();
