@@ -34,8 +34,12 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M006](ADR-M006-state-machine-and-auto-approval.md) | Mortgage state machine, state names and automatic approval | Proposed | Yes |
 | [M007](ADR-M007-application-request-fields.md) | The application request carries what scoring needs; the rate is chosen later | Proposed | Yes |
 | [M008](ADR-M008-fixed-rate-whole-term.md) | A fixed rate stays fixed for the whole term | Proposed | Gap filled |
+| [M011](ADR-M011-variable-recalculation-keeps-term.md) | Euribor is a set value; variable mortgages recalculate the installment and keep the term | Proposed | Gap filled |
+| [M012](ADR-M012-observer-subscription-flag.md) | The Observer's subscription is a persisted flag on the mortgage | Proposed | No |
+| [M013](ADR-M013-sca-scope.md) | TOTP (SCA) only for signing and early repayment | Proposed | Yes |
 | [M014](ADR-M014-credit-bureau-mock.md) | Deterministic, configurable credit-bureau mock | Proposed | Gap filled |
 | [M015](ADR-M015-income-proof.md) | Proof of income is a required document reference plus explicit consent | Proposed | Gap filled |
+| [M016](ADR-M016-money-movement-and-compensation.md) | Moving money across modules: save, call, commit, compensate | Proposed | Gap filled |
 | [M017](ADR-M017-current-user-and-kyc-placeholders.md) | Temporary current-user and KYC placeholders | Proposed | No |
 | [M018](ADR-M018-error-format.md) | Errors as RFC 7807 problem details with a machine-readable `code` | Proposed | Yes |
 | [V001](ADR-V001-vault-and-member-states.md) | Vault and member states, and the approval threshold | Proposed | Yes |

@@ -40,6 +40,10 @@ public sealed class InvalidMortgageStateException(MortgageState state, string ac
     public string Action { get; } = action;
 }
 
+/// <summary>409: someone else changed the mortgage at the same time; reload and try again.</summary>
+public sealed class MortgageConcurrencyException()
+    : MortgageException("CONCURRENT_UPDATE", "The mortgage was changed by another request. Reload it and try again.");
+
 /// <summary>
 /// 422: a business rule failed, e.g. <c>KYC_NOT_VERIFIED</c>, <c>SCA_FAILED</c>, <c>INSUFFICIENT_FUNDS</c>.
 /// </summary>

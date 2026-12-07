@@ -30,7 +30,7 @@ public static class MortgagesModule
 
         // The app must still start without a database (teammates without Docker); only using it fails.
         var connectionString = configuration.GetConnectionString(ConnectionStringName);
-        services.AddDbContext<MortgagesDbContext>(db =>
+        services.AddDbContext<MortgagesDbContext>((sp, db) =>
         {
             if (string.IsNullOrWhiteSpace(connectionString))
             {
@@ -38,15 +38,26 @@ public static class MortgagesModule
             }
 
             db.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", MortgagesDbContext.Schema))
-                .UseSnakeCaseNamingConvention();
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(sp.GetServices<IMortgagesDbInterceptor>());
         });
 
         services.AddHttpContextAccessor();
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
         services.TryAddSingleton<IMortgageKycGate, AlwaysVerifiedKycGate>();
 
-        // Scoped: from Phase 8 the central bank adapter reads Euribor from the database.
-        services.TryAddScoped<ICentralBankAdapter, CentralBankAdapter>();
+        // Euribor comes from the database (set by the admin endpoint); without a database, from configuration.
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            services.TryAddScoped<ICentralBankAdapter, ConfiguredCentralBankAdapter>();
+        }
+        else
+        {
+            services.TryAddScoped<ICentralBankAdapter, CentralBankAdapter>();
+        }
+
+        services.TryAddScoped<IEuriborPublisher, EuriborPublisher>();
+        services.TryAddScoped<IEuriborService, EuriborService>();
         services.TryAddScoped<InterestStrategyFactory>();
         services.TryAddScoped<IMortgageQuoteService, MortgageQuoteService>();
 
@@ -62,7 +73,11 @@ public static class MortgagesModule
         services.TryAddScoped<MortgageScorer>();
 
         // Needs IAccountService and IAuditLog (Accounts module) and IClock (AddEuroGlobeJobs).
+        services.TryAddScoped<MortgageAccess>();
+        services.TryAddScoped<MortgageAudit>();
         services.TryAddScoped<IMortgageService, MortgageService>();
+        // Also needs IScaService (Identity module).
+        services.TryAddScoped<IMortgageContractService, MortgageContractService>();
 
         return services;
     }
