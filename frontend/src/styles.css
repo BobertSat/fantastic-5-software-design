@@ -84,6 +84,7 @@ button.secondary { background: #fff; color: var(--accent); border: 1px solid var
 .topbar nav { display: flex; gap: 1rem; margin-left: 1rem; }
 .topbar nav a { color: var(--muted); text-decoration: none; }
 .topbar nav a.active { color: var(--accent); font-weight: 600; }
+.topbar nav[hidden] { display: none; }
 .success { color: var(--gain); }
 .split { display: flex; align-items: center; gap: 0.5rem; color: inherit; }
 .split span:first-child { flex: 1; }

@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { getDocuments, getProfile, uploadDocument } from '../api/endpoints';
 import type { KycDocumentKind, KycDocumentView, LegalType } from '../api/types';
 import { useLoad } from '../api/useLoad';
+import { useAuth } from '../auth/AuthContext';
 import { Section } from '../components/Section';
 
 // Onboarding step between registration (SCR-01A/B/C) and 2FA (SCR-02): the document uploads of the SCR-01 screens
@@ -31,10 +32,48 @@ const slots: Record<LegalType, Slot[]> = {
   Business: [{ kind: 'RegistryExtract', label: 'Certificate: registry extract', required: true }],
 };
 
+/** The required documents this user hasn't uploaded yet. */
+function missingRequired(legalType: LegalType, uploaded: KycDocumentView[]) {
+  return slots[legalType].filter((s) => s.required && !latest(uploaded, s.kind));
+}
+
+/**
+ * Where the 2FA setup page should send this user: back to the documents, on to the bank when 2FA is already on, or
+ * stay for the setup. When the check itself fails it says '2fa' and the page carries on with its own error handling.
+ */
+export async function nextOnboardingStep(): Promise<'documents' | '2fa' | 'done'> {
+  try {
+    // Both at once: one round trip instead of two before the 2FA page appears.
+    const [profile, documents] = await Promise.all([getProfile(), getDocuments()]);
+    if (profile.twoFactorEnabled) {
+      return 'done';
+    }
+    if (profile.kycStatus === 'Pending' && missingRequired(profile.legalType, documents).length > 0) {
+      return 'documents';
+    }
+  } catch {
+    // Fall through to the setup.
+  }
+  return '2fa';
+}
+
 export function OnboardingDocumentsPage() {
   const profile = useLoad(getProfile);
   const documents = useLoad(getDocuments);
   const navigate = useNavigate();
+  const { session, markVerified } = useAuth();
+
+  // Onboarding is done (maybe in another tab): nothing to upload here any more. The session learns it first, so the
+  // onboarding guard doesn't send the user straight back.
+  const verified = profile.data !== undefined && profile.data.kycStatus !== 'Pending';
+  useEffect(() => {
+    if (verified) {
+      markVerified();
+    }
+  }, [verified, markVerified]);
+  if (verified) {
+    return session?.kycStatus === 'Pending' ? <p className="muted">Loading…</p> : <Navigate to="/" replace />;
+  }
 
   return (
     <div className="setup">
@@ -48,7 +87,7 @@ export function OnboardingDocumentsPage() {
           loaded={profile.data && documents.data ? { legalType: profile.data.legalType, uploaded: documents.data } : undefined}
         >
           {({ legalType, uploaded }) => {
-            const missing = slots[legalType].filter((s) => s.required && !latest(uploaded, s.kind));
+            const missing = missingRequired(legalType, uploaded);
             return (
               <>
                 {slots[legalType].map((slot) => (
