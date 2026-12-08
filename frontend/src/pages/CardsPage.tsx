@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { errorMessage } from '../api/client';
+import { ApiError, errorMessage } from '../api/client';
 import {
   cancelCard,
   changeCardLimit,
@@ -137,7 +137,8 @@ function CardPanel({ card, onChanged }: { card: CardView; onChanged: () => void 
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function run(action: () => Promise<unknown>, done: string) {
+  /** True when it worked, otherwise the API's error code (or 'ERROR'), so a form can react to it. */
+  async function run(action: () => Promise<unknown>, done: string): Promise<true | string> {
     setError(null);
     setNotice(null);
     setBusy(true);
@@ -149,7 +150,12 @@ function CardPanel({ card, onChanged }: { card: CardView; onChanged: () => void 
       return true;
     } catch (e) {
       setError(errorMessage(e));
-      return false;
+      const code = e instanceof ApiError && e.code ? e.code : 'ERROR';
+      // The card may have changed elsewhere (e.g. its limit in another tab): show what the server has now.
+      if (code === 'SCA_FAILED') {
+        onChanged();
+      }
+      return code;
     } finally {
       setBusy(false);
     }
@@ -252,12 +258,14 @@ function CodeField({ value, onChange }: { value: string; onChange: (value: strin
 }
 
 // Raising the limit needs the 2FA code (SCA), lowering it doesn't (ADR-S006).
-function LimitForm({ card, busy, onSubmit }: { card: CardView; busy: boolean; onSubmit: (limit: number, code?: string) => Promise<boolean> }) {
+function LimitForm({ card, busy, onSubmit }: { card: CardView; busy: boolean; onSubmit: (limit: number, code?: string) => Promise<true | string> }) {
   const [limit, setLimit] = useState(String(card.dailyLimit));
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  // Set when the server asked for the code although the limit on screen said lowering (it changed elsewhere).
+  const [codeRequired, setCodeRequired] = useState(false);
   const value = parseAmount(limit);
-  const raising = value !== null && value > card.dailyLimit;
+  const raising = codeRequired || (value !== null && value > card.dailyLimit);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -266,8 +274,12 @@ function LimitForm({ card, busy, onSubmit }: { card: CardView; busy: boolean; on
     if (issue || value === null) {
       return;
     }
-    if (!(await onSubmit(value, raising ? code : undefined))) {
+    const result = await onSubmit(value, raising ? code : undefined);
+    if (result !== true) {
       setCode('');
+      if (result === 'SCA_FAILED') {
+        setCodeRequired(true);
+      }
     }
   }
 
@@ -290,7 +302,7 @@ function LimitForm({ card, busy, onSubmit }: { card: CardView; busy: boolean; on
   );
 }
 
-function PinForm({ busy, onSubmit }: { busy: boolean; onSubmit: (pin: string, code: string) => Promise<boolean> }) {
+function PinForm({ busy, onSubmit }: { busy: boolean; onSubmit: (pin: string, code: string) => Promise<true | string> }) {
   const [pin, setPin] = useState('');
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -302,7 +314,7 @@ function PinForm({ busy, onSubmit }: { busy: boolean; onSubmit: (pin: string, co
     if (issue) {
       return;
     }
-    if (!(await onSubmit(pin, code))) {
+    if ((await onSubmit(pin, code)) !== true) {
       setCode('');
     }
   }

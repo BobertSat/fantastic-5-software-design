@@ -146,6 +146,39 @@ describe('cards (SCR-21)', () => {
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ dailyLimit: 2000, totpCode: '123456' });
   });
 
+  it('asks for the code when the limit was lowered elsewhere, so what looks like lowering is really raising', async () => {
+    // The screen still says 1,500 but the server already has 500 (changed in another tab): 1,000 is a raise.
+    let serverLimit = 1500;
+    const calls = open({
+      'GET /api/cards': () => ({ status: 200, body: [{ ...physical, dailyLimit: serverLimit }] }),
+      'PUT /api/cards/c1/limit': ({ body }) => {
+        const request = body as { dailyLimit: number; totpCode?: string };
+        if (!request.totpCode) {
+          return problem(422, 'SCA_FAILED', 'Confirm with a valid code from your authenticator app.');
+        }
+        serverLimit = request.dailyLimit;
+        return { status: 200, body: { ...physical, dailyLimit: serverLimit } };
+      },
+    });
+    const card = await panel('Physical debit ..5592');
+    serverLimit = 500;
+    const user = userEvent.setup();
+    await user.click(within(card).getByRole('button', { name: 'Change limit' }));
+    const form = within(card).getByRole('form', { name: 'Change limit' });
+    await user.clear(within(form).getByLabelText(/New daily limit/));
+    await user.type(within(form).getByLabelText(/New daily limit/), '1000');
+    expect(within(form).queryByLabelText('Code from your authenticator app')).not.toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Save limit' }));
+
+    // Refused: the code field appears to retry, and the card shows the limit the server really has.
+    expect(await within(card).findByText('Confirm with a valid code from your authenticator app.')).toBeInTheDocument();
+    expect(await within(card).findByText(/Limit: €500.00\/day/)).toBeInTheDocument();
+    await user.type(within(form).getByLabelText('Code from your authenticator app'), '123456');
+    await user.click(within(form).getByRole('button', { name: 'Save limit' }));
+    expect(await within(card).findByRole('status')).toHaveTextContent('Daily limit is now €1,000.00.');
+    expect(calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ dailyLimit: 1000 }, { dailyLimit: 1000, totpCode: '123456' }]);
+  });
+
   it('changes the PIN with a 2FA code, refusing weak PINs before calling the API', async () => {
     let attempt = 0;
     const calls = open({
