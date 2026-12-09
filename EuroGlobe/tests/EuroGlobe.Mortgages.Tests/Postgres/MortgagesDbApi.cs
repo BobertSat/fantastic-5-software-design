@@ -28,6 +28,9 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
 
     public FakeClock Clock { get; } = new(Start);
 
+    /// <summary>False: keep the app's own clock (e.g. the simulated clock with Jobs:UseSimulatedClock).</summary>
+    public bool UseFakeClock { get; init; } = true;
+
     public FakeScaService Sca { get; } = new();
 
     public FailingCommitInterceptor Commits { get; } = new();
@@ -48,7 +51,11 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
             services.AddSingleton<IAccountService>(Accounts);
             services.AddSingleton<IAuditLog>(Audit);
             services.AddSingleton<IMortgageKycGate>(Kyc);
-            services.AddSingleton<IClock>(Clock);
+            if (UseFakeClock)
+            {
+                services.AddSingleton<IClock>(Clock);
+            }
+
             services.AddSingleton<IScaService>(Sca);
             services.AddSingleton<IMortgagesDbInterceptor>(Commits);
         });
@@ -112,4 +119,27 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
         await action(db);
         await db.SaveChangesAsync();
     }
+
+    /// <summary>Runs the daily repayment job now, through the jobs admin endpoint (needs Database:MigrateOnStartup=true for the jobs tables).</summary>
+    public async Task<System.Text.Json.JsonElement> RunRepaymentJobAsync()
+    {
+        var response = await CreateClient().PostAsync("/api/admin/jobs/mortgage-repayments/run", null);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+    }
+
+    public async Task<HttpResponseMessage> PayDueAsync(Guid userId, Guid mortgageId) =>
+        await ClientFor(userId).PostAsync($"/api/mortgages/{mortgageId}/payments", null);
+
+    public async Task<System.Text.Json.JsonElement> DetailsAsync(Guid userId, Guid mortgageId) =>
+        await ClientFor(userId).GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/mortgages/{mortgageId}");
+
+    public async Task<List<System.Text.Json.JsonElement>> ScheduleAsync(Guid userId, Guid mortgageId) =>
+        (await ClientFor(userId).GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/mortgages/{mortgageId}/schedule")).EnumerateArray().ToList();
+
+    public async Task<HttpResponseMessage> PreviewEarlyRepaymentAsync(Guid userId, Guid mortgageId, string amount) =>
+        await ClientFor(userId).GetAsync($"/api/mortgages/{mortgageId}/amortize/preview?amount={amount}");
+
+    public async Task<HttpResponseMessage> RepayEarlyAsync(Guid userId, Guid mortgageId, decimal? amount, string? mode, string? totpCode = FakeScaService.ValidCode) =>
+        await ClientFor(userId).PostAsJsonAsync($"/api/mortgages/{mortgageId}/amortize", new { amount, mode, totpCode });
 }

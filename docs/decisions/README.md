@@ -34,6 +34,8 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [M006](ADR-M006-state-machine-and-auto-approval.md) | Mortgage state machine, state names and automatic approval | Proposed | Yes |
 | [M007](ADR-M007-application-request-fields.md) | The application request carries what scoring needs; the rate is chosen later | Proposed | Yes |
 | [M008](ADR-M008-fixed-rate-whole-term.md) | A fixed rate stays fixed for the whole term | Proposed | Gap filled |
+| [M009](ADR-M009-repayment-and-delinquency.md) | Daily automatic repayment; Delinquent on the due date; back to Active when paid | Proposed | Gap filled |
+| [M010](ADR-M010-termination.md) | Termination after 90 days Delinquent, or by an admin; only from Delinquent | Proposed | Gap filled |
 | [M011](ADR-M011-variable-recalculation-keeps-term.md) | Euribor is a set value; variable mortgages recalculate the installment and keep the term | Proposed | Gap filled |
 | [M012](ADR-M012-observer-subscription-flag.md) | The Observer's subscription is a persisted flag on the mortgage | Proposed | No |
 | [M013](ADR-M013-sca-scope.md) | TOTP (SCA) only for signing and early repayment | Proposed | Yes |
@@ -50,6 +52,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [V006](ADR-V006-withdrawal-expiry-job.md) | Withdrawal expiry job | Proposed | Gap filled |
 | [M019](ADR-M019-added-mortgage-endpoints.md) | Mortgage endpoints added beyond the spec (running list) | Proposed | Yes |
 | [M020](ADR-M020-limits-no-fees-due-day.md) | Amount and term limits, no fees, due day clamped to 28 | Proposed | Gap filled |
+| [M021](ADR-M021-early-repayment.md) | Early repayment: two modes, Active only, nothing due, recorded per repayment | Proposed | Yes |
 | [I001](ADR-I001-investments-as-module.md) | Investments as an isolated module, not a separate microservice | Proposed | Yes |
 | [I002](ADR-I002-strategy-allocation-and-price-sources.md) | Strategy pattern for round-up allocation and price sources | Proposed | Gap filled |
 | [I003](ADR-I003-market-price-fallback.md) | Market price with timeout and last-known-price fallback | Proposed | Gap filled |

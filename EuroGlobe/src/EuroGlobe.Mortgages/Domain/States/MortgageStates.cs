@@ -22,6 +22,8 @@ internal abstract class MortgageStateBase
 
     public virtual void EnsureCanRepayEarly(Mortgage mortgage) => throw Denied("repay early");
 
+    public virtual void EnsureCanPayInstallments(Mortgage mortgage) => throw Denied("pay installments of");
+
     public virtual void CloseRepaid(Mortgage mortgage, StateChange change) => throw Denied("close");
 
     public virtual void Terminate(Mortgage mortgage, StateChange change) => throw Denied("terminate");
@@ -78,6 +80,10 @@ internal sealed class ActiveState : MortgageStateBase
     {
     }
 
+    public override void EnsureCanPayInstallments(Mortgage mortgage)
+    {
+    }
+
     public override void CloseRepaid(Mortgage mortgage, StateChange change)
     {
         mortgage.MarkClosed(ClosureReason.Repaid, change.At);
@@ -89,6 +95,10 @@ internal sealed class ActiveState : MortgageStateBase
 internal sealed class DelinquentState : MortgageStateBase
 {
     public override MortgageState Name => MortgageState.Delinquent;
+
+    public override void EnsureCanPayInstallments(Mortgage mortgage)
+    {
+    }
 
     public override void Regularize(Mortgage mortgage, StateChange change)
     {

@@ -167,3 +167,49 @@ Content-Type: application/json
 ### See the effect on a variable mortgage (sign it with "Variable" above first)
 GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}
 X-User-Id: {{userId}}
+
+# ---------------------------------------------------------------------------------------------------
+# Repayments (ADR-M009, M010). Demo: needs Jobs:UseSimulatedClock=true and Demo:EnableAdminEndpoints=true.
+# Advance the clock past the first due date, run the daily job, then pay what is overdue.
+# ---------------------------------------------------------------------------------------------------
+
+### Move the simulated clock 32 days forward (past installment 1's due date)
+POST {{baseUrl}}/api/admin/clock/advance
+Content-Type: application/json
+
+{ "days": 32 }
+
+### Run the daily repayment job now -> pays installment 1, or makes the mortgage Delinquent if the account is short
+POST {{baseUrl}}/api/admin/jobs/mortgage-repayments/run
+
+### Pay everything that is due (no authenticator code) -> back to Active; 422 INSUFFICIENT_FUNDS if the account is short
+POST {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/payments
+X-User-Id: {{userId}}
+
+# ---------------------------------------------------------------------------------------------------
+# Early repayment, SCR-10 (ADR-M021). Active mortgages only, with nothing due today.
+# ---------------------------------------------------------------------------------------------------
+
+### Preview both options for 10,000 EUR (nothing changes, no code needed)
+GET {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/amortize/preview?amount=10000
+X-User-Id: {{userId}}
+
+### Repay 10,000 EUR early and keep paying the same, finishing sooner (dev SCA stub accepts 000000)
+POST {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/amortize
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{ "amount": 10000, "mode": "ReduceTerm", "totpCode": "000000" }
+
+### ...or pay less each month and keep the end date
+POST {{baseUrl}}/api/mortgages/{{apply.response.body.$.id}}/amortize
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{ "amount": 10000, "mode": "ReducePayment", "totpCode": "000000" }
+
+### Admin: terminate a Delinquent mortgage now (409 if it isn't Delinquent)
+POST {{baseUrl}}/api/admin/mortgages/{{apply.response.body.$.id}}/terminate
+
+### Back to real time
+POST {{baseUrl}}/api/admin/clock/reset

@@ -45,3 +45,14 @@ public enum MortgagePurpose
     Primary,
     BuyToLet,
 }
+
+/// <summary>SCR-10's two early repayment options (the spec's <c>/amortize</c> has no mode; ADR-M021).</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<EarlyRepaymentMode>))]
+public enum EarlyRepaymentMode
+{
+    /// <summary>Keep the installment (at most the current one) and finish sooner.</summary>
+    ReduceTerm,
+
+    /// <summary>Keep the end date and pay less each month.</summary>
+    ReducePayment,
+}

@@ -1,5 +1,7 @@
 using EuroGlobe.Mortgages.Application;
+using EuroGlobe.Jobs;
 using EuroGlobe.Mortgages.Euribor;
+using EuroGlobe.Mortgages.Jobs;
 using EuroGlobe.Mortgages.Persistence;
 using EuroGlobe.Mortgages.Scoring;
 using Microsoft.EntityFrameworkCore;
@@ -77,7 +79,17 @@ public static class MortgagesModule
         services.TryAddScoped<MortgageAudit>();
         services.TryAddScoped<IMortgageService, MortgageService>();
         // Also needs IScaService (Identity module).
+        services.TryAddScoped<MortgageMoneyMovement>();
         services.TryAddScoped<IMortgageContractService, MortgageContractService>();
+        services.TryAddScoped<MortgageRepaymentProcessor>();
+        services.TryAddScoped<IMortgageRepaymentService, MortgageRepaymentService>();
+        services.TryAddScoped<IMortgageEarlyRepaymentService, MortgageEarlyRepaymentService>();
+
+        // The daily repayment run needs the database, so it exists only when one is configured (ADR-M009).
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            services.AddRecurringJob<MortgageRepaymentJob>();
+        }
 
         return services;
     }

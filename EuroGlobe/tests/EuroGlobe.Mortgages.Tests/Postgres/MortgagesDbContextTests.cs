@@ -72,7 +72,7 @@ public sealed class MortgagesDbContextTests(PostgresFixture postgres) : IDisposa
         }
 
         Assert.Equal(
-            ["__EFMigrationsHistory", "euribor_rates", "mortgage_installments", "mortgage_rate_changes", "mortgage_state_transitions", "mortgages"],
+            ["__EFMigrationsHistory", "euribor_rates", "mortgage_early_repayments", "mortgage_installments", "mortgage_rate_changes", "mortgage_state_transitions", "mortgages"],
             tables);
     }
 

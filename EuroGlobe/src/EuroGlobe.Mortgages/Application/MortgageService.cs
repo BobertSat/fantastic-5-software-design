@@ -152,6 +152,7 @@ internal sealed class MortgageService(
         NextDueDate = m.NextDueDate,
         SignedAt = m.SignedAt,
         DisbursedAt = m.DisbursedAt,
+        DelinquentSince = m.DelinquentSince,
         IsSubscribedToEuribor = m.IsSubscribedToEuribor,
         ClosedAt = m.ClosedAt,
         CreatedAt = m.CreatedAt,

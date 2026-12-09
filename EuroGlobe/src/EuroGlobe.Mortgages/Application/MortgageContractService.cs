@@ -5,7 +5,6 @@ using EuroGlobe.Mortgages.Domain;
 using EuroGlobe.Mortgages.Euribor;
 using EuroGlobe.Mortgages.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace EuroGlobe.Mortgages.Application;
 
@@ -33,8 +32,8 @@ internal sealed class MortgageContractService(
     IScaService sca,
     IAccountService accounts,
     IEuriborPublisher euriborPublisher,
-    IClock clock,
-    ILogger<MortgageContractService> logger) : IMortgageContractService
+    MortgageMoneyMovement money,
+    IClock clock) : IMortgageContractService
 {
     public async Task<RateDecisionResult> DecideRateAsync(Guid userId, Guid mortgageId, RateDecisionRequest request, CancellationToken cancellationToken)
     {
@@ -136,51 +135,22 @@ internal sealed class MortgageContractService(
     };
 
     /// <summary>
-    /// ADR-M016: save inside a transaction, move the money, then commit. A failed credit rolls everything back
-    /// (422 with the account module's code); a failed commit after a successful credit is compensated with a debit.
-    /// Money calls ignore request cancellation so they can't stop halfway.
+    /// ADR-M016: a refused credit rolls everything back (422 with the account module's code); a failed commit after
+    /// a successful credit is compensated with a debit.
     /// </summary>
     private async Task DisburseAsync(Mortgage mortgage, CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.SaveOrConflictAsync(cancellationToken);
-
         try
         {
-            await accounts.CreditAsync(mortgage.AccountId, mortgage.PrincipalAmount, $"Mortgage disbursement {mortgage.Id}", CancellationToken.None);
+            await money.RunAsync(mortgage,
+                move: () => accounts.CreditAsync(mortgage.AccountId, mortgage.PrincipalAmount, $"Mortgage disbursement {mortgage.Id}", CancellationToken.None),
+                reverse: () => accounts.DebitAsync(mortgage.AccountId, mortgage.PrincipalAmount, $"Reversal of mortgage disbursement {mortgage.Id}", CancellationToken.None),
+                mortgage.PrincipalAmount,
+                cancellationToken);
         }
         catch (AccountOperationException ex)
         {
-            await transaction.RollbackAsync(CancellationToken.None);
             throw new MortgageRuleViolationException(ex.Code, $"The loan could not be paid into the account: {ex.Message}");
-        }
-
-        try
-        {
-            await transaction.CommitAsync(CancellationToken.None);
-        }
-        catch (Exception commitError)
-        {
-            await CompensateAsync(mortgage, commitError);
-            throw;
-        }
-    }
-
-    private async Task CompensateAsync(Mortgage mortgage, Exception commitError)
-    {
-        logger.LogError(commitError, "Commit failed after disbursing mortgage {MortgageId}; reversing the credit", mortgage.Id);
-        try
-        {
-            await accounts.DebitAsync(mortgage.AccountId, mortgage.PrincipalAmount, $"Reversal of mortgage disbursement {mortgage.Id}", CancellationToken.None);
-            await audit.EventAsync(mortgage, MortgageAudit.Compensation,
-                new { reversed = mortgage.PrincipalAmount, accountId = mortgage.AccountId, reason = commitError.GetType().Name }, CancellationToken.None);
-        }
-        catch (Exception compensationError)
-        {
-            // Money is out but the mortgage isn't stored: needs a person. Audited so it can be found.
-            logger.LogCritical(compensationError, "Reversing the disbursement of mortgage {MortgageId} failed", mortgage.Id);
-            await audit.EventAsync(mortgage, MortgageAudit.CompensationFailed,
-                new { amount = mortgage.PrincipalAmount, accountId = mortgage.AccountId, error = compensationError.Message }, CancellationToken.None);
         }
     }
 }

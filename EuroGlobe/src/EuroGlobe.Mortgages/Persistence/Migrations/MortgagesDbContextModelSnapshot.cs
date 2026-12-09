@@ -24,6 +24,59 @@ namespace EuroGlobe.Mortgages.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("EuroGlobe.Mortgages.Domain.EarlyRepayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<decimal>("InterestSaved")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("interest_saved");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("mode");
+
+                    b.Property<Guid>("MortgageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("mortgage_id");
+
+                    b.Property<decimal>("NewPayment")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("new_payment");
+
+                    b.Property<int>("NewTermMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_term_months");
+
+                    b.Property<decimal>("OldPayment")
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("old_payment");
+
+                    b.Property<int>("OldTermMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("old_term_months");
+
+                    b.HasKey("Id")
+                        .HasName("pk_mortgage_early_repayments");
+
+                    b.HasIndex("MortgageId", "At")
+                        .HasDatabaseName("ix_mortgage_early_repayments_mortgage_id_at");
+
+                    b.ToTable("mortgage_early_repayments", "mortgages");
+                });
+
             modelBuilder.Entity("EuroGlobe.Mortgages.Domain.EuriborRate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -369,6 +422,16 @@ namespace EuroGlobe.Mortgages.Persistence.Migrations
                     b.ToTable("mortgage_state_transitions", "mortgages");
                 });
 
+            modelBuilder.Entity("EuroGlobe.Mortgages.Domain.EarlyRepayment", b =>
+                {
+                    b.HasOne("EuroGlobe.Mortgages.Domain.Mortgage", null)
+                        .WithMany("EarlyRepayments")
+                        .HasForeignKey("MortgageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_mortgage_early_repayments_mortgages_mortgage_id");
+                });
+
             modelBuilder.Entity("EuroGlobe.Mortgages.Domain.Installment", b =>
                 {
                     b.HasOne("EuroGlobe.Mortgages.Domain.Mortgage", null)
@@ -453,6 +516,8 @@ namespace EuroGlobe.Mortgages.Persistence.Migrations
 
             modelBuilder.Entity("EuroGlobe.Mortgages.Domain.Mortgage", b =>
                 {
+                    b.Navigation("EarlyRepayments");
+
                     b.Navigation("Installments");
 
                     b.Navigation("RateChanges");

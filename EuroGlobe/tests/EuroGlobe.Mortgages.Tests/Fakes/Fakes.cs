@@ -40,6 +40,12 @@ internal sealed class FakeAccountService : IAccountService
 
     public decimal BalanceOf(Guid accountId) => _accounts[accountId].Balance;
 
+    /// <summary>When set, the next debit throws this account error and moves nothing.</summary>
+    public string? FailNextDebitWith { get; set; }
+
+    public void SetBalance(Guid accountId, decimal balance) =>
+        _accounts.AddOrUpdate(accountId, _ => throw new InvalidOperationException("No account."), (_, a) => a with { Balance = balance, AvailableBalance = balance });
+
     public Task<IReadOnlyList<AccountSummary>> GetAccountsAsync(Guid userId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<AccountSummary>>(_accounts.Values.Where(a => a.OwnerId == userId).ToList());
 
@@ -61,6 +67,7 @@ internal sealed class FakeAccountService : IAccountService
 
     public Task DebitAsync(Guid accountId, decimal amount, string description, CancellationToken cancellationToken = default)
     {
+        ThrowIfDebitFails();
         if (_accounts[accountId].AvailableBalance < amount)
         {
             throw new AccountOperationException(AccountOperationException.InsufficientFunds, "Not enough money.");
@@ -81,7 +88,31 @@ internal sealed class FakeAccountService : IAccountService
 
     public Task ReleaseAsync(Guid accountId, decimal amount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public Task DebitAsync(Guid accountId, IReadOnlyList<LedgerLine> lines, Guid? reference = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    /// <summary>All or nothing, one ledger entry per line (like member 2's implementation).</summary>
+    public Task DebitAsync(Guid accountId, IReadOnlyList<LedgerLine> lines, Guid? reference = null, CancellationToken cancellationToken = default)
+    {
+        ThrowIfDebitFails();
+        if (_accounts[accountId].AvailableBalance < lines.Sum(l => l.Amount))
+        {
+            throw new AccountOperationException(AccountOperationException.InsufficientFunds, "Not enough money.");
+        }
+
+        foreach (var line in lines)
+        {
+            Move(accountId, -line.Amount, line.Description);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void ThrowIfDebitFails()
+    {
+        if (FailNextDebitWith is { } code)
+        {
+            FailNextDebitWith = null;
+            throw new AccountOperationException(code, "Simulated account failure.");
+        }
+    }
 
     public Task<Guid> TransferAsync(Guid fromAccountId, string toIban, decimal amount, string currency, string totpCode, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
