@@ -24,6 +24,11 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async Task<string> CreateDatabaseAsync()
     {
+        // Each earlier test's database keeps idle pooled connections open; close them, or the container's
+        // max_connections (100) runs out and Log_ManyWritersAtOnce (25 connections at once) fails with
+        // "53300: too many clients already". Same fix as the Mortgages tests.
+        NpgsqlConnection.ClearAllPools();
+
         var name = "test_" + Guid.NewGuid().ToString("N");
         await using (var admin = new NpgsqlConnection(_container.GetConnectionString()))
         {

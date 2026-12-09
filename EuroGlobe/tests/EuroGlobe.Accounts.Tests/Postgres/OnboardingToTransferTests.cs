@@ -78,6 +78,16 @@ internal static class Onboarding
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
+    // SCR-01A "Upload ID / Passport": Identity only finishes onboarding once the ID document is on file (ADR-S004).
+    internal static async Task UploadIdDocumentAsync(HttpClient client)
+    {
+        using var form = new MultipartFormDataContent { { new StringContent("IdentityDocument"), "kind" } };
+        var file = new ByteArrayContent([.. "%PDF-1.7\n%%EOF"u8]);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        form.Add(file, "file", "id_card.pdf");
+        await JsonAsync(await client.PostAsync("/api/users/me/documents", form));
+    }
+
     internal sealed record Customer(HttpClient Client, Guid UserId, string SetupKey, long Step);
 
     // Registers (SCR-01A), logs in and finishes 2FA (SCR-02) with a real code; the user is then KYC-verified.
@@ -95,6 +105,7 @@ internal static class Onboarding
         var login = await JsonAsync(await anonymous.PostAsJsonAsync("/api/auth/login", new { email, password = "secret123" }));
         var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("token").GetString());
+        await UploadIdDocumentAsync(client);
         var setupKey = (await JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("setupKey").GetString()!;
         await JsonAsync(await client.PostAsJsonAsync("/api/auth/2fa/confirm", new { code = Totp(setupKey, step) }));
         return new Customer(client, login.GetProperty("userId").GetGuid(), setupKey, step);
@@ -146,7 +157,9 @@ public class OnboardingToTransferTests(PostgresFixture postgres)
         var beforeKyc = await client.PostAsJsonAsync("/api/accounts", new { currency = "EUR" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, beforeKyc.StatusCode);
 
-        // Set up 2FA (SCR-02): the user becomes Verified and Accounts opens the primary EUR account.
+        // Upload the ID (SCR-01A), then set up 2FA (SCR-02): the user becomes Verified and Accounts opens the
+        // primary EUR account.
+        await Onboarding.UploadIdDocumentAsync(client);
         var setupKey = (await Onboarding.JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("setupKey").GetString()!;
         await Onboarding.JsonAsync(await client.PostAsJsonAsync("/api/auth/2fa/confirm", new { code = Onboarding.Totp(setupKey, step) }));
 
