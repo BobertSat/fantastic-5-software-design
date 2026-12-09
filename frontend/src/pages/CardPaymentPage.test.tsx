@@ -36,6 +36,12 @@ async function pay(form: HTMLElement, merchant: string, amount: string) {
 }
 
 describe('card payment', () => {
+  it('does not offer a cancelled card, only active and frozen ones', async () => {
+    open({ 'GET /api/cards': { status: 200, body: [...cards, card('c4', 'a1', '****9999', 'Cancelled')] } });
+    const form = await screen.findByRole('form', { name: 'Pay by card' });
+    expect(within(form).getAllByRole('option').map((o) => o.textContent)).toEqual(['Virtual ****4421', 'Virtual ****7788', 'Virtual ****0001 (Frozen)']);
+  });
+
   it('lists my cards, with the status of a card that is not active, and the currency of the card account', async () => {
     open();
     const form = await screen.findByRole('form', { name: 'Pay by card' });

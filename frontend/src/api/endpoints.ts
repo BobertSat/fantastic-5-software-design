@@ -5,8 +5,12 @@ import type {
   CardPaymentReceipt,
   CardPaymentRequest,
   CardView,
+  ChangeCardLimitRequest,
+  ChangeCardPinRequest,
   BuyRequest,
   DashboardView,
+  IssueCardRequest,
+  IssuedCard,
   KycDocumentKind,
   KycDocumentView,
   LoginRequest,
@@ -67,6 +71,21 @@ export const getCards = () => apiRequest<CardView[]>('GET', '/api/cards');
 
 export const payByCard = (cardId: string, request: CardPaymentRequest) =>
   apiRequest<CardPaymentReceipt>('POST', `/api/cards/${cardId}/payments`, request);
+
+// SCR-21 card management (ADR-S006).
+export const issueCard = (request: IssueCardRequest) => apiRequest<IssuedCard>('POST', '/api/cards', request);
+
+export const freezeCard = (cardId: string) => apiRequest<CardView>('POST', `/api/cards/${cardId}/freeze`);
+
+export const unfreezeCard = (cardId: string) => apiRequest<CardView>('POST', `/api/cards/${cardId}/unfreeze`);
+
+export const cancelCard = (cardId: string) => apiRequest<CardView>('POST', `/api/cards/${cardId}/cancel`);
+
+export const changeCardLimit = (cardId: string, request: ChangeCardLimitRequest) =>
+  apiRequest<CardView>('PUT', `/api/cards/${cardId}/limit`, request);
+
+export const changeCardPin = (cardId: string, request: ChangeCardPinRequest) =>
+  apiRequest<void>('POST', `/api/cards/${cardId}/pin`, request);
 
 export const getAssets = () => apiRequest<AssetView[]>('GET', '/api/investments/assets');
 

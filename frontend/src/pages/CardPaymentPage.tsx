@@ -24,7 +24,8 @@ export function CardPaymentPage() {
           <Section error={cards.error} loaded={cards.data}>
             {(c) => (
               <PaymentForm
-                cards={c}
+                // A cancelled card can never pay again, so it isn't offered; a frozen one stays to show it being declined.
+                cards={c.filter((card) => card.status !== 'Cancelled')}
                 accounts={accounts.data}
                 accountsError={accounts.error}
                 onPaid={(value, accountId) => setReceipt({ value, accountId })}
