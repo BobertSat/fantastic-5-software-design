@@ -86,6 +86,7 @@ internal sealed class MortgageService(
             Amount = m.PrincipalAmount,
             TermMonths = m.TermMonths,
             RateType = m.RateType,
+            AnnualRate = m.AnnualRate,
             MonthlyPayment = m.MonthlyPayment,
             RemainingPrincipal = m.RemainingPrincipal,
             NextDueDate = m.NextDueDate,

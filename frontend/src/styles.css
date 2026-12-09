@@ -107,3 +107,27 @@ button.danger { background: var(--loss); }
 .split { display: flex; align-items: center; gap: 0.5rem; color: inherit; }
 .split span:first-child { flex: 1; }
 .split input { width: 6rem; margin: 0; text-align: right; }
+/* Smart Mortgage (SCR-05 card, SCR-06 to SCR-10) */
+.state { display: inline-block; margin-left: 0.4rem; font-size: 0.75rem; font-weight: 600; vertical-align: middle; border-radius: 999px; padding: 0.15rem 0.55rem; background: var(--line); color: var(--muted); }
+.state-approved, .state-active { background: #e5f4ea; color: var(--gain); }
+.state-delinquent, .state-rejected { background: #fdecea; color: var(--loss); }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.option { display: flex; flex-direction: column; gap: 0.35rem; margin: 0; padding: 0.9rem; border: 1px solid var(--line); border-radius: 8px; color: inherit; }
+.option.selected { border-color: var(--accent); background: #eef4fd; }
+.option h3 { margin: 0; }
+.option p { margin: 0; }
+.option .amount { font-size: 1.25rem; font-weight: 600; }
+.option-title { font-weight: 600; display: flex; align-items: center; gap: 0.4rem; }
+.option-title input { width: auto; margin: 0; }
+.estimate { background: #f7f9fc; border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.estimate ul { margin: 0 0 0.5rem; padding-left: 1.2rem; }
+.overdue { border-color: #f0b4ad; background: #fffafa; }
+.overdue-row td { background: #fff4f3; }
+.inline-form { display: flex; align-items: flex-end; gap: 0.75rem; }
+.inline-form label { flex: 1; margin-bottom: 0; }
+.inline-form button { margin-bottom: 0; }
+.product { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.product:last-child { border-bottom: 0; }
+.product p { margin: 0 0 0.25rem; }
+.history { padding-left: 1.2rem; margin: 0; }
+.history li { margin-bottom: 0.35rem; }

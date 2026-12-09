@@ -125,6 +125,8 @@ public sealed class RealModulesEndToEndTests(PostgresFixture postgres)
         var signed = await JsonAsync(await jonas.Client.PostAsJsonAsync($"/api/mortgages/{id}/sign", new { totpCode = await jonas.Authenticator.NextCodeAsync() }), HttpStatusCode.OK);
         Assert.Equal(("Active", 1_072.31m), (signed.GetProperty("state").GetString(), signed.GetProperty("monthlyPayment").GetDecimal()));
         Assert.Equal(200_000m, await jonas.BalanceAsync()); // member 2's ledger received the disbursement
+        var listed = (await jonas.Client.GetFromJsonAsync<JsonElement>("/api/mortgages"))[0];
+        Assert.Equal(("Active", 0.0415m), (listed.GetProperty("state").GetString(), listed.GetProperty("annualRate").GetDecimal()));
 
         var repaid = await JsonAsync(await jonas.Client.PostAsJsonAsync($"/api/mortgages/{id}/amortize",
             new { amount = 10_000m, mode = "ReducePayment", totpCode = await jonas.Authenticator.NextCodeAsync() }), HttpStatusCode.OK);
