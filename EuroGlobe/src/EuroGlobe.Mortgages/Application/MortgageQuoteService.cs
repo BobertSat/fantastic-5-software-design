@@ -14,8 +14,12 @@ public interface IMortgageQuoteService
 
 public sealed class QuoteRequest
 {
+    /// <summary>The loan, EUR.</summary>
+    /// <example>200000</example>
     public decimal Amount { get; init; }
 
+    /// <summary>Repayment term in months.</summary>
+    /// <example>300</example>
     public int TermMonths { get; init; }
 }
 

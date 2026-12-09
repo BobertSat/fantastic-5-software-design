@@ -10,10 +10,11 @@ namespace EuroGlobe.Api.Controllers.Mortgages;
 public sealed class AdminMortgagesController(IMortgageRepaymentService repayments) : MortgageControllerBase
 {
     /// <summary>Ends a Delinquent mortgage now (Closed, Terminated). 409 in any other state.</summary>
+    /// <param name="id">The mortgage id.</param>
     [HttpPost("{id:guid}/terminate")]
     [ProducesResponseType<MortgageDetails>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProblemResponse(StatusCodes.Status404NotFound)]
+    [ProblemResponse(StatusCodes.Status409Conflict)]
     public Task<MortgageDetails> Terminate(Guid id, CancellationToken cancellationToken) =>
         repayments.TerminateAsync(id, cancellationToken);
 }

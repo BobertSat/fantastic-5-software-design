@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using EuroGlobe.Contracts.Jobs;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace EuroGlobe.Jobs.Registry;
 
@@ -28,6 +29,8 @@ internal sealed class JobRegistration(Type jobType)
 
 /// <summary>
 /// Reads each job's name and schedule once, by resolving it in a throw-away scope, and validates them.
+/// A job that can't be created (e.g. its module has no database) is logged and left out, so it doesn't take the
+/// other modules' jobs down with it; an invalid or duplicate name is a coding error and still throws (ADR-J007).
 /// </summary>
 internal sealed partial class JobRegistry : IJobRegistry
 {
@@ -35,24 +38,35 @@ internal sealed partial class JobRegistry : IJobRegistry
 
     private readonly Lazy<IReadOnlyList<RegisteredJob>> _jobs;
 
-    public JobRegistry(IEnumerable<JobRegistration> registrations, IServiceScopeFactory scopeFactory)
+    public JobRegistry(IEnumerable<JobRegistration> registrations, IServiceScopeFactory scopeFactory, ILogger<JobRegistry> logger)
     {
         var snapshot = registrations.ToList();
-        _jobs = new Lazy<IReadOnlyList<RegisteredJob>>(() => Build(snapshot, scopeFactory));
+        _jobs = new Lazy<IReadOnlyList<RegisteredJob>>(() => Build(snapshot, scopeFactory, logger));
     }
 
     public IReadOnlyList<RegisteredJob> Jobs => _jobs.Value;
 
     public RegisteredJob? Find(string name) => Jobs.FirstOrDefault(j => j.Name == name);
 
-    private static List<RegisteredJob> Build(List<JobRegistration> registrations, IServiceScopeFactory scopeFactory)
+    private static List<RegisteredJob> Build(List<JobRegistration> registrations, IServiceScopeFactory scopeFactory, ILogger logger)
     {
-        using var scope = scopeFactory.CreateScope();
         var jobs = new List<RegisteredJob>();
 
         foreach (var registration in registrations)
         {
-            var job = (IRecurringJob)scope.ServiceProvider.GetRequiredService(registration.JobType);
+            // One scope per job: a failed resolution must not leave a broken scope for the next job.
+            using var scope = scopeFactory.CreateScope();
+            IRecurringJob job;
+            try
+            {
+                job = (IRecurringJob)scope.ServiceProvider.GetRequiredService(registration.JobType);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Job {JobType} could not be created; it is not scheduled and can't be run", registration.JobType.Name);
+                continue;
+            }
+
             var name = job.Name;
 
             if (name is null || name.Length > MaxNameLength || !KebabCase().IsMatch(name))

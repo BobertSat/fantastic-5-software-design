@@ -1,3 +1,4 @@
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Mortgages.Application;
 using EuroGlobe.Jobs;
 using EuroGlobe.Mortgages.Euribor;
@@ -44,10 +45,6 @@ public static class MortgagesModule
                 .AddInterceptors(sp.GetServices<IMortgagesDbInterceptor>());
         });
 
-        services.AddHttpContextAccessor();
-        services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
-        services.TryAddSingleton<IMortgageKycGate, AlwaysVerifiedKycGate>();
-
         // Euribor comes from the database (set by the admin endpoint); without a database, from configuration.
         if (string.IsNullOrWhiteSpace(connectionString))
         {
@@ -74,7 +71,7 @@ public static class MortgagesModule
         ]);
         services.TryAddScoped<MortgageScorer>();
 
-        // Needs IAccountService and IAuditLog (Accounts module) and IClock (AddEuroGlobeJobs).
+        // Needs IAccountService (Accounts), IAuditLog, ICurrentUser and IKycStatusService (Identity) and IClock (AddEuroGlobeJobs).
         services.TryAddScoped<MortgageAccess>();
         services.TryAddScoped<MortgageAudit>();
         services.TryAddScoped<IMortgageService, MortgageService>();
@@ -84,6 +81,9 @@ public static class MortgagesModule
         services.TryAddScoped<MortgageRepaymentProcessor>();
         services.TryAddScoped<IMortgageRepaymentService, MortgageRepaymentService>();
         services.TryAddScoped<IMortgageEarlyRepaymentService, MortgageEarlyRepaymentService>();
+
+        // For member 5's dashboard (SCR-05; ADR-M022).
+        services.TryAddScoped<IMortgageSummaryService, MortgageSummaryService>();
 
         // The daily repayment run needs the database, so it exists only when one is configured (ADR-M009).
         if (!string.IsNullOrWhiteSpace(connectionString))

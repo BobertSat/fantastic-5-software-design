@@ -8,6 +8,9 @@ import { CardsPage } from './pages/CardsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
 import { LoginPage } from './pages/LoginPage';
+import { ApplyMortgagePage } from './pages/mortgages/ApplyMortgagePage';
+import { MortgagePage } from './pages/mortgages/MortgagePage';
+import { MortgagesPage } from './pages/mortgages/MortgagesPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { RoundUpsPage } from './pages/RoundUpsPage';
 import { TransferPage } from './pages/TransferPage';
@@ -116,6 +119,36 @@ export function App() {
           <RequireAuth>
             <Layout>
               <RoundUpsPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/mortgages"
+        element={
+          <RequireAuth>
+            <Layout>
+              <MortgagesPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/mortgages/apply"
+        element={
+          <RequireAuth>
+            <Layout>
+              <ApplyMortgagePage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/mortgages/:id"
+        element={
+          <RequireAuth>
+            <Layout>
+              <MortgagePage />
             </Layout>
           </RequireAuth>
         }

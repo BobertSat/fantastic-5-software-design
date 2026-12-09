@@ -20,6 +20,7 @@ public interface IEuriborService
 public sealed class SetEuriborRequest
 {
     /// <summary>Fraction, e.g. 0.0375 for 3.75 %.</summary>
+    /// <example>0.0375</example>
     public decimal? Rate { get; init; }
 }
 

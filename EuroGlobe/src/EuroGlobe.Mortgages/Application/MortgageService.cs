@@ -30,7 +30,7 @@ public interface IMortgageService
 internal sealed class MortgageService(
     MortgagesDbContext db,
     MortgageScorer scorer,
-    IMortgageKycGate kyc,
+    IKycStatusService kyc,
     IAccountService accounts,
     MortgageAccess access,
     MortgageAudit audit,
@@ -86,6 +86,7 @@ internal sealed class MortgageService(
             Amount = m.PrincipalAmount,
             TermMonths = m.TermMonths,
             RateType = m.RateType,
+            AnnualRate = m.AnnualRate,
             MonthlyPayment = m.MonthlyPayment,
             RemainingPrincipal = m.RemainingPrincipal,
             NextDueDate = m.NextDueDate,

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Mortgages.Application;
 using EuroGlobe.Mortgages.Domain;
 using EuroGlobe.Mortgages.Persistence;
@@ -10,28 +11,38 @@ namespace EuroGlobe.Mortgages.Tests;
 public sealed class ModuleRegistrationTests
 {
     [Fact]
-    public void AddMortgagesModule_RegistersPlaceholders()
+    public void AddMortgagesModule_LeavesTheCurrentUserAndKycToTheIdentityModule()
     {
-        using var provider = TestSupport.BuildModule();
-        using var scope = provider.CreateScope();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddMortgagesModule(TestSupport.Configuration());
 
-        Assert.IsType<HttpCurrentUser>(scope.ServiceProvider.GetRequiredService<ICurrentUser>());
-        Assert.IsType<AlwaysVerifiedKycGate>(provider.GetRequiredService<IMortgageKycGate>());
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(ICurrentUser) || d.ServiceType == typeof(IKycStatusService));
     }
 
     [Fact]
-    public void AddMortgagesModule_RealServicesRegisteredFirst_Win()
+    public void AddMortgagesModule_RegistersTheSummaryContract()
     {
-        var kyc = new DenyAllKycGate();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddSingleton<Microsoft.Extensions.Hosting.IHostEnvironment>(TestSupport.Environment("Development"));
-        services.AddSingleton<IMortgageKycGate>(kyc);
+        using var provider = TestSupport.BuildModule(("ConnectionStrings:EuroGlobe", "Host=localhost;Database=unused;Username=u;Password=p"));
+        using var scope = provider.CreateScope();
 
-        services.AddMortgagesModule(TestSupport.Configuration());
+        Assert.IsType<MortgageSummaryService>(scope.ServiceProvider.GetRequiredService<IMortgageSummaryService>());
+    }
 
-        using var provider = services.BuildServiceProvider();
-        Assert.Same(kyc, provider.GetRequiredService<IMortgageKycGate>());
+    [Fact]
+    public void RequireUserId_SignedIn_ReturnsTheId()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.Equal(id, new StubCurrentUser(id).RequireUserId());
+    }
+
+    [Fact]
+    public void RequireUserId_NobodySignedIn_Throws401()
+    {
+        var ex = Assert.Throws<MortgageUnauthenticatedException>(() => new StubCurrentUser(null).RequireUserId());
+
+        Assert.Equal("UNAUTHENTICATED", ex.Code);
     }
 
     [Theory]
@@ -64,13 +75,14 @@ public sealed class ModuleRegistrationTests
     [InlineData(RateType.Variable, "\"Variable\"")]
     [InlineData(ClosureReason.Terminated, "\"Terminated\"")]
     [InlineData(InstallmentStatus.Overdue, "\"Overdue\"")]
+    [InlineData(EarlyRepaymentMode.ReducePayment, "\"ReducePayment\"")]
     public void Enums_SerializeAsNames(object value, string json)
     {
         Assert.Equal(json, JsonSerializer.Serialize(value, value.GetType()));
     }
 
-    private sealed class DenyAllKycGate : IMortgageKycGate
+    private sealed class StubCurrentUser(Guid? userId) : ICurrentUser
     {
-        public Task<bool> IsVerifiedAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Guid? UserId { get; } = userId;
     }
 }

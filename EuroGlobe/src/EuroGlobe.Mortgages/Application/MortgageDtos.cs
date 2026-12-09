@@ -8,27 +8,43 @@ namespace EuroGlobe.Mortgages.Application;
 /// </summary>
 public sealed class ApplyForMortgageRequest
 {
+    /// <summary>Purchase price of the property, EUR.</summary>
+    /// <example>250000</example>
     public decimal PropertyValue { get; init; }
 
+    /// <summary>Own money, EUR; amount + downPayment must equal propertyValue.</summary>
+    /// <example>50000</example>
     public decimal DownPayment { get; init; }
 
+    /// <summary>The loan, EUR (ADR-M020 limits).</summary>
+    /// <example>200000</example>
     public decimal Amount { get; init; }
 
+    /// <summary>Repayment term in months (ADR-M020 limits).</summary>
+    /// <example>300</example>
     public int TermMonths { get; init; }
 
+    /// <example>Primary</example>
     public MortgagePurpose? Purpose { get; init; }
 
+    /// <summary>Net income per month, EUR (ADR-M007).</summary>
+    /// <example>4800</example>
     public decimal NetMonthlyIncome { get; init; }
 
+    /// <summary>Other loan installments per month, EUR (ADR-M007).</summary>
+    /// <example>250</example>
     public decimal ExistingMonthlyDebt { get; init; }
 
     /// <summary>Disbursement and repayment account; must be the applicant's own active EUR account.</summary>
+    /// <example>0198f3a2-7c1e-7d4b-9a5e-3f2b1c0d4e5f</example>
     public Guid AccountId { get; init; }
 
     /// <summary>Reference to the uploaded proof of income (ADR-M015).</summary>
+    /// <example>uploads/bank_statement.pdf</example>
     public string? IncomeProofDocumentRef { get; init; }
 
     /// <summary>Story 1: explicit consent to the automated credit check. Must be true.</summary>
+    /// <example>true</example>
     public bool CreditCheckConsent { get; init; }
 }
 
@@ -106,6 +122,9 @@ public sealed class MortgageListItem
 
     public RateType? RateType { get; init; }
 
+    /// <summary>Fraction, e.g. 0.0415; null until the rate is chosen. Shown on the SCR-05 card ("Rate: 4.15% (Var)").</summary>
+    public decimal? AnnualRate { get; init; }
+
     public decimal? MonthlyPayment { get; init; }
 
     public required decimal RemainingPrincipal { get; init; }
@@ -163,6 +182,8 @@ public sealed class StateTransitionView
 /// <summary>SCR-08: choose fixed or variable. Can be changed until signing.</summary>
 public sealed class RateDecisionRequest
 {
+    /// <summary>Fixed (3.65 % for the whole term) or Variable (Euribor + 1.40 %).</summary>
+    /// <example>Variable</example>
     public RateType? RateType { get; init; }
 }
 
@@ -191,6 +212,8 @@ public sealed class RateDecisionResult
 /// <summary>SCR-09: sign with the authenticator code (SCA, ADR-M013).</summary>
 public sealed class SignContractRequest
 {
+    /// <summary>The 6-digit code from the authenticator app (ADR-M013).</summary>
+    /// <example>"123456"</example>
     public string? TotpCode { get; init; }
 }
 
@@ -218,11 +241,14 @@ public sealed class InstallmentView
 public sealed class EarlyRepaymentRequest
 {
     /// <summary>EUR, more than 0, at most the remaining principal, whole cents.</summary>
+    /// <example>10000</example>
     public decimal? Amount { get; init; }
 
+    /// <example>ReduceTerm</example>
     public EarlyRepaymentMode? Mode { get; init; }
 
     /// <summary>The authenticator code (SCA, ADR-M013).</summary>
+    /// <example>"123456"</example>
     public string? TotpCode { get; init; }
 }
 

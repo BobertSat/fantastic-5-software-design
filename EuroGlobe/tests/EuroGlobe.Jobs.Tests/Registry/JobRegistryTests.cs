@@ -20,6 +20,23 @@ public sealed class JobRegistryTests
     }
 
     [Fact]
+    public void Jobs_OneJobCannotBeCreated_TheOthersAreStillListed()
+    {
+        // BrokenJob needs a service nobody registered, like a module without its database (ADR-J007).
+        using var ctx = JobsTestContext.Create(s => s.AddRecurringJob<DailyJob>().AddRecurringJob<BrokenJob>().AddRecurringJob<MinuteJob>());
+
+        Assert.Equal([DailyJob.JobName, MinuteJob.JobName], ctx.Registry.Jobs.Select(j => j.Name));
+    }
+
+    [Fact]
+    public void AddRecurringJob_Twice_RegistersTheJobOnce()
+    {
+        using var ctx = JobsTestContext.Create(s => s.AddRecurringJob<DailyJob>().AddRecurringJob<DailyJob>());
+
+        Assert.Equal(DailyJob.JobName, Assert.Single(ctx.Registry.Jobs).Name);
+    }
+
+    [Fact]
     public void Jobs_NoJobsRegistered_IsEmpty()
     {
         using var ctx = JobsTestContext.Create(_ => { });

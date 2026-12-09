@@ -1,7 +1,11 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Mortgages.Tests.Fakes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EuroGlobe.Mortgages.Tests.Api;
 
@@ -11,7 +15,7 @@ namespace EuroGlobe.Mortgages.Tests.Api;
 /// </summary>
 internal sealed class MortgagesApi(params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
 {
-    public const string UserHeader = "X-User-Id";
+    public const string UserHeader = HeaderCurrentUser.Header;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -22,9 +26,15 @@ internal sealed class MortgagesApi(params (string Key, string Value)[] settings)
         {
             builder.UseSetting(key, value);
         }
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddScoped<ICurrentUser, HeaderCurrentUser>();
+            services.AddSingleton<IKycStatusService>(new SwitchableKycGate());
+        });
     }
 
-    /// <summary>A client that acts as <paramref name="userId"/> (the Development header, ADR-M017).</summary>
+    /// <summary>A client that acts as <paramref name="userId"/> (the test-only header, see <see cref="HeaderCurrentUser"/>).</summary>
     public HttpClient ClientFor(Guid userId)
     {
         var client = CreateClient();

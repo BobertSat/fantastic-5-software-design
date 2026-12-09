@@ -30,9 +30,10 @@ A team-wide error middleware is an open request to member 2, so the mortgage mod
   | `MortgageNotFoundException` | 404 | `MORTGAGE_NOT_FOUND` |
   | `InvalidMortgageStateException` | 409 | `INVALID_MORTGAGE_STATE` |
   | `MortgageConcurrencyException` | 409 | `CONCURRENT_UPDATE`: another request changed the mortgage first; reload and retry (added in Phase 7) |
-  | `MortgageRuleViolationException` | 422 | specific: `KYC_NOT_VERIFIED`, `SCA_FAILED`, `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_CURRENCY_NOT_SUPPORTED`, `INSUFFICIENT_FUNDS`, `AMOUNT_EXCEEDS_REMAINING`. When the Accounts module refuses a money movement, its `AccountOperationException.Code` is passed through unchanged (ADR-M016). New codes are added in the PR that introduces them. |
+  | `MortgageRuleViolationException` | 422 | specific: `KYC_NOT_VERIFIED`, `SCA_FAILED`, `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_CURRENCY_NOT_SUPPORTED`, `INSUFFICIENT_FUNDS`, `NOTHING_DUE` (ADR-M009), `AMOUNT_EXCEEDS_REMAINING`, `INSTALLMENTS_DUE`, `REMAINDER_TOO_SMALL` (ADR-M021). When the Accounts module refuses a money movement, its `AccountOperationException.Code` is passed through unchanged (ADR-M016). New codes are added in the PR that introduces them. |
 
 - Any other exception is left to the framework (500, no internals leaked). An unmapped `MortgageException` subtype is also left alone: a test makes forgetting a mapping visible instead of silently guessing a status.
+- The OpenAPI document shows every error response as `application/problem+json` (ADR-M023).
 - The jobs admin endpoints (ADR-J006) already use the same shape and codes, for example `JOB_NOT_FOUND`.
 - **If member 2 adds a team middleware later**, these exceptions can be mapped there instead. The response shape stays the same.
 

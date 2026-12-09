@@ -50,7 +50,8 @@ internal sealed class MortgagesDbApi(string connectionString, params (string Key
         {
             services.AddSingleton<IAccountService>(Accounts);
             services.AddSingleton<IAuditLog>(Audit);
-            services.AddSingleton<IMortgageKycGate>(Kyc);
+            services.AddSingleton<IKycStatusService>(Kyc);
+            services.AddScoped<ICurrentUser, HeaderCurrentUser>();
             if (UseFakeClock)
             {
                 services.AddSingleton<IClock>(Clock);
