@@ -11,7 +11,7 @@ The spec draws SCR-11 (catalog), SCR-12 (builder wizard with a "real-time calcul
 
 ## Decision
 
-- **Routes:** `/leasing/catalog` is SCR-11, `/leasing/new?vehicle={id}` is SCR-12. `/leasing/{id}` shows **the step the contract's state allows** (ADR-L001), as ADR-M024 does for mortgages: Draft is SCR-13, Rejected is the refusal, Active and Closed are SCR-14. A reload always lands on the right step.
+- **Routes:** `/leasing` lists the customer's leases and quotes (Drafts can be continued from there; ADR-L007 keeps them off the dashboard), and is the "Leasing" nav link. `/leasing/catalog` is SCR-11, `/leasing/new?vehicle={id}` is SCR-12. `/leasing/{id}` shows **the step the contract's state allows** (ADR-L001), as ADR-M024 does for mortgages: Draft is SCR-13, Rejected is the refusal, Active and Closed are SCR-14. A reload always lands on the right step.
 - **Code layout** as ADR-M024: API calls and types in `src/api/leasing.ts`, screens in `src/pages/leasing/`; the shared files get one route block and one nav link each.
 - **SCR-11:** price, dealer and stock per car. A car with no stock can't be configured (the dealer check would refuse it anyway). No make/fuel filters and no "From EUR …/mo": the catalog has four cars, and a price needs a full configuration.
 - **SCR-12:**
