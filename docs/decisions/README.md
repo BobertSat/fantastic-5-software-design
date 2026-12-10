@@ -76,6 +76,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
 | [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, current user and KYC, and down payment and first payment at approval | Proposed | Yes |
 | [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
+| [L007](ADR-L007-leasing-summary-contract.md) | `ILeasingSummaryService`, the leasing card for the SCR-05 dashboard | Proposed | Gap filled |
 | [A001](ADR-A001-account-errors.md) | Account errors carry a code and become problem details | Proposed | Yes |
 | [A002](ADR-A002-accounts-persistence.md) | Accounts and the ledger in PostgreSQL | Proposed | Partly |
 | [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |
