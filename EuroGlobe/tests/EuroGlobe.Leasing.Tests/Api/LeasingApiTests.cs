@@ -175,6 +175,7 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(428.42m, body.GetProperty("monthlyFee").GetDecimal());
         Assert.Equal("2026-12-29", body.GetProperty("nextBillingDate").GetString());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("rejectionReason").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("failedCheck").ValueKind);
         Assert.Equal(10_000m - 5_620m - 428.42m, _accounts.BalanceOf(_account));
     }
 
@@ -190,13 +191,14 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Rejected", body.GetProperty("status").GetString());
         Assert.Equal("Insufficient balance for the down payment and first payment", body.GetProperty("rejectionReason").GetString());
+        Assert.Equal("Balance", body.GetProperty("failedCheck").GetString());
         Assert.Empty(_accounts.Debits);
     }
 
     [Theory]
-    [InlineData("porsche", "Insurer declined: vehicle value above insurable limit")]
-    [InlineData("vw", "Dealer: vehicle not available")]
-    public async Task Approve_DemoCarThatAPartnerRefuses_IsRejectedWithItsReason(string car, string reason)
+    [InlineData("porsche", "Insurer declined: vehicle value above insurable limit", "Insurance")]
+    [InlineData("vw", "Dealer: vehicle not available", "Dealer")]
+    public async Task Approve_DemoCarThatAPartnerRefuses_IsRejectedWithItsReasonAndCheck(string car, string reason, string check)
     {
         _accounts.SetBalance(_account, 10_000m);
         var id = await CreateAsync(car == "porsche" ? VehicleSeed.PorscheTaycanId : VehicleSeed.VolkswagenId4Id);
@@ -207,6 +209,9 @@ public sealed class LeasingApiTests(PostgresFixture postgres) : IAsyncLifetime
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Rejected", body.GetProperty("status").GetString());
         Assert.Equal(reason, body.GetProperty("rejectionReason").GetString());
+        Assert.Equal(check, body.GetProperty("failedCheck").GetString());
+        var stored = await _client.GetFromJsonAsync<JsonElement>($"/api/leasing/{id}");
+        Assert.Equal((reason, check), (stored.GetProperty("rejectionReason").GetString(), stored.GetProperty("failedCheck").GetString()));
         Assert.Empty(_accounts.Debits);
     }
 
