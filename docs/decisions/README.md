@@ -79,6 +79,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
 | [L006](ADR-L006-scr14-extras-out-of-scope.md) | SCR-14's mileage tracker, documents, claim button and plate are out of scope | Proposed | Yes |
 | [L007](ADR-L007-leasing-summary-contract.md) | `ILeasingSummaryService`, the leasing card for the SCR-05 dashboard | Proposed | Gap filled |
+| [L008](ADR-L008-leasing-web-screens.md) | Leasing web screens (SCR-11 to SCR-14) | Proposed | Yes |
 | [A001](ADR-A001-account-errors.md) | Account errors carry a code and become problem details | Proposed | Yes |
 | [A002](ADR-A002-accounts-persistence.md) | Accounts and the ledger in PostgreSQL | Proposed | Partly |
 | [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |
