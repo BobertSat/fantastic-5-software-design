@@ -39,8 +39,8 @@ describe('SCR-12 leasing builder', () => {
     expect(within(account).getAllByRole('option').map((o) => o.getAttribute('value'))).toEqual([checking.id]);
   });
 
-  it('builds the quote with the chosen configuration', async () => {
-    const calls = open({ 'POST /api/leasing': { status: 201, body: draft } });
+  it('builds the quote with the chosen configuration and opens it (SCR-13)', async () => {
+    const calls = open({ 'POST /api/leasing': { status: 201, body: draft }, [`GET /api/leasing/${draft.id}`]: { status: 200, body: draft } });
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Configure the lease' });
     await user.click(within(form).getByLabelText('48 months'));
@@ -64,6 +64,7 @@ describe('SCR-12 leasing builder', () => {
       extendedWarranty: true,
       travelCoverage: true,
     });
+    expect(await screen.findByRole('region', { name: 'Your quote' })).toBeInTheDocument();
   });
 
   it("shows the builder's errors next to their fields", async () => {

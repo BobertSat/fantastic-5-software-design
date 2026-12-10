@@ -9,6 +9,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
 import { CatalogPage } from './pages/leasing/CatalogPage';
 import { ConfigureLeasePage } from './pages/leasing/ConfigureLeasePage';
+import { LeasePage } from './pages/leasing/LeasePage';
 import { LoginPage } from './pages/LoginPage';
 import { ApplyMortgagePage } from './pages/mortgages/ApplyMortgagePage';
 import { MortgagePage } from './pages/mortgages/MortgagePage';
@@ -171,6 +172,16 @@ export function App() {
           <RequireAuth>
             <Layout>
               <ConfigureLeasePage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/leasing/:id"
+        element={
+          <RequireAuth>
+            <Layout>
+              <LeasePage />
             </Layout>
           </RequireAuth>
         }

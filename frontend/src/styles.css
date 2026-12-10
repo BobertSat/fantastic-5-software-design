@@ -131,3 +131,11 @@ button.danger { background: var(--loss); }
 .product p { margin: 0 0 0.25rem; }
 .history { padding-left: 1.2rem; margin: 0; }
 .history li { margin-bottom: 0.35rem; }
+
+/* Leasing (SCR-11 to SCR-14) */
+.vehicle p { margin: 0.25rem 0; }
+.vehicle .warning { display: inline-block; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.25rem; margin: 0 0 1rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.amount-line { font-size: 1.15rem; }
