@@ -14,7 +14,7 @@ The spec draws SCR-15 (create), SCR-16 (invite co-signers and finalize), SCR-17 
 
 ## Decision
 
-- **Routes:** `/vaults` lists the user's vaults and open invitations, and is the "Vaults" nav link. `/vaults/new` is SCR-15. `/vaults/{id}` shows **what the vault's state allows** (ADR-V001), as ADR-L008 does for leases: Forming is SCR-16, Active is SCR-17.
+- **Routes:** `/vaults` lists the user's vaults and open invitations, and is the "Vaults" nav link. `/vaults/new` is SCR-15. `/vaults/{id}` shows **what the vault's state allows** (ADR-V001), as ADR-L008 does for leases: Forming is SCR-16, Active is SCR-17. `/vaults/{id}/withdraw` is SCR-18.
 - **Code layout** as ADR-M024: API calls and types in `src/api/vaults.ts`, screens in `src/pages/vaults/`; the shared files get one route block and one nav link each.
 - **Inviting by id:**
   - `/vaults` shows "Your member id" (from `GET /api/users/me`) with a Copy button and one line saying to send it to the vault admin.
@@ -23,6 +23,9 @@ The spec draws SCR-15 (create), SCR-16 (invite co-signers and finalize), SCR-17 
   - In member lists the signed-in user is "You"; everyone else is "Member" and the first 8 characters of the id, with the full id on hover.
 - **SCR-15:** name, currency fixed at EUR, approvals needed (2 to 10, default 2), and member ids to invite (optional). No initial deposit: the vault has no account yet. Once it is Active, SCR-17 shows its IBAN to transfer money to.
 - **SCR-16:** the members and their status. The admin invites and finalizes; an invitee accepts or declines. Finalize is off, with the reason, until at least 3 members have accepted and the threshold is no higher than that. The API checks both again.
+- **SCR-17:** balance, available balance and what open requests reserve, the IBAN, the approvals needed, the requests (who asked, amount, reason, state, approvals out of required, time left) and the members who accepted. "Manage members" is a read-only list: the API invites only while Forming. Money comes in by a transfer to the IBAN.
+- **SCR-18:** amount (with what's available), IBAN, reason and the authenticator code. Sending is the requester's approval and reserves the money (ADR-V003); the page says how many more approvals are needed within 24 hours. No beneficiary name, as in ADR-V005.
+- **Time left uses the browser's clock**, so the exact expiry time is shown next to it. In a demo on the simulated clock (ADR-J002) the two can differ; the server alone decides when a request has expired.
 - **Texts are for customers:** known error codes get their own message; anything else shows the API's message.
 
 ## Differences from the spec
@@ -32,6 +35,8 @@ The spec draws SCR-15 (create), SCR-16 (invite co-signers and finalize), SCR-17 
 | SCR-16 invites by e-mail | by member id, shown on the invitee's `/vaults` page | no user lookup in Contracts (ADR-V001) |
 | SCR-16 shows members' names | "You" or "Member 3f1c2a4e" | `VaultView` has ids only |
 | SCR-15 "Initial deposit" | a transfer to the vault's IBAN once it is Active | the group account is opened by finalize (ADR-V002) |
+| SCR-17 "Manage members" | a read-only list of the members who accepted | members are invited only while Forming (ADR-V001) |
+| SCR-18 beneficiary name | IBAN only | ADR-V005 |
 
 ## Alternatives considered
 

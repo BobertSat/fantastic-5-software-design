@@ -5,7 +5,7 @@ import type { Vault } from '../../api/vaults';
 import { fakeApi, problem } from '../../test/fakeApi';
 import { loginResult, profile } from '../../test/fixtures';
 import { renderApp, signedInAs } from '../../test/render';
-import { active, forming, invitation, member, me, rasa, ready, stranger, tomas, vaultId } from '../../test/vaultFixtures';
+import { active, forming, invitation, member, me, pending, rasa, ready, stranger, tomas, vaultId } from '../../test/vaultFixtures';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -172,5 +172,59 @@ describe('a vault that cannot be opened', () => {
     open([forming], { [`GET /api/vaults/${vaultId}`]: problem(404, 'VAULT_NOT_FOUND', 'Vault vlt-1 was not found.') });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Vault vlt-1 was not found.');
+  });
+});
+
+describe('SCR-17 an active vault', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the balance, what is available and reserved, the IBAN and the approvals needed', async () => {
+    open([active]);
+
+    const account = await screen.findByRole('region', { name: 'Vault account' });
+    expect(within(account).getByText('€1,850.00')).toBeInTheDocument();
+    expect(within(account).getByText('€950.00')).toBeInTheDocument();
+    expect(within(account).getByText(/€900.00 reserved by open requests/)).toBeInTheDocument();
+    expect(within(account).getByText('LT60 1010 0123 4567 8901')).toBeInTheDocument();
+    expect(within(account).getByText('2 of 3 members')).toBeInTheDocument();
+    expect(within(account).getByRole('link', { name: 'Request a withdrawal' })).toHaveAttribute('href', `/vaults/${vaultId}/withdraw`);
+    expect(within(account).getByRole('link', { name: 'transfer' })).toHaveAttribute('href', '/transfers/new');
+  });
+
+  it('lists the requests with their approvals and the time left to approve', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T12:30:00Z'));
+    open([active], {
+      [`GET /api/vaults/${vaultId}/withdrawals`]: {
+        status: 200,
+        body: [pending, { ...pending, id: 'wdr-0', requestedBy: me, status: 'Executed', approvals: 2, reason: 'Ferry tickets' }],
+      },
+    });
+
+    const requests = await screen.findByRole('table', { name: 'Withdrawal requests' });
+    const rows = within(requests).getAllByRole('row').slice(1);
+    expect(within(rows[0]).getByText('Member 22222222')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('€900.00')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Waiting for approvals')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('1 of 2')).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/20 h 30 min left/)).toBeInTheDocument();
+    expect(within(rows[1]).getByText('You')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Paid out')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('—')).toBeInTheDocument();
+  });
+
+  it('says when there are no requests, and lists only members who accepted', async () => {
+    open([{ ...active, members: [...active.members, member(stranger, 'Declined')] }]);
+
+    expect(await screen.findByText('No withdrawals have been requested yet.')).toBeInTheDocument();
+    expect(memberRows()).toHaveLength(3);
+    expect(screen.queryByRole('form', { name: 'Invite a member' })).not.toBeInTheDocument();
+  });
+
+  it("says so when the vault's account can't be read", async () => {
+    open([{ ...active, balance: null, availableBalance: null }]);
+
+    const account = await screen.findByRole('region', { name: 'Vault account' });
+    expect(within(account).getAllByText('Not available right now')).toHaveLength(2);
   });
 });

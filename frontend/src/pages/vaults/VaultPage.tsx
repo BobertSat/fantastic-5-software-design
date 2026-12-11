@@ -2,10 +2,20 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getProfile } from '../../api/endpoints';
 import { useLoad } from '../../api/useLoad';
-import { acceptInvitation, declineInvitation, finalizeVault, getVault, inviteMember, type Vault } from '../../api/vaults';
+import {
+  acceptInvitation,
+  declineInvitation,
+  finalizeVault,
+  getVault,
+  getWithdrawals,
+  inviteMember,
+  type Vault,
+  type Withdrawal,
+} from '../../api/vaults';
 import { Section } from '../../components/Section';
 import { TextField } from '../../components/TextField';
-import { dateTime, iban } from '../../format';
+import { iban, money } from '../../format';
+import { Countdown, useNow } from './Countdown';
 import {
   activeMembers,
   invalidUserId,
@@ -17,10 +27,11 @@ import {
   parseUserId,
   vaultError,
   VaultBadge,
+  WithdrawalBadge,
 } from './vaultFormat';
 
 // One vault, showing what its state allows (ADR-V001, ADR-V008): Forming -> SCR-16 members and invitations;
-// Active -> SCR-17 the vault's account.
+// Active -> SCR-17 the vault's account and its withdrawal requests.
 export function VaultPage() {
   const { id = '' } = useParams();
   const vault = useLoad(() => getVault(id));
@@ -235,22 +246,86 @@ function Finalize({ vault, onChanged }: { vault: Vault; onChanged: () => void })
   );
 }
 
-/** SCR-17: the vault's account and members. */
+/** SCR-17: the vault's account, its withdrawal requests and its members. */
 function ActiveVault({ vault, me }: { vault: Vault; me?: string }) {
+  const withdrawals = useLoad(() => getWithdrawals(vault.id));
+  const now = useNow();
+  const reserved = vault.balance !== null && vault.availableBalance !== null ? vault.balance - vault.availableBalance : null;
   return (
-    <section className="card" aria-labelledby="account-title">
-      <h2 id="account-title">Vault account</h2>
-      <dl className="facts">
-        <dt>IBAN</dt>
-        <dd>{vault.iban ? iban(vault.iban) : 'Not available right now'}</dd>
-        <dt>Approvals needed</dt>
-        <dd>
-          {vault.threshold} of {activeMembers(vault)} members
-        </dd>
-        <dt>Created</dt>
-        <dd>{dateTime(vault.createdAt)}</dd>
-      </dl>
-      <Members vault={{ ...vault, members: vault.members.filter((m) => m.status === 'Active') }} me={me} />
-    </section>
+    <>
+      <section className="card" aria-labelledby="account-title">
+        <h2 id="account-title">Vault account</h2>
+        <dl className="facts">
+          <dt>Balance</dt>
+          <dd>{vault.balance === null ? 'Not available right now' : money(vault.balance, vault.currency)}</dd>
+          <dt>Available</dt>
+          <dd>
+            {vault.availableBalance === null ? 'Not available right now' : money(vault.availableBalance, vault.currency)}
+            {reserved !== null && reserved > 0 && <span className="muted"> ({money(reserved, vault.currency)} reserved by open requests)</span>}
+          </dd>
+          <dt>IBAN</dt>
+          <dd>{vault.iban ? iban(vault.iban) : 'Not available right now'}</dd>
+          <dt>Approvals needed</dt>
+          <dd>
+            {vault.threshold} of {activeMembers(vault)} members
+          </dd>
+        </dl>
+        <p className="muted">
+          To add money, <Link to="/transfers/new">transfer</Link> from one of your accounts to the vault's IBAN.
+        </p>
+        <Link className="button" to={`/vaults/${vault.id}/withdraw`}>
+          Request a withdrawal
+        </Link>
+      </section>
+      <section className="card" aria-labelledby="requests-title">
+        <h2 id="requests-title">Withdrawal requests</h2>
+        <Section error={withdrawals.error} loaded={withdrawals.data}>
+          {(list) => <Requests withdrawals={list} me={me} now={now} />}
+        </Section>
+      </section>
+      <section className="card" aria-labelledby="active-members-title">
+        <h2 id="active-members-title">Members</h2>
+        <Members vault={{ ...vault, members: vault.members.filter((m) => m.status === 'Active') }} me={me} />
+        <p className="muted">Members can't be added to an active vault.</p>
+      </section>
+    </>
+  );
+}
+
+function Requests({ withdrawals, me, now }: { withdrawals: Withdrawal[]; me?: string; now: number }) {
+  if (withdrawals.length === 0) {
+    return <p className="muted">No withdrawals have been requested yet.</p>;
+  }
+  return (
+    <table aria-label="Withdrawal requests">
+      <thead>
+        <tr>
+          <th>Requested by</th>
+          <th className="num">Amount</th>
+          <th>Reason</th>
+          <th>State</th>
+          <th>Approvals</th>
+          <th>Time left</th>
+        </tr>
+      </thead>
+      <tbody>
+        {withdrawals.map((w) => (
+          <tr key={w.id}>
+            <td>
+              <MemberName userId={w.requestedBy} me={me} />
+            </td>
+            <td className="num">{money(w.amount, 'EUR')}</td>
+            <td>{w.reason}</td>
+            <td>
+              <WithdrawalBadge status={w.status} />
+            </td>
+            <td>
+              {w.approvals} of {w.required}
+            </td>
+            <td>{w.status === 'Pending' ? <Countdown expiresAt={w.expiresAt} now={now} /> : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

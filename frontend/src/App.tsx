@@ -12,6 +12,7 @@ import { ConfigureLeasePage } from './pages/leasing/ConfigureLeasePage';
 import { LeasePage } from './pages/leasing/LeasePage';
 import { LeasesPage } from './pages/leasing/LeasesPage';
 import { CreateVaultPage } from './pages/vaults/CreateVaultPage';
+import { RequestWithdrawalPage } from './pages/vaults/RequestWithdrawalPage';
 import { VaultPage } from './pages/vaults/VaultPage';
 import { VaultsPage } from './pages/vaults/VaultsPage';
 import { LoginPage } from './pages/LoginPage';
@@ -226,6 +227,16 @@ export function App() {
           <RequireAuth>
             <Layout>
               <VaultPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/vaults/:id/withdraw"
+        element={
+          <RequireAuth>
+            <Layout>
+              <RequestWithdrawalPage />
             </Layout>
           </RequireAuth>
         }
