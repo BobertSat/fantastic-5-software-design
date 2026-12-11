@@ -45,7 +45,40 @@ export interface DashboardView {
   generatedAt: string;
   accounts: AccountsSection | null;
   investments: InvestmentsSection | null;
+  /** Null when that module couldn't be loaded (named in unavailable). */
+  leasing: LeaseView[] | null;
+  vaults: VaultView[] | null;
+  eurUsd: ExchangeRateView | null;
+  /** Vault withdrawals waiting for this user's vote. */
+  notifications: number;
   unavailable: string[];
+}
+
+export interface LeaseView {
+  contractId: string;
+  vehicleModel: string;
+  state: string;
+  monthlyFee: number;
+  nextBillingDate: string | null;
+}
+
+export interface VaultView {
+  vaultId: string;
+  name: string;
+  status: 'Forming' | 'Active';
+  balance: number | null;
+  availableBalance: number | null;
+  pendingWithdrawals: number;
+  awaitingMyVote: number;
+}
+
+/** 1 base = rate quote (EUR/USD 1.08: 1 EUR = 1.08 USD). */
+export interface ExchangeRateView {
+  base: string;
+  quote: string;
+  rate: number;
+  asOf: string;
+  isStale: boolean;
 }
 
 export interface AccountsSection {

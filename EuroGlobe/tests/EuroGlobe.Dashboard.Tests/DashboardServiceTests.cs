@@ -12,12 +12,18 @@ public sealed class DashboardServiceTests
 
     private readonly FakeAccountService _accounts = new();
     private readonly FakeInvestmentSummaryService _investments = new();
+    private readonly FakeLeasingSummaryService _leasing = new();
+    private readonly FakeVaultSummaryService _vaults = new();
+    private readonly FakeExchangeRateService _rates = new();
 
     private DashboardService Service()
     {
         var services = new ServiceCollection()
             .AddSingleton<IAccountService>(_accounts)
             .AddSingleton<IInvestmentSummaryService>(_investments)
+            .AddSingleton<ILeasingSummaryService>(_leasing)
+            .AddSingleton<IVaultSummaryService>(_vaults)
+            .AddSingleton<IExchangeRateService>(_rates)
             .BuildServiceProvider();
         return new DashboardService(services, new FakeClock(), NullLogger<DashboardService>.Instance);
     }
@@ -59,6 +65,52 @@ public sealed class DashboardServiceTests
     }
 
     [Fact]
+    public async Task LeasesVaultsAndEurUsd_AreMapped_NotificationsAreTheVotesWaitingForMe()
+    {
+        var lease = Guid.NewGuid();
+        _leasing.Leases.Add(new LeasingSummary(lease, "Audi Q4 e-tron", "Active", 429m, new DateOnly(2026, 12, 28)));
+        var flat = Guid.NewGuid();
+        _vaults.Vaults.Add(new VaultSummary(flat, "Flat Vilnius Vault", "Active", 1230m, 1100m, 3, 2));
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "Trip", "Forming", null, null, 0, 0));
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "SME Treasury", "Active", 5200m, 5200m, 1, 1));
+        _rates.Rate = new ExchangeRate("EUR", "USD", 1.0842m, TestData.Now.AddMinutes(-5), true);
+
+        var view = await Service().GetAsync(Jonas);
+
+        Assert.Equal([new LeaseView(lease, "Audi Q4 e-tron", "Active", 429m, new DateOnly(2026, 12, 28))], view.Leasing);
+        Assert.Equal(new VaultView(flat, "Flat Vilnius Vault", "Active", 1230m, 1100m, 3, 2), view.Vaults![0]);
+        Assert.Equal(["Flat Vilnius Vault", "Trip", "SME Treasury"], view.Vaults.Select(v => v.Name));
+        Assert.Equal(new ExchangeRateView("EUR", "USD", 1.0842m, TestData.Now.AddMinutes(-5), true), view.EurUsd);
+        Assert.Equal(("EUR", "USD"), _rates.LastPair);
+        Assert.Equal(3, view.Notifications);
+        Assert.Empty(view.Unavailable);
+    }
+
+    [Fact]
+    public async Task NoLeasesOrVaults_EmptyListsAndNoNotifications()
+    {
+        var view = await Service().GetAsync(Jonas);
+
+        Assert.Equal((0, 0, 0), (view.Leasing!.Count, view.Vaults!.Count, view.Notifications));
+    }
+
+    [Fact]
+    public async Task LeasingVaultsAndRateDown_TheRestStillShown()
+    {
+        _accounts.Accounts.Add(TestData.Account(Jonas));
+        _leasing.Fail = new InvalidOperationException("Leasing database down");
+        _vaults.Fail = new InvalidOperationException("Vaults database down");
+        _rates.Fail = new InvalidOperationException("ECB down, no rate known");
+
+        var view = await Service().GetAsync(Jonas);
+
+        Assert.Equal((true, true), (view.Accounts is not null, view.Investments is not null));
+        Assert.Equal((null, null, null, 0), (view.Leasing, view.Vaults, view.EurUsd, view.Notifications));
+        Assert.Equal([DashboardService.LeasingSectionName, DashboardService.VaultsSectionName, DashboardService.ExchangeRateSectionName],
+            view.Unavailable);
+    }
+
+    [Fact]
     public async Task NoHistoryYet_NoYieldEstimate()
     {
         var view = await Service().GetAsync(Jonas);
@@ -97,6 +149,9 @@ public sealed class DashboardServiceTests
         var services = new ServiceCollection()
             .AddSingleton<IAccountService>(_accounts)
             .AddScoped<IInvestmentSummaryService>(_ => throw new InvalidOperationException("No connection string"))
+            .AddSingleton<ILeasingSummaryService>(_leasing)
+            .AddSingleton<IVaultSummaryService>(_vaults)
+            .AddSingleton<IExchangeRateService>(_rates)
             .BuildServiceProvider();
         var service = new DashboardService(services, new FakeClock(), NullLogger<DashboardService>.Instance);
 

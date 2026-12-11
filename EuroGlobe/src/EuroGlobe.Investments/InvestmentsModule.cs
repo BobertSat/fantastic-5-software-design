@@ -51,6 +51,10 @@ public static class InvestmentsModule
         services.TryAddScoped<IMarketPriceService, MarketPriceService>();
         AddPriceSources(services, configuration);
 
+        // Display exchange rates, e.g. EUR/USD on the dashboard (ADR-I012); no database needed.
+        services.TryAddSingleton<ExchangeRateCache>();
+        services.TryAddScoped<IExchangeRateService, ExchangeRateService>();
+
         // Round-ups need the receipts table, so without a database payments simply aren't rounded up (ADR-I006).
         services.TryAddScoped<RoundUpInvestor>();
         services.TryAddScoped<IInvestmentService, InvestmentService>();
