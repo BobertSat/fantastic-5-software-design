@@ -65,7 +65,8 @@ export function OnboardingDocumentsPage() {
 
   // Onboarding is done (maybe in another tab): nothing to upload here any more. The session learns it first, so the
   // onboarding guard doesn't send the user straight back.
-  const verified = profile.data !== undefined && profile.data.kycStatus !== 'Pending';
+  // Only Verified: a Rejected user hasn't finished onboarding and must not be let into the bank (ADR-S004).
+  const verified = profile.data?.kycStatus === 'Verified';
   useEffect(() => {
     if (verified) {
       markVerified();

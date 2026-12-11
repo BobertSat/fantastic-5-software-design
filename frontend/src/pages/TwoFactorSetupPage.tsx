@@ -71,6 +71,11 @@ export function TwoFactorSetupPage() {
       markVerified();
       navigate('/', { replace: true });
     } catch (e) {
+      // The server checks the documents before the code (ADR-S004), so the code is still unused: upload, then retry.
+      if (e instanceof ApiError && e.code === 'KYC_DOCUMENTS_MISSING') {
+        navigate('/onboarding/documents', { replace: true });
+        return;
+      }
       setError(
         e instanceof ApiError && e.code === 'INVALID_TWO_FACTOR_CODE'
           ? 'That code is not valid. Enter the current code from your authenticator app.'
