@@ -90,3 +90,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [S005](ADR-S005-append-only-hash-chained-audit-log.md) | Append-only, hash-chained audit log in PostgreSQL | Proposed | Gap filled |
 | [S006](ADR-S006-cards.md) | Card issuance, the card State machine and the payment authorisation for the Payments module | Proposed | Yes |
 | [S007](ADR-S007-encryption-at-rest-and-kyc-documents.md) | AES-256-GCM encryption at rest and KYC document storage | Proposed | Partly |
+| [S008](ADR-S008-user-directory.md) | User directory for invitations by e-mail | Proposed | Gap filled |

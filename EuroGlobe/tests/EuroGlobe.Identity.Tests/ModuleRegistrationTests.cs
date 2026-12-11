@@ -34,6 +34,7 @@ public sealed class ModuleRegistrationTests
 
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICurrentUser>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IKycStatusService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IUserDirectory>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IRegistrationService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAuthService>());
         Assert.Equal(60, provider.GetRequiredService<IOptions<IdentityModuleOptions>>().Value.Jwt.LifetimeMinutes);
