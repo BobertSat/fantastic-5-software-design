@@ -10,9 +10,20 @@ namespace EuroGlobe.Investments.Tests.Postgres;
 public sealed class PostgresFixture : IAsyncLifetime
 {
     // Every test database keeps its own idle connection pool, so the default limit of 100 clients is too low.
+    // The data is thrown away after the run, so the server skips waiting for the disk (fsync and friends): on
+    // Docker Desktop those waits sometimes stall a CREATE DATABASE long enough for another test to time out.
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17")
-        .WithCommand("-c", "max_connections=500")
+        .WithCommand(
+            "-c", "max_connections=500",
+            "-c", "fsync=off",
+            "-c", "synchronous_commit=off",
+            "-c", "full_page_writes=off")
         .Build();
+
+    // A slow moment of the container (several test projects share one Docker VM) shouldn't fail a test; the
+    // defaults are 15 s to connect and 30 s per command.
+    private const int ConnectTimeoutSeconds = 60;
+    private const int CommandTimeoutSeconds = 120;
 
     // Migrated once; every test database is a copy of it, which is much faster than migrating each one.
     private const string Template = "investments_template";
@@ -49,7 +60,12 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 
     private string ConnectionString(string database) =>
-        new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = database }.ConnectionString;
+        new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            Database = database,
+            Timeout = ConnectTimeoutSeconds,
+            CommandTimeout = CommandTimeoutSeconds,
+        }.ConnectionString;
 
     private async Task ExecuteAsync(string sql)
     {
