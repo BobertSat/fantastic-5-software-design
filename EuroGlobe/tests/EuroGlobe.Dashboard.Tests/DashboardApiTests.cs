@@ -85,6 +85,7 @@ public sealed class DashboardApiTests
         var eur = Assert.Single(dashboard.GetProperty("accounts").GetProperty("totals").EnumerateArray());
         Assert.Equal(("EUR", 250m), (eur.GetProperty("currency").GetString(), eur.GetProperty("balance").GetDecimal()));
         Assert.Equal(125m, dashboard.GetProperty("investments").GetProperty("valueEur").GetDecimal());
+        Assert.Equal(80m, dashboard.GetProperty("investments").GetProperty("roundUpsInvestedEur").GetDecimal());
         Assert.Equal(0, dashboard.GetProperty("unavailable").GetArrayLength());
     }
 
