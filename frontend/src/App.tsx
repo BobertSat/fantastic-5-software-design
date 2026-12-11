@@ -11,6 +11,9 @@ import { CatalogPage } from './pages/leasing/CatalogPage';
 import { ConfigureLeasePage } from './pages/leasing/ConfigureLeasePage';
 import { LeasePage } from './pages/leasing/LeasePage';
 import { LeasesPage } from './pages/leasing/LeasesPage';
+import { CreateVaultPage } from './pages/vaults/CreateVaultPage';
+import { VaultPage } from './pages/vaults/VaultPage';
+import { VaultsPage } from './pages/vaults/VaultsPage';
 import { LoginPage } from './pages/LoginPage';
 import { ApplyMortgagePage } from './pages/mortgages/ApplyMortgagePage';
 import { MortgagePage } from './pages/mortgages/MortgagePage';
@@ -193,6 +196,36 @@ export function App() {
           <RequireAuth>
             <Layout>
               <LeasePage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/vaults"
+        element={
+          <RequireAuth>
+            <Layout>
+              <VaultsPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/vaults/new"
+        element={
+          <RequireAuth>
+            <Layout>
+              <CreateVaultPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/vaults/:id"
+        element={
+          <RequireAuth>
+            <Layout>
+              <VaultPage />
             </Layout>
           </RequireAuth>
         }

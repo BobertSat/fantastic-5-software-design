@@ -39,6 +39,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <NavLink to="/investments">Investments</NavLink>
           <NavLink to="/mortgages">Mortgages</NavLink>
           <NavLink to="/leasing">Leasing</NavLink>
+          <NavLink to="/vaults">Vaults</NavLink>
         </nav>
         <span className="spacer" />
         {profile && <span>{profile.fullName}</span>}
