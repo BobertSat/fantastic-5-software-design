@@ -27,7 +27,8 @@ public static class IdentityModule
     /// <summary>
     /// Registers the identity module: options, the DbContext, registration, login and 2FA, the mocked KYC providers,
     /// JWT authentication, the audit log, cards and the shared <see cref="ICurrentUser"/>, <see cref="IKycStatusService"/>,
-    /// <see cref="ICardService"/>, <see cref="IScaService"/> and (with a database) <see cref="IAuditLog"/>.
+    /// <see cref="IUserDirectory"/>, <see cref="ICardService"/>, <see cref="IScaService"/> and (with a database)
+    /// <see cref="IAuditLog"/>.
     /// The API must also call <c>app.UseAuthentication()</c>.
     /// </summary>
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
@@ -86,6 +87,7 @@ public static class IdentityModule
         services.AddHttpContextAccessor();
         services.TryAddScoped<ICurrentUser, HttpCurrentUser>();
         services.TryAddScoped<IKycStatusService, KycStatusService>();
+        services.TryAddScoped<IUserDirectory, UserDirectory>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
