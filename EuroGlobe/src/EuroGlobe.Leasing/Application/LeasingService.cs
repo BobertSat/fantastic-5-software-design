@@ -225,10 +225,10 @@ internal sealed class LeasingService(
     private static LeasingContractView ToView(LeasingContract c) => new(
         c.Id, c.VehicleId, c.AccountId, c.State, c.TermMonths, c.AnnualKm, c.VehiclePrice, c.DownPayment, c.ResidualValue,
         c.BaseInsurance, c.HasExtendedWarranty, c.HasTravelCoverage, c.InsuranceMonthlyPrice, c.MonthlyFee, c.PaymentsMade,
-        c.NextBillingDate, c.RejectionReason, c.CreatedAt);
+        c.NextBillingDate, c.RejectionReason, ApprovalChecks.FailedCheckOf(c.RejectionReason), c.CreatedAt);
 
     private static ApprovalResultView ToApproval(LeasingContract c) =>
-        new(c.Id, c.State, c.MonthlyFee, c.NextBillingDate, c.RejectionReason);
+        new(c.Id, c.State, c.MonthlyFee, c.NextBillingDate, c.RejectionReason, ApprovalChecks.FailedCheckOf(c.RejectionReason));
 
     private static string Money(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
 }

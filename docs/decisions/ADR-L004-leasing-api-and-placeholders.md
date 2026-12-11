@@ -1,7 +1,7 @@
 # ADR-L004: Leasing API, current user and KYC, and down payment and first payment at approval
 
 - **Status:** Proposed
-- **Date:** 2026-11-29. **Updated 2026-12-06:** the leasing module uses the shared `ICurrentUser` from Contracts (the Identity module's login token) instead of its own `X-User-Id` placeholder, and the shared `IKycStatusService` instead of a configured list. Account refusals at approval are now told apart by `AccountOperationException.Code`, and a group (vault) account can't be chosen to pay.
+- **Date:** 2026-11-29. **Updated 2026-12-06:** the leasing module uses the shared `ICurrentUser` from Contracts (the Identity module's login token) instead of its own `X-User-Id` placeholder, and the shared `IKycStatusService` instead of a configured list. Account refusals at approval are now told apart by `AccountOperationException.Code`, and a group (vault) account can't be chosen to pay. **Updated 2026-12-10:** the approve and contract responses name the check that refused a contract (`failedCheck`).
 - **Area / owner:** Leasing / member 4
 - **Spec deviation:** Yes. TOTP is required at approval, although spec §11.2 removed 2FA.
 
@@ -25,9 +25,11 @@ The spec (`first-lab-assignment.pdf`) §9 defines `POST /api/leasing` (returns `
 |---|---|
 | `GET vehicles` | the catalog |
 | `POST` `{ vehicleId, accountId, termMonths, annualKm, downPayment, insurance, extendedWarranty, travelCoverage }` | **201** with `Location` and the Draft contract |
-| `POST {id}/approve` `{ totpCode }` | **200** `{ id, status, monthlyFee, nextBillingDate, rejectionReason }`, both when approved (`Active`) and when a check refused it (`Rejected`) |
+| `POST {id}/approve` `{ totpCode }` | **200** `{ id, status, monthlyFee, nextBillingDate, rejectionReason, failedCheck }`, both when approved (`Active`) and when a check refused it (`Rejected`) |
 | `GET` | my contracts, newest first |
 | `GET {id}` | one of my contracts |
+
+**`failedCheck`** is `Balance`, `Insurance` or `Dealer` for a Rejected contract, and null otherwise. SCR-13 shows the facade's three checks; the facade stops at the first that fails, so the ones after it were never run. It is worked out from the stored `rejectionReason` (the module's own reason constants), so it needs no column and older rejected contracts have it too; a reason the module doesn't know (another insurer implementation) gives null. The contract view (`POST`, `GET`, `GET {id}`) has it as well, so SCR-13 shows the same after a reload.
 
 **Errors** are ProblemDetails with a `code` extension, the same shape as the demo endpoints (`ProblemWithCode`):
 
@@ -78,7 +80,7 @@ dotnet ef database update --project src/EuroGlobe.Leasing --startup-project src/
 | not in the request | adds `accountId`, `extendedWarranty`, `travelCoverage` | the SCR-14 direct-debit account; the Decorator add-ons |
 | Response `leasing_id`, `status: "draft"`, `monthly: 429.00` | `id`, `status: "Draft"`, `monthlyFee: 428.42` (the full contract view) | enum names (ADR-L001); the fee comes from our formula, which gives 428.42 for the spec example (ADR-L002) |
 | Approve: no body | `{ totpCode }` | the SCA deviation in this ADR |
-| Approve response `status`, `first_billing` | `id`, `status`, `monthlyFee`, `nextBillingDate`, `rejectionReason` | payment 1 is taken at approval, so the next billing is one month later; a rejection is a 200 with a reason |
+| Approve response `status`, `first_billing` | `id`, `status`, `monthlyFee`, `nextBillingDate`, `rejectionReason`, `failedCheck` | payment 1 is taken at approval, so the next billing is one month later; a rejection is a 200 with a reason and the check that failed (SCR-13) |
 | Only the two `POST` routes | adds `GET vehicles`, `GET`, `GET {id}` | the SCR-11 catalog and SCR-14 views need them |
 | SCR-12 down payment pre-filled at 10% | no default; 0 is allowed (ADR-L002 range) | the client decides |
 

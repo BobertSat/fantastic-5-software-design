@@ -19,6 +19,7 @@ internal sealed class InvestmentSummaryService(IInvestmentService investments) :
             portfolio.PricesComplete,
             settings.Enabled,
             portfolio.Holdings.Select(h => new InvestmentAllocation(h.Asset, h.Name, h.ValueEur, h.AllocationPercent)).ToList(),
-            performance.Points.Select(p => new InvestmentHistoryPoint(p.Date, p.ValueEur, p.InvestedEur)).ToList());
+            performance.Points.Select(p => new InvestmentHistoryPoint(p.Date, p.ValueEur, p.InvestedEur)).ToList(),
+            portfolio.RoundUpsInvestedEur);
     }
 }

@@ -51,6 +51,7 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [V004](ADR-V004-approval-chain.md) | Approval chain for vault withdrawals | Proposed | Gap filled |
 | [V005](ADR-V005-withdrawal-api.md) | Withdrawal API, locking, notifications and a TOTP for every approver | Proposed | Yes |
 | [V006](ADR-V006-withdrawal-expiry-job.md) | Withdrawal expiry job | Proposed | Gap filled |
+| [V007](ADR-V007-vault-summary-contract.md) | `IVaultSummaryService`, the vaults on the SCR-05 dashboard | Proposed | Gap filled |
 | [M019](ADR-M019-added-mortgage-endpoints.md) | Mortgage endpoints added beyond the spec (running list) | Proposed | Yes |
 | [M020](ADR-M020-limits-no-fees-due-day.md) | Amount and term limits, no fees, due day clamped to 28 | Proposed | Gap filled |
 | [M021](ADR-M021-early-repayment.md) | Early repayment: two modes, Active only, nothing due, recorded per repayment | Proposed | Yes |
@@ -66,7 +67,9 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I007](ADR-I007-investments-api.md) | Investments API for the overview and round-up settings | Proposed | Gap filled |
 | [I008](ADR-I008-manual-buys.md) | Buying investments from the app (manual buys) | Proposed | Gap filled |
 | [I009](ADR-I009-portfolio-history.md) | Portfolio history from daily snapshots | Proposed | Gap filled |
-| [I010](ADR-I010-selling-investments.md) | Selling investments from the app | Proposed | Extra |
+| [I010](ADR-I010-selling-investments.md) | Selling investments from the app | Proposed | Gap filled |
+| [I011](ADR-I011-round-up-feed-and-tax-statement.md) | Round-up feed and tax CSV statement | Proposed | Gap filled |
+| [I012](ADR-I012-display-exchange-rate.md) | EUR/USD display rate for the dashboard header | Proposed | Gap filled |
 | [D001](ADR-D001-dashboard-module.md) | Dashboard module for SCR-05 and the yield estimate | Proposed | Gap filled |
 | [E001](ADR-E001-shared-supabase-database.md) | Shared Supabase database: session pooler, secrets and one-command migrations | Proposed | Gap filled |
 | [E002](ADR-E002-cors-for-browser-frontends.md) | CORS for browser frontends: any origin in Development, configured origins elsewhere | Proposed | Gap filled |
@@ -76,6 +79,9 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [L003](ADR-L003-approval-facade-and-mocked-partners.md) | Approval facade with mocked insurer and dealer | Proposed | Gap filled |
 | [L004](ADR-L004-leasing-api-and-placeholders.md) | Leasing API, current user and KYC, and down payment and first payment at approval | Proposed | Yes |
 | [L005](ADR-L005-monthly-billing-job.md) | Monthly leasing billing job | Proposed | Gap filled |
+| [L006](ADR-L006-scr14-extras-out-of-scope.md) | SCR-14's mileage tracker, documents, claim button and plate are out of scope | Proposed | Yes |
+| [L007](ADR-L007-leasing-summary-contract.md) | `ILeasingSummaryService`, the leasing card for the SCR-05 dashboard | Proposed | Gap filled |
+| [L008](ADR-L008-leasing-web-screens.md) | Leasing web screens (SCR-11 to SCR-14) | Proposed | Yes |
 | [A001](ADR-A001-account-errors.md) | Account errors carry a code and become problem details | Proposed | Yes |
 | [A002](ADR-A002-accounts-persistence.md) | Accounts and the ledger in PostgreSQL | Proposed | Partly |
 | [A003](ADR-A003-multi-currency.md) | Multi-currency accounts without currency conversion | Proposed | Gap filled |

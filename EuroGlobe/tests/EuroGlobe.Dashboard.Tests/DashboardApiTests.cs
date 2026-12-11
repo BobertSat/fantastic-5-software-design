@@ -37,10 +37,18 @@ public sealed class DashboardApiTests
                 services.AddHttpContextAccessor();
                 services.RemoveAll<ICurrentUser>();
                 services.AddScoped<ICurrentUser, HeaderCurrentUser>();
+                // Never the real ECB API in a test.
+                services.RemoveAll<IExchangeRateService>();
+                services.AddSingleton<IExchangeRateService>(new FakeExchangeRateService());
                 if (accounts is not null)
                 {
                     services.RemoveAll<IAccountService>();
                     services.AddSingleton<IAccountService>(accounts);
+                    // With fake accounts, the other modules are faked too, so every section loads.
+                    services.RemoveAll<ILeasingSummaryService>();
+                    services.AddSingleton<ILeasingSummaryService>(new FakeLeasingSummaryService());
+                    services.RemoveAll<IVaultSummaryService>();
+                    services.AddSingleton<IVaultSummaryService>(new FakeVaultSummaryService());
                 }
 
                 if (investments is not null)
@@ -85,6 +93,10 @@ public sealed class DashboardApiTests
         var eur = Assert.Single(dashboard.GetProperty("accounts").GetProperty("totals").EnumerateArray());
         Assert.Equal(("EUR", 250m), (eur.GetProperty("currency").GetString(), eur.GetProperty("balance").GetDecimal()));
         Assert.Equal(125m, dashboard.GetProperty("investments").GetProperty("valueEur").GetDecimal());
+        Assert.Equal(80m, dashboard.GetProperty("investments").GetProperty("roundUpsInvestedEur").GetDecimal());
+        Assert.Equal(1.08m, dashboard.GetProperty("eurUsd").GetProperty("rate").GetDecimal());
+        Assert.Equal((0, 0, 0), (dashboard.GetProperty("leasing").GetArrayLength(), dashboard.GetProperty("vaults").GetArrayLength(),
+            dashboard.GetProperty("notifications").GetInt32()));
         Assert.Equal(0, dashboard.GetProperty("unavailable").GetArrayLength());
     }
 

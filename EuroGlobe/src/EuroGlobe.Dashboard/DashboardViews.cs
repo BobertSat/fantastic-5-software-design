@@ -2,11 +2,33 @@ namespace EuroGlobe.Dashboard;
 
 // SCR-05 in one response (ADR-D001). A section that could not be loaded is null and named in Unavailable,
 // so one failing module never hides the rest of the dashboard.
+// Notifications: vault withdrawals waiting for this user's vote, the header's "[Notification: 2]" (0 while the
+// vaults section is unavailable).
 public sealed record DashboardView(
     DateTimeOffset GeneratedAt,
     AccountsSection? Accounts,
     InvestmentsSection? Investments,
+    IReadOnlyList<LeaseView>? Leasing,
+    IReadOnlyList<VaultView>? Vaults,
+    ExchangeRateView? EurUsd,
+    int Notifications,
     IReadOnlyList<string> Unavailable);
+
+// SCR-05 "CAR LEASING" (ADR-L007): active leases, the next billing date soonest first.
+public sealed record LeaseView(Guid ContractId, string VehicleModel, string State, decimal MonthlyFee, DateOnly? NextBillingDate);
+
+// SCR-05 group accounts and "[ Shared Vaults ]" (ADR-V007). Balances are null while Forming or unreadable.
+public sealed record VaultView(
+    Guid VaultId,
+    string Name,
+    string Status,
+    decimal? Balance,
+    decimal? AvailableBalance,
+    int PendingWithdrawals,
+    int AwaitingMyVote);
+
+// The header's "[EUR/USD: 1.08]": 1 EUR = Rate USD (ADR-I012). IsStale when it is the last known rate.
+public sealed record ExchangeRateView(string Base, string Quote, decimal Rate, DateTimeOffset AsOf, bool IsStale);
 
 public sealed record AccountsSection(IReadOnlyList<CurrencyTotal> Totals, IReadOnlyList<AccountView> Accounts);
 
@@ -15,6 +37,7 @@ public sealed record CurrencyTotal(string Currency, decimal Balance, decimal Ava
 
 public sealed record AccountView(Guid Id, string Iban, string Currency, string Type, decimal Balance, decimal AvailableBalance, string Status);
 
+// RoundUpsInvestedEur: SCR-05 "Total Saved via Round-Ups", all money card round-ups have put in (ADR-I011).
 public sealed record InvestmentsSection(
     decimal ValueEur,
     decimal InvestedEur,
@@ -24,7 +47,8 @@ public sealed record InvestmentsSection(
     bool RoundUpsEnabled,
     IReadOnlyList<AllocationView> Allocations,
     IReadOnlyList<HistoryPointView> History,
-    YieldEstimate? YieldEstimate);
+    YieldEstimate? YieldEstimate,
+    decimal RoundUpsInvestedEur);
 
 public sealed record AllocationView(string Asset, string Name, decimal? ValueEur, decimal? Percent);
 

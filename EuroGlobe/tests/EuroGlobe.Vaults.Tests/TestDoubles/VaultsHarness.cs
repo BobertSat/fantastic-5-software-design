@@ -4,6 +4,7 @@ using EuroGlobe.Vaults.Application;
 using EuroGlobe.Vaults.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 
 namespace EuroGlobe.Vaults.Tests.TestDoubles;
 
@@ -13,9 +14,11 @@ internal sealed class VaultsHarness : IAsyncDisposable
     public static readonly DateTimeOffset Now = new(2026, 12, 2, 9, 0, 0, TimeSpan.Zero);
 
     private readonly ServiceProvider _provider;
+    private readonly string _connectionString;
 
     public VaultsHarness(string connectionString, params (string Key, string? Value)[] settings)
     {
+        _connectionString = connectionString;
         Gateway = new FailingVaultAccountGateway(new InMemoryVaultAccountGateway());
         var services = new ServiceCollection();
         services.AddLogging();
@@ -64,5 +67,13 @@ internal sealed class VaultsHarness : IAsyncDisposable
         return await query(scope.ServiceProvider.GetRequiredService<VaultsDbContext>());
     }
 
-    public ValueTask DisposeAsync() => _provider.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _provider.DisposeAsync();
+
+        // Every test has its own database, so its pool would otherwise keep idle connections open until the run ends
+        // and the container runs out of connections.
+        await using var connection = new NpgsqlConnection(_connectionString);
+        NpgsqlConnection.ClearPool(connection);
+    }
 }

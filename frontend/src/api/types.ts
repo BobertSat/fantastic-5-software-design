@@ -45,7 +45,40 @@ export interface DashboardView {
   generatedAt: string;
   accounts: AccountsSection | null;
   investments: InvestmentsSection | null;
+  /** Null when that module couldn't be loaded (named in unavailable). */
+  leasing: LeaseView[] | null;
+  vaults: VaultView[] | null;
+  eurUsd: ExchangeRateView | null;
+  /** Vault withdrawals waiting for this user's vote. */
+  notifications: number;
   unavailable: string[];
+}
+
+export interface LeaseView {
+  contractId: string;
+  vehicleModel: string;
+  state: string;
+  monthlyFee: number;
+  nextBillingDate: string | null;
+}
+
+export interface VaultView {
+  vaultId: string;
+  name: string;
+  status: 'Forming' | 'Active';
+  balance: number | null;
+  availableBalance: number | null;
+  pendingWithdrawals: number;
+  awaitingMyVote: number;
+}
+
+/** 1 base = rate quote (EUR/USD 1.08: 1 EUR = 1.08 USD). */
+export interface ExchangeRateView {
+  base: string;
+  quote: string;
+  rate: number;
+  asOf: string;
+  isStale: boolean;
 }
 
 export interface AccountsSection {
@@ -161,6 +194,8 @@ export interface InvestmentsSection {
   allocations: AllocationView[];
   history: HistoryPoint[];
   yieldEstimate: YieldEstimate | null;
+  /** SCR-05 "Total Saved via Round-Ups": all money card round-ups have put in (ADR-I011). */
+  roundUpsInvestedEur: number;
 }
 
 export interface AllocationView {
@@ -261,6 +296,8 @@ export interface PortfolioView {
   profitPercent: number;
   pricesComplete: boolean;
   holdings: HoldingView[];
+  /** All money ever invested through card round-ups (SCR-23 "Cumulative Round-Ups"), also what was sold since. */
+  roundUpsInvestedEur: number;
 }
 
 // amountEur: paid for a buy, paid out for a sale (ADR-I010).
@@ -325,4 +362,13 @@ export interface RoundUpView {
   status: 'Pending' | 'Charged' | 'Completed' | 'Skipped' | 'Failed';
   reasonCode: string | null;
   createdAt: string;
+  /** What an invested round-up bought, one entry per asset of the split; empty until it is invested. */
+  orders: RoundUpOrderView[];
+}
+
+export interface RoundUpOrderView {
+  asset: string;
+  units: number;
+  priceEur: number;
+  amountEur: number;
 }

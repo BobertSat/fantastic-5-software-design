@@ -21,6 +21,9 @@ internal sealed class DashboardService(
 {
     public const string AccountsSectionName = "accounts";
     public const string InvestmentsSectionName = "investments";
+    public const string LeasingSectionName = "leasing";
+    public const string VaultsSectionName = "vaults";
+    public const string ExchangeRateSectionName = "exchange rate";
     // Enough for the chart and for a yield estimate (YieldEstimator.MinDays).
     public const int HistoryDays = 90;
 
@@ -34,7 +37,27 @@ internal sealed class DashboardService(
         var investmentsSection = await LoadAsync(InvestmentsSectionName, unavailable, async () =>
             ToSection(await services.GetRequiredService<IInvestmentSummaryService>().GetSummaryAsync(userId, HistoryDays, cancellationToken)));
 
-        return new DashboardView(clock.UtcNow, accountsSection, investmentsSection, unavailable);
+        // One after another, not in parallel: modules share scoped services (Vaults reads balances through Accounts).
+        var leasingSection = await LoadAsync(LeasingSectionName, unavailable, async () =>
+            (await services.GetRequiredService<ILeasingSummaryService>().GetSummariesAsync(userId, cancellationToken))
+                .Select(l => new LeaseView(l.ContractId, l.VehicleModel, l.State, l.MonthlyFee, l.NextBillingDate))
+                .ToList());
+
+        var vaultsSection = await LoadAsync(VaultsSectionName, unavailable, async () =>
+            (await services.GetRequiredService<IVaultSummaryService>().GetSummariesAsync(userId, cancellationToken))
+                .Select(v => new VaultView(v.VaultId, v.Name, v.Status, v.Balance, v.AvailableBalance, v.PendingWithdrawals, v.AwaitingMyVote))
+                .ToList());
+
+        var eurUsd = await LoadAsync(ExchangeRateSectionName, unavailable, async () =>
+        {
+            var rate = await services.GetRequiredService<IExchangeRateService>().GetRateAsync("EUR", "USD", cancellationToken);
+            return new ExchangeRateView(rate.Base, rate.Quote, rate.Rate, rate.AsOf, rate.IsStale);
+        });
+
+        var notifications = vaultsSection?.Sum(v => v.AwaitingMyVote) ?? 0;
+
+        return new DashboardView(clock.UtcNow, accountsSection, investmentsSection, leasingSection, vaultsSection, eurUsd, notifications,
+            unavailable);
     }
 
     private async Task<T?> LoadAsync<T>(string section, List<string> unavailable, Func<Task<T>> load) where T : class
@@ -76,5 +99,6 @@ internal sealed class DashboardService(
         s.RoundUpsEnabled,
         s.Allocations.Select(a => new AllocationView(a.Asset, a.Name, a.ValueEur, a.Percent)).ToList(),
         s.History.Select(p => new HistoryPointView(p.Date, p.ValueEur, p.InvestedEur)).ToList(),
-        YieldEstimator.Estimate(s.History, s.ValueEur));
+        YieldEstimator.Estimate(s.History, s.ValueEur),
+        s.RoundUpsInvestedEur);
 }

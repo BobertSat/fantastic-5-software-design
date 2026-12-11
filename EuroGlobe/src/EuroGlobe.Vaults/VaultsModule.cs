@@ -1,3 +1,4 @@
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Jobs;
 using EuroGlobe.Vaults.Application;
 using EuroGlobe.Vaults.Application.Withdrawals;
@@ -46,6 +47,7 @@ public static class VaultsModule
         services.TryAddScoped<WithdrawalChain>();
         services.TryAddScoped<WithdrawalOutcomes>();
         services.TryAddScoped<IWithdrawalService, WithdrawalService>();
+        services.TryAddScoped<IVaultSummaryService, VaultSummaryService>();
 
         // Only with a database: the job registry builds every job at first use, and a job whose DbContext
         // can't be created would break the job list for all modules (ADR-V006).
