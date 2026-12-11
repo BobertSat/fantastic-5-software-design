@@ -1,7 +1,7 @@
 # ADR-S004: TOTP two-factor authentication, onboarding verification and the real SCA check
 
 - **Status:** Proposed
-- **Date:** 2026-12-03
+- **Date:** 2026-12-03. **Updated 2026-12-09:** a `Pending` user needs the KYC documents of their track before the confirm step verifies them (review of #64).
 - **Area / owner:** Identity & Security / member 1
 - **Spec deviation:** Partly (the spec contradicts itself on 2FA; we follow our proposal)
 
@@ -26,9 +26,19 @@
 | Endpoint | Result |
 |---|---|
 | `POST /api/auth/2fa/setup` | 200 `{ setupKey, otpAuthUri }`. A new secret replaces an unconfirmed one. The client draws `otpAuthUri` as the QR code; `setupKey` (groups of four) is for typing in by hand. 409 `TWO_FACTOR_ALREADY_ENABLED` if already on. |
-| `POST /api/auth/2fa/confirm { code }` | 200 `{ twoFactorEnabled: true, kycStatus }`. 2FA is on from now on. Wrong, expired or reused code: 422 `INVALID_TWO_FACTOR_CODE`. No setup yet: 409 `TWO_FACTOR_SETUP_NOT_STARTED`. |
+| `POST /api/auth/2fa/confirm { code }` | 200 `{ twoFactorEnabled: true, kycStatus }`. 2FA is on from now on. Wrong, expired or reused code: 422 `INVALID_TWO_FACTOR_CODE`. No setup yet: 409 `TWO_FACTOR_SETUP_NOT_STARTED`. A `Pending` user without the documents of their track: 422 `KYC_DOCUMENTS_MISSING`. |
 
 **Finishing onboarding.** Confirming makes a `Pending` user **`Verified`** (Table 8.1), which is the moment `IKycStatusService` starts returning true. A `Rejected` user can turn 2FA on but stays `Rejected`. On verification the module publishes **`UserVerified(UserId, Email, VerifiedAt)`** (new in `EuroGlobe.Contracts.Events`) and writes `TWO_FACTOR_ENABLED` and `KYC_VERIFIED` audit entries.
+
+**Documents before verification (added 2026-12-09).** SCR-01A/B/C ask for an upload on every track, and Table 8.1 verifies the user on SCR-02, the step after it. Becoming `Verified` also opens the primary EUR account (`UserVerified`). So the server, not only the web app's document step, refuses to verify a `Pending` user who hasn't uploaded what their track needs (`KycDocumentRequirements`):
+
+| Track | Required (`KycDocumentKind`) | Optional |
+|---|---|---|
+| Local (SCR-01A "Upload ID / Passport") | `IdentityDocument` | |
+| Foreign (SCR-01B "Passport Scan", "Erasmus Proof") | `IdentityDocument` | `StudentCertificate` |
+| Business (SCR-01C "registry_extract.pdf") | `RegistryExtract` | |
+
+The check runs **before** the code is checked, so a user sent back to the upload step keeps their code. `Rejected` users aren't checked, because they never become Verified. Before this, typing `/setup-2fa` in the address bar skipped the upload and still gave a verified user with an account (found in the review of #64).
 
 **Login.** Once 2FA is on, `POST /api/auth/login` also needs `totpCode`. Missing: 401 `TWO_FACTOR_REQUIRED` (the client then shows the code field and sends the request again). Wrong or reused: 401 `INVALID_TWO_FACTOR_CODE` and a `LOGIN_FAILED` audit entry. The password is still checked first, so a wrong password always gives `INVALID_CREDENTIALS`.
 
@@ -46,6 +56,8 @@
 | **Open the primary account directly from Identity** | `IAccountService` has no "open account" method, and calling Accounts' internals would couple the modules. An event lets member 2 react when ready. |
 | **Keep the mock as the default `IScaService`** | Every "high-risk" action would accept 123456, so the 2FA from the proposal would exist only on paper. |
 | **Biometrics / hardware keys** (SCR-02, §3.4) | Explicitly out of scope in our proposal. |
+| **Enforce the upload only in the web app** | The API is the boundary: anyone with a login token can call `/api/auth/2fa/confirm` directly and get an account without KYC documents. |
+| **Check the documents in `POST /2fa/setup` instead** | Confirm is the step that verifies the user; a check at setup could be skipped by a setup started before the documents were deleted or changed. |
 
 ## Consequences
 
@@ -56,6 +68,7 @@
 - Bad / costs:
   - A teammate's manual API testing now needs a user with 2FA set up (or a fake `IScaService` in their tests, as the Leasing and Vaults tests already have).
   - No way yet to reset 2FA for a user who loses their phone.
+  - Every end-to-end test and demo that onboards a user must upload a document first (Accounts, Investments and Mortgages tests, `Identity.http`).
   - The secret is stored as plain text until the AES-256 encryption PR.
 - Follow-ups:
   - Accounts (member 2): subscribe to `UserVerified` to open the primary account; `MockScaService` can be deleted or kept only for tests.

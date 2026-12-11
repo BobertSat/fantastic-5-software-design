@@ -59,7 +59,7 @@ public sealed class IdentityProblemDetailsAttribute : ExceptionFilterAttribute
         CardAccessDeniedException => StatusCodes.Status403Forbidden,
         CardNotFoundException or KycDocumentNotFoundException => StatusCodes.Status404NotFound,
         EmailAlreadyRegisteredException or TwoFactorStateException or InvalidCardStateException => StatusCodes.Status409Conflict,
-        TwoFactorCodeRejectedException or CardRuleViolationException => StatusCodes.Status422UnprocessableEntity,
+        TwoFactorCodeRejectedException or CardRuleViolationException or KycDocumentsMissingException => StatusCodes.Status422UnprocessableEntity,
         _ => null,
     };
 

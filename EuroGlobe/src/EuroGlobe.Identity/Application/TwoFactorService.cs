@@ -1,6 +1,7 @@
 using EuroGlobe.Contracts.Events;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
+using EuroGlobe.Identity.Documents;
 using EuroGlobe.Identity.Domain;
 using EuroGlobe.Identity.Persistence;
 using EuroGlobe.Identity.Security;
@@ -17,7 +18,8 @@ public interface ITwoFactorService
 
     /// <summary>
     /// Checks the first code from the app and turns 2FA on. A Pending user becomes Verified and
-    /// <see cref="UserVerified"/> is published; a Rejected user stays Rejected.
+    /// <see cref="UserVerified"/> is published; a Rejected user stays Rejected. A Pending user without the
+    /// documents of their track gets <see cref="KycDocumentsMissingException"/>, and the code isn't used.
     /// </summary>
     Task<TwoFactorStatus> ConfirmSetupAsync(Guid userId, ConfirmTwoFactorRequest request, CancellationToken cancellationToken);
 }
@@ -67,6 +69,12 @@ internal sealed class TwoFactorService(
             throw TwoFactorStateException.NotStarted();
         }
 
+        // Before the code is checked, so a user sent back to the upload step doesn't use up a code (ADR-S004).
+        if (user.KycStatus == KycStatus.Pending)
+        {
+            await RequireDocumentsAsync(user, cancellationToken);
+        }
+
         if (!totp.TryUse(user, request.Code))
         {
             throw new TwoFactorCodeRejectedException();
@@ -97,6 +105,24 @@ internal sealed class TwoFactorService(
         }
 
         return new TwoFactorStatus { TwoFactorEnabled = true, KycStatus = user.KycStatus };
+    }
+
+    /// <summary>
+    /// Becoming Verified opens the primary account (<see cref="UserVerified"/>), so the documents of the user's
+    /// track must be on file first. The web app's document step alone could be skipped by opening /setup-2fa.
+    /// </summary>
+    private async Task RequireDocumentsAsync(User user, CancellationToken cancellationToken)
+    {
+        var uploaded = await db.KycDocuments
+            .Where(d => d.UserId == user.Id)
+            .Select(d => d.Kind)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var missing = KycDocumentRequirements.RequiredFor(user.LegalType).Except(uploaded).ToList();
+        if (missing.Count > 0)
+        {
+            throw new KycDocumentsMissingException(missing);
+        }
     }
 
     private async Task<User> FindAsync(Guid userId, CancellationToken cancellationToken) =>

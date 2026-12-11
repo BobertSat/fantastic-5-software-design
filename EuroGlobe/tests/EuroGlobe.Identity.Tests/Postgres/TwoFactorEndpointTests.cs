@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using EuroGlobe.Contracts.Events;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Identity.Application;
+using EuroGlobe.Identity.Documents;
 using EuroGlobe.Identity.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,7 @@ public sealed class TwoFactorEndpointTests(PostgresFixture postgres)
         await using var api = await ApiAsync();
         var login = await api.RegisterAndLoginAsync(TestSupport.Local());
         var client = api.ClientWithToken(login.Token);
+        await IdentityDbApi.UploadDocumentAsync(client, KycDocumentKind.IdentityDocument);
         var setup = await BeginSetupAsync(client);
 
         var response = await ConfirmAsync(client, CodeAt(setup.SetupKey, CurrentStep));
@@ -88,11 +90,68 @@ public sealed class TwoFactorEndpointTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Confirm_PendingUserWithoutDocuments_Returns422_KeepsPending_AndTheCodeStillWorksAfterUploading()
+    {
+        await using var api = await ApiAsync();
+        var login = await api.RegisterAndLoginAsync(TestSupport.Local());
+        var client = api.ClientWithToken(login.Token);
+        var setup = await BeginSetupAsync(client);
+        var code = CodeAt(setup.SetupKey, CurrentStep);
+
+        var refused = await ConfirmAsync(client, code); // e.g. /setup-2fa opened directly, skipping the upload step
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        Assert.Equal("KYC_DOCUMENTS_MISSING", await CodeOf(refused));
+        var user = await api.WithDbAsync(db => db.Users.SingleAsync());
+        Assert.False(user.TwoFactorEnabled);
+        Assert.Equal(KycStatus.Pending, user.KycStatus);
+        Assert.Empty(api.Events.Events); // no UserVerified, so no primary account is opened
+
+        await IdentityDbApi.UploadDocumentAsync(client, KycDocumentKind.IdentityDocument);
+        var accepted = await ConfirmAsync(client, code); // checked before the code, so the code wasn't used up
+
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        Assert.Equal(KycStatus.Verified, (await accepted.Content.ReadFromJsonAsync<TwoFactorStatus>(IdentityDbApi.Json))!.KycStatus);
+    }
+
+    [Fact]
+    public async Task Confirm_BusinessUser_NeedsTheRegistryExtract_NotAnIdentityDocument()
+    {
+        await using var api = await ApiAsync();
+        var login = await api.RegisterAndLoginAsync(TestSupport.Business());
+        var client = api.ClientWithToken(login.Token);
+        await IdentityDbApi.UploadDocumentAsync(client, KycDocumentKind.IdentityDocument);
+        var setup = await BeginSetupAsync(client);
+
+        var refused = await ConfirmAsync(client, CodeAt(setup.SetupKey, CurrentStep));
+        await IdentityDbApi.UploadDocumentAsync(client, KycDocumentKind.RegistryExtract);
+        var accepted = await ConfirmAsync(client, CodeAt(setup.SetupKey, CurrentStep));
+
+        Assert.Equal("KYC_DOCUMENTS_MISSING", await CodeOf(refused));
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+    }
+
+    [Fact]
+    public async Task Confirm_ForeignUser_ErasmusProofIsOptional()
+    {
+        await using var api = await ApiAsync();
+        var login = await api.RegisterAndLoginAsync(TestSupport.Foreign());
+        var client = api.ClientWithToken(login.Token);
+        await IdentityDbApi.UploadDocumentAsync(client, KycDocumentKind.IdentityDocument); // passport scan only
+        var setup = await BeginSetupAsync(client);
+
+        var response = await ConfirmAsync(client, CodeAt(setup.SetupKey, CurrentStep));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Confirm_WrongCode_Returns422AndKeeps2faOff()
     {
         await using var api = await ApiAsync();
         var login = await api.RegisterAndLoginAsync(TestSupport.Local());
         var client = api.ClientWithToken(login.Token);
+        await IdentityDbApi.UploadDocumentAsync(client, KycDocumentKind.IdentityDocument);
         var setup = await BeginSetupAsync(client);
         var wrong = CodeAt(setup.SetupKey, CurrentStep + 5);
 
@@ -111,6 +170,7 @@ public sealed class TwoFactorEndpointTests(PostgresFixture postgres)
         var client = api.ClientWithToken(login.Token);
 
         var early = await ConfirmAsync(client, "123456");
+        await IdentityDbApi.UploadDocumentAsync(client, KycDocumentKind.IdentityDocument);
         var setup = await BeginSetupAsync(client);
         var step = CurrentStep;
         await ConfirmAsync(client, CodeAt(setup.SetupKey, step));

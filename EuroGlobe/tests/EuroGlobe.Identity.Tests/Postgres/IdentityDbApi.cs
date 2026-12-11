@@ -5,6 +5,8 @@ using System.Text.Json.Serialization;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Contracts.Time;
 using EuroGlobe.Identity.Application;
+using EuroGlobe.Identity.Documents;
+using EuroGlobe.Identity.Domain;
 using EuroGlobe.Identity.Persistence;
 using EuroGlobe.Identity.Security;
 using EuroGlobe.Identity.Tests.Fakes;
@@ -71,14 +73,37 @@ internal sealed class IdentityDbApi(string connectionString, params (string Key,
     /// </summary>
     public static string CodeAt(string setupKey, long step) => Totp.Compute(Base32.Decode(setupKey.Replace("-", "")), step);
 
+    /// <summary>A minimal file the upload accepts (detected as PDF from its first bytes).</summary>
+    public static readonly byte[] Pdf = [.. "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF"u8];
+
+    /// <summary>Uploads one KYC document of <paramref name="kind"/> for the signed-in user (SCR-01A/B/C).</summary>
+    public static async Task UploadDocumentAsync(HttpClient client, KycDocumentKind kind)
+    {
+        using var form = new MultipartFormDataContent { { new StringContent(kind.ToString()), "kind" } };
+        var file = new ByteArrayContent(Pdf);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        form.Add(file, "file", "document.pdf");
+        (await client.PostAsync("/api/users/me/documents", form)).EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Uploads every document the user's registration track needs before 2FA can finish onboarding.</summary>
+    public static async Task UploadRequiredDocumentsAsync(HttpClient client, LegalType legalType)
+    {
+        foreach (var kind in KycDocumentRequirements.RequiredFor(legalType))
+        {
+            await UploadDocumentAsync(client, kind);
+        }
+    }
+
     /// <summary>
-    /// Registers, logs in and finishes the 2FA setup, so the user is Verified. Returns a signed-in client, the user
-    /// id, the setup key and the time step whose code was used.
+    /// Registers, logs in, uploads the track's documents and finishes the 2FA setup, so the user is Verified. Returns
+    /// a signed-in client, the user id, the setup key and the time step whose code was used.
     /// </summary>
     public async Task<(HttpClient Client, Guid UserId, string SetupKey, long UsedStep)> OnboardAsync(RegisterRequest request)
     {
         var login = await RegisterAndLoginAsync(request);
         var client = ClientWithToken(login.Token);
+        await UploadRequiredDocumentsAsync(client, request.LegalType!.Value);
         var setupResponse = await client.PostAsync("/api/auth/2fa/setup", null);
         setupResponse.EnsureSuccessStatusCode();
         var setup = (await setupResponse.Content.ReadFromJsonAsync<TwoFactorSetup>(Json))!;
