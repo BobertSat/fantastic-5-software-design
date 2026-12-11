@@ -23,6 +23,10 @@ Screens so far:
   add-ons, down payment, the account to pay from); the quote with its monthly fee, accepted with a 2FA code; then
   the result of the three approval checks (balance, insurer, dealer) and the active lease. "My leases" lists every
   quote and lease.
+- **Shared vaults** (SCR-15 to SCR-20, ADR-V008): create a vault and invite members by their member id; accept or
+  decline an invitation; finalize once 3 members have accepted; the vault's balance, IBAN and withdrawal requests;
+  request a withdrawal with a 2FA code; approve, reject or cancel a request before it expires; and the result of
+  the payout steps (balance, signatures, payment).
 
 ## Run it locally
 
