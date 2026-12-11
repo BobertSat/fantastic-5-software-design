@@ -115,7 +115,7 @@ function Investments({ section }: { section: InvestmentsSection }) {
     <section className="card" aria-labelledby="investments-title">
       <h2 id="investments-title">Investments</h2>
       <p>
-        <Link to="/investments">See all, invest or change round-ups</Link>
+        <Link to="/investments">See all, invest or change round-ups</Link> · <Link to="/investments/round-ups">EDA feed</Link>
       </p>
       <div className="totals">
         <div className="total">
@@ -129,8 +129,8 @@ function Investments({ section }: { section: InvestmentsSection }) {
           <span className="muted">profit</span>
         </div>
         <div className="total">
-          <span className="amount">{section.roundUpsEnabled ? 'On' : 'Off'}</span>
-          <span className="muted">card round-ups</span>
+          <span className="amount">{money(section.roundUpsInvestedEur, 'EUR')}</span>
+          <span className="muted">saved via round-ups (round-ups {section.roundUpsEnabled ? 'on' : 'off'})</span>
         </div>
       </div>
       {!section.pricesComplete && <p className="warning">Some prices are missing, so the value may be incomplete.</p>}
