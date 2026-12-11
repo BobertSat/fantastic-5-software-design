@@ -1,4 +1,4 @@
-import { apiRequest } from './client';
+import { apiDownload, apiRequest } from './client';
 import type {
   AccountView,
   AssetView,
@@ -105,3 +105,7 @@ export const saveRoundUpSettings = (settings: UpdateRoundUpSettings) =>
   apiRequest<RoundUpSettingsView>('PUT', '/api/investments/round-up-settings', settings);
 
 export const getRoundUps = (take = 20) => apiRequest<RoundUpView[]>('GET', `/api/investments/round-ups?take=${take}`);
+
+/** SCR-24 tax statement: every buy and sale of the year (UTC) as a CSV file (ADR-I011). */
+export const downloadStatement = (year: number) =>
+  apiDownload(`/api/investments/statement?year=${year}`, `euroglobe-investments-${year}.csv`);

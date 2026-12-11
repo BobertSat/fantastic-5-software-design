@@ -32,6 +32,7 @@ describe('investments', () => {
     expect(within(p).getByText('0.00112345')).toBeInTheDocument();
     expect(within(p).getByText('last known price')).toBeInTheDocument();
     expect(within(p).getAllByText('—')).toHaveLength(3);
+    expect(within(p).getByText('cumulative round-ups').previousSibling).toHaveTextContent('€12.40');
 
     const history = screen.getByRole('region', { name: 'Last 30 days' });
     expect(await within(history).findByText('€5.00 (+5.50%)')).toHaveClass('gain');
@@ -48,7 +49,7 @@ describe('investments', () => {
     renderApp('/');
     await userEvent.setup().click(screen.getByRole('link', { name: 'Investments' }));
     expect(await screen.findByRole('heading', { name: 'Investments', level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Round-up settings and history' })).toHaveAttribute('href', '/investments/round-ups');
+    expect(screen.getByRole('link', { name: 'Adjust allocation and round-ups' })).toHaveAttribute('href', '/investments/round-ups');
   });
 
   it('buys with a 2FA code and refreshes the portfolio and orders', async () => {

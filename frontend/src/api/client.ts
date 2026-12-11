@@ -67,6 +67,27 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
   return (await response.json()) as T;
 }
 
+/** A file from the API (e.g. a CSV statement): the content and the name the API gave it. */
+export async function apiDownload(path: string, fallbackName: string): Promise<{ blob: Blob; fileName: string }> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(path, { method: 'GET', headers });
+  if (!response.ok) {
+    const problem = await readProblem(response);
+    if (response.status === 401 && token) {
+      onUnauthorized();
+    }
+    throw new ApiError(response.status, problem.code, describe(problem, response.status), problem.errors ?? {});
+  }
+
+  const name = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1];
+  return { blob: await response.blob(), fileName: name ?? fallbackName };
+}
+
 async function readProblem(response: Response): Promise<ProblemDetails> {
   try {
     return (await response.json()) as ProblemDetails;
