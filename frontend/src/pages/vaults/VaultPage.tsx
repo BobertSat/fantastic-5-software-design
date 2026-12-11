@@ -306,6 +306,7 @@ function Requests({ withdrawals, me, now }: { withdrawals: Withdrawal[]; me?: st
           <th>State</th>
           <th>Approvals</th>
           <th>Time left</th>
+          <th />
         </tr>
       </thead>
       <tbody>
@@ -323,6 +324,11 @@ function Requests({ withdrawals, me, now }: { withdrawals: Withdrawal[]; me?: st
               {w.approvals} of {w.required}
             </td>
             <td>{w.status === 'Pending' ? <Countdown expiresAt={w.expiresAt} now={now} /> : '—'}</td>
+            <td>
+              <Link to={`/vaults/${w.vaultId}/withdrawals/${w.id}`} aria-label={`Open the ${money(w.amount, 'EUR')} request: ${w.reason}`}>
+                {w.status === 'Pending' && !w.votes.some((v) => v.userId === me) ? 'Decide' : 'Open'}
+              </Link>
+            </td>
           </tr>
         ))}
       </tbody>

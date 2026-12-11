@@ -15,6 +15,7 @@ import { CreateVaultPage } from './pages/vaults/CreateVaultPage';
 import { RequestWithdrawalPage } from './pages/vaults/RequestWithdrawalPage';
 import { VaultPage } from './pages/vaults/VaultPage';
 import { VaultsPage } from './pages/vaults/VaultsPage';
+import { WithdrawalPage } from './pages/vaults/WithdrawalPage';
 import { LoginPage } from './pages/LoginPage';
 import { ApplyMortgagePage } from './pages/mortgages/ApplyMortgagePage';
 import { MortgagePage } from './pages/mortgages/MortgagePage';
@@ -237,6 +238,16 @@ export function App() {
           <RequireAuth>
             <Layout>
               <RequestWithdrawalPage />
+            </Layout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/vaults/:id/withdrawals/:wid"
+        element={
+          <RequireAuth>
+            <Layout>
+              <WithdrawalPage />
             </Layout>
           </RequireAuth>
         }
