@@ -11,6 +11,8 @@ public interface IInvestmentSummaryService
 }
 
 /// <summary>Money in EUR. <see cref="PricesComplete"/> is false when a holding has no price; its value is then null.</summary>
+/// <param name="RoundUpsInvestedEur">All money ever invested through card round-ups (SCR-05 "Total Saved via Round-Ups"),
+/// also what was sold since (ADR-I011).</param>
 public sealed record InvestmentSummary(
     decimal ValueEur,
     decimal InvestedEur,
@@ -19,7 +21,8 @@ public sealed record InvestmentSummary(
     bool PricesComplete,
     bool RoundUpsEnabled,
     IReadOnlyList<InvestmentAllocation> Allocations,
-    IReadOnlyList<InvestmentHistoryPoint> History);
+    IReadOnlyList<InvestmentHistoryPoint> History,
+    decimal RoundUpsInvestedEur);
 
 public sealed record InvestmentAllocation(string Asset, string Name, decimal? ValueEur, decimal? Percent);
 

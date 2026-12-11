@@ -33,6 +33,7 @@ export const dashboard: DashboardView = {
     profitPercent: 10,
     pricesComplete: true,
     roundUpsEnabled: true,
+    roundUpsInvestedEur: 42.3,
     allocations: [
       { asset: 'VWCE', name: 'Vanguard FTSE All-World', valueEur: 77, percent: 70 },
       { asset: 'BTC', name: 'Bitcoin', valueEur: null, percent: null },
@@ -57,6 +58,7 @@ export const portfolio: PortfolioView = {
   profitEur: -10,
   profitPercent: -10,
   pricesComplete: false,
+  roundUpsInvestedEur: 12.4,
   holdings: [
     {
       asset: 'BTC',

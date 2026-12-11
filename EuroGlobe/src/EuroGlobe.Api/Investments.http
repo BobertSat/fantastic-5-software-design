@@ -43,7 +43,7 @@ Content-Type: application/json
 
 { "amount": 2.40, "currency": "EUR", "merchant": "Caffeine Roasters Vilnius" }
 
-### 6. What happened to each round-up (Completed, or Skipped/Failed with a reason code)
+### 6. What happened to each round-up (SCR-24 feed): Completed with "orders" (units bought per asset), or Skipped/Failed with a reason code
 GET {{baseUrl}}/api/investments/round-ups?take=10
 Authorization: Bearer {{token}}
 
@@ -56,7 +56,7 @@ Content-Type: application/json
 
 { "asset": "BTC", "amountEur": 50.00, "totpCode": "123456" }
 
-### 8. Portfolio overview (SCR-23): invested, value, profit, per-holding allocation
+### 8. Portfolio overview (SCR-23): invested, value, profit, per-holding allocation, and roundUpsInvestedEur (all ever invested by round-ups)
 GET {{baseUrl}}/api/investments/portfolio
 Authorization: Bearer {{token}}
 
@@ -87,7 +87,12 @@ Content-Type: application/json
 GET {{baseUrl}}/api/investments/orders?take=20
 Authorization: Bearer {{token}}
 
-### 14. Turn round-ups off again (always allowed)
+### 14. Tax statement (SCR-24 "Export Tax CSV"): every buy and sale of 2026 (UTC) as a CSV file; without ?year all of them.
+#     Year outside 2000-2100 -> 400.
+GET {{baseUrl}}/api/investments/statement?year=2026
+Authorization: Bearer {{token}}
+
+### 15. Turn round-ups off again (always allowed)
 PUT {{baseUrl}}/api/investments/round-up-settings
 Authorization: Bearer {{token}}
 Content-Type: application/json

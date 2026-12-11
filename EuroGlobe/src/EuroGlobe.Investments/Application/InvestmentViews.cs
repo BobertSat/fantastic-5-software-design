@@ -27,13 +27,16 @@ public sealed record HoldingView(
     decimal? ProfitPercent,
     decimal? AllocationPercent);
 
+// RoundUpsInvestedEur: all money ever invested through card round-ups (SCR-23 "Cumulative Round-Ups"), also what
+// was sold again since; InvestedEur is the cost basis of what is held now.
 public sealed record PortfolioView(
     decimal InvestedEur,
     decimal ValueEur,
     decimal ProfitEur,
     decimal ProfitPercent,
     bool PricesComplete,
-    IReadOnlyList<HoldingView> Holdings);
+    IReadOnlyList<HoldingView> Holdings,
+    decimal RoundUpsInvestedEur);
 
 // AmountEur is what was paid for a buy and what was paid out for a sale.
 public sealed record OrderView(
@@ -47,13 +50,17 @@ public sealed record OrderView(
     Guid? TransactionId,
     DateTimeOffset ExecutedAt);
 
+// One line of the SCR-24 feed: the card payment's round-up and, once it is invested, what it bought per asset.
 public sealed record RoundUpView(
     Guid TransactionId,
     decimal RoundedAmountEur,
     decimal AmountEur,
     RoundUpStatus Status,
     string? ReasonCode,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<RoundUpOrderView> Orders);
+
+public sealed record RoundUpOrderView(string Asset, decimal Units, decimal PriceEur, decimal AmountEur);
 
 // One day of the history chart (ADR-I009).
 public sealed record PerformancePointView(DateOnly Date, decimal ValueEur, decimal InvestedEur, decimal ProfitEur, decimal YieldPercent);

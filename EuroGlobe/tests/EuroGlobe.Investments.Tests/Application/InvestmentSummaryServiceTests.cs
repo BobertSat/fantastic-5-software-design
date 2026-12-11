@@ -40,6 +40,7 @@ public sealed class InvestmentSummaryServiceTests(PostgresFixture postgres)
             summary.ProfitPercent, summary.PricesComplete, summary.RoundUpsEnabled));
         Assert.Equal([new InvestmentAllocation("BTC", "Bitcoin", 0.75m, 100.00m)], summary.Allocations);
         Assert.Equal([new InvestmentHistoryPoint(Today.AddDays(-1), 0.60m, 0.60m)], summary.History);
+        Assert.Equal(0.60m, summary.RoundUpsInvestedEur);
     }
 
     [Fact]
@@ -49,7 +50,7 @@ public sealed class InvestmentSummaryServiceTests(PostgresFixture postgres)
 
         var summary = await SummaryAsync(h);
 
-        Assert.Equal((0m, false), (summary.ValueEur, summary.RoundUpsEnabled));
+        Assert.Equal((0m, false, 0m), (summary.ValueEur, summary.RoundUpsEnabled, summary.RoundUpsInvestedEur));
         Assert.Empty(summary.Allocations);
         Assert.Empty(summary.History);
     }

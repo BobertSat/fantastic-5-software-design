@@ -67,7 +67,8 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I007](ADR-I007-investments-api.md) | Investments API for the overview and round-up settings | Proposed | Gap filled |
 | [I008](ADR-I008-manual-buys.md) | Buying investments from the app (manual buys) | Proposed | Gap filled |
 | [I009](ADR-I009-portfolio-history.md) | Portfolio history from daily snapshots | Proposed | Gap filled |
-| [I010](ADR-I010-selling-investments.md) | Selling investments from the app | Proposed | Extra |
+| [I010](ADR-I010-selling-investments.md) | Selling investments from the app | Proposed | Gap filled |
+| [I011](ADR-I011-round-up-feed-and-tax-statement.md) | Round-up feed and tax CSV statement | Proposed | Gap filled |
 | [D001](ADR-D001-dashboard-module.md) | Dashboard module for SCR-05 and the yield estimate | Proposed | Gap filled |
 | [E001](ADR-E001-shared-supabase-database.md) | Shared Supabase database: session pooler, secrets and one-command migrations | Proposed | Gap filled |
 | [E002](ADR-E002-cors-for-browser-frontends.md) | CORS for browser frontends: any origin in Development, configured origins elsewhere | Proposed | Gap filled |
