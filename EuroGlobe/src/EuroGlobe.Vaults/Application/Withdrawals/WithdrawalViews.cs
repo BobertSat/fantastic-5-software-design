@@ -6,7 +6,7 @@ public sealed record CreateWithdrawalRequest(decimal? Amount, string? ToIban, st
 
 public sealed record WithdrawalCreatedView(Guid Id, WithdrawalStatus Status, int Approvals, int Required, DateTimeOffset ExpiresAt);
 
-public sealed record WithdrawalDecisionView(WithdrawalStatus Status, int Approvals, int Required, string? FailureReason);
+public sealed record WithdrawalDecisionView(WithdrawalStatus Status, int Approvals, int Required, string? FailureReason, ChainStep? FailedStep);
 
 public sealed record WithdrawalVoteView(Guid UserId, WithdrawalDecision Decision, DateTimeOffset At);
 
@@ -24,6 +24,7 @@ public sealed record WithdrawalView(
     DateTimeOffset ExpiresAt,
     DateTimeOffset? DecidedAt,
     string? FailureReason,
+    ChainStep? FailedStep,
     IReadOnlyList<WithdrawalVoteView> Votes);
 
 public interface IWithdrawalService

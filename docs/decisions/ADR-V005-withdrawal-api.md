@@ -1,7 +1,7 @@
 # ADR-V005: Withdrawal API, locking, notifications and a TOTP for every approver
 
 - **Status:** Proposed
-- **Date:** 2026-12-02. **Updated 2026-12-06:** payouts go through the real accounts module (ADR-V002); the double-payout risk below is solved.
+- **Date:** 2026-12-02. **Updated 2026-12-06:** payouts go through the real accounts module (ADR-V002); the double-payout risk below is solved. **Updated 2026-12-10:** the vote and read responses name the chain step that stopped a request (`failedStep`).
 - **Area / owner:** Shared Vaults / member 4
 - **Spec deviation:** Yes. See "Differences from the spec".
 
@@ -37,7 +37,9 @@
 7. **Approve** reaching the threshold: the approval chain runs (ADR-V004).
    - Success: `Executed`; the payment's reference is the request id.
    - A stop: `Rejected` with `failureReason` "Link: reason", and the reservation is released.
-8. Return 200 `{ status, approvals, required, failureReason }`.
+8. Return 200 `{ status, approvals, required, failureReason, failedStep }`.
+
+**`failedStep`** is `Balance`, `Signatures` or `Payment` when the chain stopped the request (SCR-20 shows the three links), and null otherwise, including a rejection by a member's vote. It is worked out from the stored `failureReason`, which starts with the stopping link's name, so it needs no column and older requests have it too. The request view (`GET` list and one) has it as well.
 
 - Once money has moved (a reservation, payout or release), the save, commit, audit and notification no longer honour the request's cancellation token.
 - If a release fails, the transaction is rolled back and the call returns 422 `VAULT_ACCOUNT_UNAVAILABLE`; the request stays `Pending`, and the expiry job tries again later.
@@ -61,7 +63,7 @@
 | Request `{ amount, to_iban, reason }` | `{ amount, toIban, reason, totpCode }` | camelCase (ADR-M002); the initiator signs too |
 | Response `{ withdrawal_id: "wdr_1", status: "pending", approvals: 1, required: 2 }` | `{ id, status: "Pending", approvals, required, expiresAt }` | ADR-M002/M003; the SCR-17 countdown needs `expiresAt` |
 | `/approve` body `{ decision: "approve" \| "reject" }` | `{ decision: "Approve" \| "Reject", totpCode }`; the lowercase spec values are accepted too | enum names; SCA per approver |
-| Approve response `{ status }` | `{ status, approvals, required, failureReason }` | SCR-19/20 show progress and the chain's result |
+| Approve response `{ status }` | `{ status, approvals, required, failureReason, failedStep }` | SCR-19/20 show progress and the chain's result, and which link stopped it |
 | §11.2 "2FA/SCA removed" | TOTP on create and on every vote | SCR-19 "APPROVE & SIGN SCA" and our implementation plan |
 | §9.1 403 "not a vault member" | 404 | don't reveal vaults (ADR-V002) |
 | No way to withdraw your own request | the initiator may cancel with a Reject vote | ADR-V003 |

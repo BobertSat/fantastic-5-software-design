@@ -143,7 +143,8 @@ public sealed class WithdrawalServiceTests(PostgresFixture postgres) : IAsyncLif
 
         var result = await _vault.VoteAsync(_vault.Laura, created.Id, WithdrawalDecision.Approve);
 
-        Assert.Equal((WithdrawalStatus.Executed, 2, 2, (string?)null), (result.Status, result.Approvals, result.Required, result.FailureReason));
+        Assert.Equal((WithdrawalStatus.Executed, 2, 2, (string?)null, (ChainStep?)null),
+            (result.Status, result.Approvals, result.Required, result.FailureReason, result.FailedStep));
         var payout = Assert.Single(_harness.Gateway.Inner.Payouts);
         Assert.Equal((_vault.AccountId, VaultScenario.ToIban, 900m, created.Id), (payout.AccountId, payout.ToIban, payout.Amount, payout.Reference));
         Assert.Equal((950m, 950m), (await _vault.BalanceAsync(), await _vault.AvailableAsync()));
@@ -236,6 +237,10 @@ public sealed class WithdrawalServiceTests(PostgresFixture postgres) : IAsyncLif
 
         Assert.Equal(WithdrawalStatus.Rejected, result.Status);
         Assert.Equal("ExecutePaymentHandler: The payment was refused: Transfer failed in the test.", result.FailureReason);
+        Assert.Equal(ChainStep.Payment, result.FailedStep);
+        _harness.CurrentUser.UserId = _vault.Tomas;
+        var stored = await _harness.RunAsync<IWithdrawalService, WithdrawalView>(s => s.GetAsync(_vault.VaultId, created.Id));
+        Assert.Equal(ChainStep.Payment, stored.FailedStep);
         Assert.Equal((1_850m, 1_850m), (await _vault.BalanceAsync(), await _vault.AvailableAsync()));
         Assert.Equal("VAULT_WITHDRAWAL_FAILED", _harness.Audit.Actions[^1]);
     }
