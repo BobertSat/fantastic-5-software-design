@@ -25,6 +25,9 @@ public interface IInvestmentService
     Task<IReadOnlyList<RoundUpView>> GetRoundUpsAsync(Guid userId, int take, CancellationToken cancellationToken = default);
 
     Task<PerformanceView> GetPerformanceAsync(Guid userId, int days, CancellationToken cancellationToken = default);
+
+    // SCR-24 "Export Tax CSV Statement": every order of the user, of one calendar year (UTC) or of all time (ADR-I011).
+    Task<InvestmentStatement> GetStatementAsync(Guid userId, int? year, CancellationToken cancellationToken = default);
 }
 
 internal sealed class InvestmentService(
@@ -137,7 +140,12 @@ internal sealed class InvestmentService(
             p.Value is { } v ? Percent(v - p.Holding.CostBasisEur, p.Holding.CostBasisEur) : null,
             p.Value is { } w ? Percent(w, value) : null)).ToList();
 
-        return new PortfolioView(invested, value, value - pricedInvested, Percent(value - pricedInvested, pricedInvested), complete, views);
+        var roundUpsInvested = await db.Orders
+            .Where(o => o.UserId == userId && o.Source == OrderSource.RoundUp && o.Side == OrderSide.Buy)
+            .SumAsync(o => o.AmountEur, cancellationToken);
+
+        return new PortfolioView(invested, value, value - pricedInvested, Percent(value - pricedInvested, pricedInvested), complete, views,
+            roundUpsInvested);
     }
 
     public async Task<IReadOnlyList<OrderView>> GetOrdersAsync(Guid userId, int take, CancellationToken cancellationToken = default)
@@ -156,12 +164,44 @@ internal sealed class InvestmentService(
     {
         ValidateTake(take);
 
-        return await db.RoundUpReceipts.AsNoTracking()
+        var receipts = await db.RoundUpReceipts.AsNoTracking()
             .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.CreatedAt)
             .Take(take)
-            .Select(r => new RoundUpView(r.TransactionId, r.RoundedAmountEur, r.AmountEur, r.Status, r.ReasonCode, r.CreatedAt))
             .ToListAsync(cancellationToken);
+
+        // What each invested round-up bought (one order per asset of the split), in one query for the whole page.
+        var transactionIds = receipts.Select(r => (Guid?)r.TransactionId).ToList();
+        var orders = (await db.Orders.AsNoTracking()
+                .Where(o => o.UserId == userId && o.Source == OrderSource.RoundUp && transactionIds.Contains(o.SourceTransactionId))
+                .ToListAsync(cancellationToken))
+            .ToLookup(o => o.SourceTransactionId!.Value);
+
+        return receipts
+            .Select(r => new RoundUpView(r.TransactionId, r.RoundedAmountEur, r.AmountEur, r.Status, r.ReasonCode, r.CreatedAt,
+                orders[r.TransactionId]
+                    .OrderBy(o => o.AssetSymbol, StringComparer.Ordinal)
+                    .Select(o => new RoundUpOrderView(o.AssetSymbol, o.Units, o.PriceEur, o.AmountEur))
+                    .ToList()))
+            .ToList();
+    }
+
+    public async Task<InvestmentStatement> GetStatementAsync(Guid userId, int? year, CancellationToken cancellationToken = default)
+    {
+        if (year is < InvestmentStatement.MinYear or > InvestmentStatement.MaxYear)
+        {
+            throw new InvestmentValidationException("year", $"Must be between {InvestmentStatement.MinYear} and {InvestmentStatement.MaxYear}.");
+        }
+
+        var orders = db.Orders.AsNoTracking().Where(o => o.UserId == userId);
+        if (year is { } y)
+        {
+            var from = new DateTimeOffset(y, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            var to = from.AddYears(1);
+            orders = orders.Where(o => o.ExecutedAt >= from && o.ExecutedAt < to);
+        }
+
+        return InvestmentStatement.Create(year, await orders.OrderBy(o => o.ExecutedAt).ThenBy(o => o.Id).ToListAsync(cancellationToken));
     }
 
     public async Task<PerformanceView> GetPerformanceAsync(Guid userId, int days, CancellationToken cancellationToken = default)

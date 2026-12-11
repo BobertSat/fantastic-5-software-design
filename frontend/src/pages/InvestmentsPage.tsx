@@ -24,7 +24,8 @@ export function InvestmentsPage() {
     <div className="investments">
       <h1>Investments</h1>
       <p>
-        <Link to="/investments/round-ups">Round-up settings and history</Link>
+        {/* SCR-23 [Adjust Allocation]: the round-up split lives with the other round-up settings. */}
+        <Link to="/investments/round-ups">Adjust allocation and round-ups</Link>
       </p>
 
       <section className="card" aria-labelledby="portfolio-title">
@@ -91,6 +92,10 @@ function Portfolio({ portfolio }: { portfolio: PortfolioView }) {
             {money(portfolio.profitEur, 'EUR')} ({percent(portfolio.profitPercent)})
           </span>
           <span className="muted">profit</span>
+        </div>
+        <div className="total">
+          <span className="amount">{money(portfolio.roundUpsInvestedEur, 'EUR')}</span>
+          <span className="muted">cumulative round-ups</span>
         </div>
       </div>
       {!portfolio.pricesComplete && <p className="warning">Some prices are missing, so the value may be incomplete.</p>}

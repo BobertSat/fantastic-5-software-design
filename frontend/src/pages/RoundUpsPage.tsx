@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
-import { getAssets, getRoundUps, getRoundUpSettings, saveRoundUpSettings } from '../api/endpoints';
+import { downloadStatement, getAssets, getRoundUps, getRoundUpSettings, saveRoundUpSettings } from '../api/endpoints';
 import type { AssetView, RoundUpAllocation, RoundUpSettingsView, RoundUpView } from '../api/types';
 import { useLoad } from '../api/useLoad';
 import { Section } from '../components/Section';
-import { dateTime, money } from '../format';
+import { dateTime, money, units } from '../format';
 
-// SCR-24: round-up settings (on/off, multiplier, how the money is split) and what happened to each round-up
-// (ADR-I006). Round-ups are opt-in; the split must add up to 100 %.
+// Round-up settings (SCR-21: on/off, multiplier, how the money is split; ADR-I006) and the SCR-24 event feed: what
+// happened to each round-up and what it bought, with the tax CSV export (ADR-I011). The split must add up to 100 %.
 export function RoundUpsPage() {
   const settings = useLoad(getRoundUpSettings);
   const assets = useLoad(getAssets);
@@ -31,6 +31,7 @@ export function RoundUpsPage() {
       </section>
       <section className="card" aria-labelledby="history-title">
         <h2 id="history-title">History</h2>
+        <StatementExport />
         <Section error={roundUps.error} loaded={roundUps.data}>
           {(r) => <History roundUps={r} />}
         </Section>
@@ -161,6 +162,7 @@ function History({ roundUps }: { roundUps: RoundUpView[] }) {
           <th className="num">Round-up</th>
           <th className="num">Amount</th>
           <th>Status</th>
+          <th>Bought</th>
         </tr>
       </thead>
       <tbody>
@@ -173,9 +175,66 @@ function History({ roundUps }: { roundUps: RoundUpView[] }) {
               {statuses[r.status]}
               {r.reasonCode && <span className="muted">: {reasons[r.reasonCode] ?? r.reasonCode}</span>}
             </td>
+            <td>
+              {r.orders.map((o) => (
+                <div key={o.asset}>
+                  {money(o.amountEur, 'EUR')} → {units(o.units)} {o.asset}
+                </div>
+              ))}
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+// SCR-24 "Export Tax CSV Statement": all buys and sales of the chosen year as a file (ADR-I011).
+function StatementExport() {
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function download() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const { blob, fileName } = await downloadStatement(year);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="statement">
+      <label>
+        Tax year{' '}
+        <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          {[thisYear, thisYear - 1, thisYear - 2].map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+      </label>{' '}
+      <button type="button" className="secondary" disabled={busy} onClick={download}>
+        Export tax CSV statement
+      </button>
+      <p className="muted">Every buy and sale of the year, with dates in UTC, for your tax return.</p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
