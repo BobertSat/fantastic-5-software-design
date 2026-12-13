@@ -31,6 +31,9 @@ services:
       ConnectionStrings__EuroGlobe: Host=db;Port=5432;Database=euroglobe;Username=postgres;Password=dev
       Database__MigrateOnStartup: "true"
       Demo__EnableAdminEndpoints: "true"
+      # The demo moves time (POST /api/admin/clock/advance) to show billing, delinquency and expiry. Safe here: this
+      # database is yours alone, so a time jump can't touch anyone else's data (ADR-J002, ADR-J005).
+      Jobs__UseSimulatedClock: "true"
     ports:
       - "5000:8080"
     # Starts again if the database wasn't reachable yet.
