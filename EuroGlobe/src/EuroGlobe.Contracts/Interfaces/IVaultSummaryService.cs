@@ -22,6 +22,8 @@ public interface IVaultSummaryService
 /// <param name="AvailableBalance">The balance minus money reserved for pending withdrawals; null like <paramref name="Balance"/>.</param>
 /// <param name="PendingWithdrawals">Withdrawal requests still open: Pending and not yet past their expiry time.</param>
 /// <param name="AwaitingMyVote">Those of them this user hasn't voted on (the requester has already approved their own).</param>
+/// <param name="AccountId">The vault's group account, for the composite balance (ADR-A005); null while Forming.</param>
+/// <param name="Iban">That account's IBAN; null while Forming.</param>
 public sealed record VaultSummary(
     Guid VaultId,
     string Name,
@@ -29,4 +31,6 @@ public sealed record VaultSummary(
     decimal? Balance,
     decimal? AvailableBalance,
     int PendingWithdrawals,
-    int AwaitingMyVote);
+    int AwaitingMyVote,
+    Guid? AccountId,
+    string? Iban);

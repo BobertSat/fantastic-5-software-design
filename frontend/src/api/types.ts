@@ -100,6 +100,8 @@ export interface AccountView {
   balance: number;
   availableBalance: number;
   status: string;
+  /** The vault's name on a shared vault's account; only the dashboard sends it. */
+  name?: string | null;
 }
 
 export interface TransferRequest {

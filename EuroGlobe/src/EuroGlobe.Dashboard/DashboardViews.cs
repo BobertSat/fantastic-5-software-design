@@ -32,10 +32,13 @@ public sealed record ExchangeRateView(string Base, string Quote, decimal Rate, D
 
 public sealed record AccountsSection(IReadOnlyList<CurrencyTotal> Totals, IReadOnlyList<AccountView> Accounts);
 
-// The "composite liquid balance" per currency, over every account that isn't closed (ADR-A005).
+// The "composite liquid balance" per currency, over every account that isn't closed, including the group accounts
+// of the user's shared vaults (ADR-A005).
 public sealed record CurrencyTotal(string Currency, decimal Balance, decimal AvailableBalance);
 
-public sealed record AccountView(Guid Id, string Iban, string Currency, string Type, decimal Balance, decimal AvailableBalance, string Status);
+// Name is the vault's name on a shared vault's group account, null on the user's own accounts.
+public sealed record AccountView(Guid Id, string Iban, string Currency, string Type, decimal Balance, decimal AvailableBalance, string Status,
+    string? Name);
 
 // RoundUpsInvestedEur: SCR-05 "Total Saved via Round-Ups", all money card round-ups have put in (ADR-I011).
 public sealed record InvestmentsSection(

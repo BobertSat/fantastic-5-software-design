@@ -15,7 +15,7 @@
 ## Decision
 
 - **`GET /api/dashboard`** (signed-in user) returns one SCR-05 response:
-  - `accounts`: every account, and **totals per currency** over all accounts that aren't closed (individual and group);
+  - `accounts`: every account, and **totals per currency** over all accounts that aren't closed, including the group accounts of every shared vault the user is an active member of, listed with the vault's name (ADR-A005);
   - `investments`: value, invested, profit, `pricesComplete`, whether round-ups are on, `roundUpsInvestedEur` (SCR-05 "Total Saved via Round-Ups", ADR-I011), allocation per asset, the last 90 days of history, and a **yield estimate**;
   - `leasing`: active car leases (model, monthly fee, next billing date) from **`ILeasingSummaryService`** (ADR-L007), linking to SCR-14;
   - `vaults`: the shared vaults the user is an active member of (balance, pending withdrawals, how many wait for their vote) from **`IVaultSummaryService`** (ADR-V007), with the [ Shared Vaults ] button (SCR-17);
@@ -35,6 +35,7 @@
 - **Acceptance criteria** (tests in `EuroGlobe.Dashboard.Tests` and `InvestmentSummaryServiceTests`):
   - EUR €100 + group €50 + USD $20 + a closed account → totals EUR 150 and USD 20; the closed account is listed but not counted.
   - +10 % over a year → 10 %/year; +1 % in 30 days → 12.87 %/year; €50 added and nothing else changed → 0 %.
+  - EUR 8,420.40 + vaults 1,230.00 and 5,200.00 (the SCR-05 numbers) → EUR 14,850.40 for any member; the vault's creator has it only once.
   - Fewer than 30 days → no estimate.
   - Investments down (or not even creatable) → accounts still shown, `unavailable: ["investments"]`, HTTP 200; and the other way round.
   - Real app without a database → 200 with `investments` unavailable.

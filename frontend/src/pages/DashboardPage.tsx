@@ -97,7 +97,10 @@ function Accounts({ section }: { section: AccountsSection }) {
         <tbody>
           {section.accounts.map((a) => (
             <tr key={a.id}>
-              <td className="mono">{iban(a.iban)}</td>
+              <td>
+                {a.name && <div>{a.name}</div>}
+                <span className="mono">{iban(a.iban)}</span>
+              </td>
               <td>
                 {a.type}
                 {a.status !== 'Active' && <span className="badge">{a.status}</span>}
