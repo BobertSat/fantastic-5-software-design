@@ -86,11 +86,11 @@ internal sealed class MortgageEarlyRepaymentService(
         if (await accounts.GetAvailableBalanceAsync(mortgage.AccountId, cancellationToken) < amount)
         {
             throw new MortgageRuleViolationException(AccountOperationException.InsufficientFunds,
-                $"The account doesn't have {amount:0.00} EUR available.");
+                FormattableString.Invariant($"The account doesn't have {amount:0.00} EUR available."));
         }
 
         var record = mortgage.ApplyEarlyRepayment(amount, plan,
-            new StateChange(now, StateChange.UserActor(userId), $"Repaid early ({amount:0.00} EUR)"));
+            new StateChange(now, StateChange.UserActor(userId), FormattableString.Invariant($"Repaid early ({amount:0.00} EUR)")));
         try
         {
             await money.RunAsync(mortgage,

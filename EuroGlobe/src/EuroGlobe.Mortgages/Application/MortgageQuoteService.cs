@@ -100,7 +100,7 @@ internal sealed class MortgageQuoteService(InterestStrategyFactory strategies, I
 
         if (request.Amount < limits.MinAmount || request.Amount > limits.MaxAmount)
         {
-            errors["amount"] = [$"Must be between {limits.MinAmount:0.##} and {limits.MaxAmount:0.##}."];
+            errors["amount"] = [FormattableString.Invariant($"Must be between {limits.MinAmount:0.##} and {limits.MaxAmount:0.##}.")];
         }
         else if (request.Amount != AmortizationCalculator.RoundMoney(request.Amount))
         {
