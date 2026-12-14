@@ -120,7 +120,8 @@ public sealed class CardRoundUpEndToEndTests(PostgresFixture postgres)
         throw new TimeoutException("The round-up was not finished.");
     }
 
-    // Registers (SCR-01A), logs in and finishes 2FA (SCR-02) with a real code; the user is then KYC-verified.
+    // Registers (SCR-01A), logs in, uploads the ID document and finishes 2FA (SCR-02) with a real code; the user is
+    // then KYC-verified (member 1 needs the document before 2FA, ADR-S004).
     private static async Task<(HttpClient Client, Guid UserId)> OnboardAsync(RealApi api, string email)
     {
         var anonymous = api.CreateClient();
@@ -135,6 +136,14 @@ public sealed class CardRoundUpEndToEndTests(PostgresFixture postgres)
         var login = await JsonAsync(await anonymous.PostAsJsonAsync("/api/auth/login", new { email, password = "secret123" }));
         var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("token").GetString());
+        using (var form = new MultipartFormDataContent { { new StringContent("IdentityDocument"), "kind" } })
+        {
+            var file = new ByteArrayContent([.. "%PDF-1.7\n%%EOF"u8]);
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+            form.Add(file, "file", "id_card.pdf");
+            await JsonAsync(await client.PostAsync("/api/users/me/documents", form));
+        }
+
         var setupKey = (await JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("setupKey").GetString()!;
         await JsonAsync(await client.PostAsJsonAsync("/api/auth/2fa/confirm", new { code = Totp(setupKey, step) }));
         return (client, login.GetProperty("userId").GetGuid());

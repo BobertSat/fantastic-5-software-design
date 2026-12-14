@@ -211,7 +211,7 @@ internal sealed class MortgageRepaymentService(
         if (await accounts.GetAvailableBalanceAsync(mortgage.AccountId, cancellationToken) < total)
         {
             throw new MortgageRuleViolationException(AccountOperationException.InsufficientFunds,
-                $"{total:0.00} EUR is due; the account doesn't have enough available money.");
+                FormattableString.Invariant($"{total:0.00} EUR is due; the account doesn't have enough available money."));
         }
 
         try
