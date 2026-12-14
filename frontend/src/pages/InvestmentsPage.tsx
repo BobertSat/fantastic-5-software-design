@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
-import { buyInvestment, getAssets, getOrders, getPerformance, getPortfolio, sellInvestment } from '../api/endpoints';
-import type { AssetView, HoldingView, OrderView, PortfolioView } from '../api/types';
+import { buyInvestment, getAccounts, getAssets, getOrders, getPerformance, getPortfolio, sellInvestment } from '../api/endpoints';
+import type { AccountView, AssetView, HoldingView, OrderView, PortfolioView } from '../api/types';
 import { useLoad } from '../api/useLoad';
 import { HistoryChart } from '../components/HistoryChart';
 import { Section } from '../components/Section';
-import { dateTime, money, percent, units } from '../format';
+import { dateTime, iban, invalidAmount, money, parseAmount, percent, units } from '../format';
 
 // SCR-23: the portfolio, its history, buying ("Invest", ADR-I008), selling (ADR-I010) and the latest orders.
 export function InvestmentsPage() {
@@ -14,10 +14,14 @@ export function InvestmentsPage() {
   const performance = useLoad(() => getPerformance(30));
   const orders = useLoad(() => getOrders(10));
   const assets = useLoad(getAssets);
+  const accounts = useLoad(getAccounts);
+  // If the accounts can't be loaded, the forms still work: the API then uses the first EUR account.
+  const payable = investableAccounts(accounts.data ?? []);
 
   function traded() {
     portfolio.reload();
     orders.reload();
+    accounts.reload();
   }
 
   return (
@@ -55,14 +59,14 @@ export function InvestmentsPage() {
       <section className="card" aria-labelledby="invest-title">
         <h2 id="invest-title">Invest</h2>
         <Section error={assets.error} loaded={assets.data}>
-          {(a) => <BuyForm assets={a} onBought={traded} />}
+          {(a) => <BuyForm assets={a} accounts={payable} onBought={traded} />}
         </Section>
       </section>
 
       <section className="card" aria-labelledby="sell-title">
         <h2 id="sell-title">Sell</h2>
         <Section error={portfolio.error} loaded={portfolio.data}>
-          {(p) => <SellForm holdings={p.holdings} onSold={traded} />}
+          {(p) => <SellForm holdings={p.holdings} accounts={payable} onSold={traded} />}
         </Section>
       </section>
 
@@ -134,9 +138,42 @@ function Portfolio({ portfolio }: { portfolio: PortfolioView }) {
   );
 }
 
-function BuyForm({ assets, onBought }: { assets: AssetView[]; onBought: () => void }) {
+/** The accounts the API lets you trade with (TradeSupport.IsUsable), in the API's order. */
+export function investableAccounts(accounts: AccountView[]): AccountView[] {
+  return accounts.filter((a) => a.currency === 'EUR' && a.type === 'Individual' && a.status === 'Active');
+}
+
+// The one with the most money to spend; on a tie the first, like the API.
+function richest(accounts: AccountView[]): AccountView | undefined {
+  return accounts.reduce<AccountView | undefined>((best, a) => (!best || a.availableBalance > best.availableBalance ? a : best), undefined);
+}
+
+/** Picks the account; shows nothing when there is none to choose (the API then decides). */
+function AccountPicker({ label, accounts, value, onChange }: { label: string; accounts: AccountView[]; value?: string; onChange: (id: string) => void }) {
+  if (accounts.length === 0) {
+    return null;
+  }
+
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        {accounts.map((a) => (
+          <option key={a.id} value={a.id}>
+            {iban(a.iban)} – {money(a.availableBalance, 'EUR')}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function BuyForm({ assets, accounts, onBought }: { assets: AssetView[]; accounts: AccountView[]; onBought: () => void }) {
   const buyable = assets.filter((a) => a.price !== null);
   const [asset, setAsset] = useState(buyable[0]?.symbol ?? '');
+  const [accountId, setAccountId] = useState('');
+  // The accounts load on their own, so the default is worked out each time until you choose.
+  const account = accounts.find((a) => a.id === accountId) ?? richest(accounts);
   const [amount, setAmount] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -151,9 +188,20 @@ function BuyForm({ assets, onBought }: { assets: AssetView[]; onBought: () => vo
     event.preventDefault();
     setError(null);
     setDone(null);
+    const amountEur = parseAmount(amount);
+    // Checked here, so a typo doesn't use up the authenticator code.
+    if (amountEur === null) {
+      setError(invalidAmount);
+      return;
+    }
     setBusy(true);
     try {
-      const order = await buyInvestment({ asset, amountEur: Number(amount.replace(',', '.')), totpCode: code });
+      const order = await buyInvestment({
+        asset,
+        amountEur,
+        totpCode: code,
+        ...(account ? { accountId: account.id } : {}),
+      });
       setDone(`Bought ${units(order.units)} ${order.asset} for ${money(order.amountEur, 'EUR')} at ${money(order.priceEur, 'EUR')}.`);
       setAmount('');
       setCode('');
@@ -183,6 +231,7 @@ function BuyForm({ assets, onBought }: { assets: AssetView[]; onBought: () => vo
         Amount in EUR
         <input inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1 – 10,000" />
       </label>
+      <AccountPicker label="Pay from" accounts={accounts} value={account?.id} onChange={setAccountId} />
       <label>
         Code from your authenticator app
         <input
@@ -214,8 +263,21 @@ function BuyForm({ assets, onBought }: { assets: AssetView[]; onBought: () => vo
 }
 
 // Units, not euros: the price may move before the sale reaches the server (ADR-I010).
-function SellForm({ holdings, onSold }: { holdings: HoldingView[]; onSold: () => void }) {
+// Units can have up to 10 decimals, like the API (ManualSellService.UnitDecimals); parseAmount allows only cents.
+function parseUnits(text: string): number | null {
+  const value = text.trim();
+  if (!/^\d+([.,]\d{1,10})?$/.test(value)) {
+    return null;
+  }
+  const units = Number(value.replace(',', '.'));
+  return units > 0 ? units : null;
+}
+
+function SellForm({ holdings, accounts, onSold }: { holdings: HoldingView[]; accounts: AccountView[]; onSold: () => void }) {
   const [asset, setAsset] = useState(holdings[0]?.asset ?? '');
+  const [accountId, setAccountId] = useState('');
+  // Paid out to the first account unless you choose, like the API.
+  const account = accounts.find((a) => a.id === accountId) ?? accounts[0];
   const [amount, setAmount] = useState('');
   const [all, setAll] = useState(false);
   const [code, setCode] = useState('');
@@ -225,7 +287,7 @@ function SellForm({ holdings, onSold }: { holdings: HoldingView[]; onSold: () =>
 
   // After selling everything of an asset it disappears from the list, so fall back to the first one.
   const holding = holdings.find((h) => h.asset === asset) ?? holdings[0];
-  const selling = all ? holding?.units : Number(amount.replace(',', '.'));
+  const selling = all ? holding?.units : parseUnits(amount);
   const price = holding?.price && !holding.price.isStale ? holding.price.priceEur : null;
   // The API rounds the payout down to whole cents.
   const estimate = price !== null && selling && selling > 0 ? Math.floor(selling * price * 100) / 100 : null;
@@ -234,10 +296,17 @@ function SellForm({ holdings, onSold }: { holdings: HoldingView[]; onSold: () =>
     event.preventDefault();
     setError(null);
     setDone(null);
+    if (!all && selling === null) {
+      setError('Enter the units to sell as a number greater than 0, e.g. 0.0005.');
+      return;
+    }
     setBusy(true);
     try {
+      const to = account ? { accountId: account.id } : {};
       const order = await sellInvestment(
-        all ? { asset: holding.asset, all: true, totpCode: code } : { asset: holding.asset, units: Number(amount.replace(',', '.')), totpCode: code },
+        all
+          ? { asset: holding.asset, all: true, totpCode: code, ...to }
+          : { asset: holding.asset, units: selling!, totpCode: code, ...to },
       );
       setDone(`Sold ${units(order.units)} ${order.asset} for ${money(order.amountEur, 'EUR')} at ${money(order.priceEur, 'EUR')}. The money is on your EUR account.`);
       setAmount('');
@@ -287,6 +356,7 @@ function SellForm({ holdings, onSold }: { holdings: HoldingView[]; onSold: () =>
         <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
         Sell all
       </label>
+      <AccountPicker label="Pay out to" accounts={accounts} value={account?.id} onChange={setAccountId} />
       <label>
         Code from your authenticator app
         <input

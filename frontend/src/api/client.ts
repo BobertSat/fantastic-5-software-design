@@ -90,10 +90,27 @@ export async function apiDownload(path: string, fallbackName: string): Promise<{
 
 async function readProblem(response: Response): Promise<ProblemDetails> {
   try {
-    return (await response.json()) as ProblemDetails;
+    const problem = (await response.json()) as ProblemDetails;
+    return problem.errors ? { ...problem, errors: fieldErrors(problem.errors) } : problem;
   } catch {
     return {};
   }
+}
+
+/**
+ * When the body can't be read as JSON (e.g. a number field sent as null), ASP.NET names the field "$.downPayment",
+ * adds "request: The request field is required." and explains in .NET terms. Use the forms' names and plain words.
+ */
+export function fieldErrors(errors: Record<string, string[]>): Record<string, string[]> {
+  const result: Record<string, string[]> = {};
+  for (const [key, messages] of Object.entries(errors)) {
+    const field = key.startsWith('$.') ? key.slice(2) : key;
+    if (field === '$' || (field === 'request' && Object.keys(errors).length > 1)) {
+      continue;
+    }
+    result[field] = messages.map((m) => (/could not be converted/i.test(m) ? 'Enter a valid value.' : m));
+  }
+  return Object.keys(result).length > 0 ? result : errors;
 }
 
 function describe(problem: ProblemDetails, status: number): string {

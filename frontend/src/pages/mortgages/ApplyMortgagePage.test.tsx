@@ -115,6 +115,43 @@ describe('SCR-06 mortgage application', () => {
     expect(within(form).getByText('Too small.')).toBeInTheDocument();
   });
 
+  it('marks amounts it cannot read without calling the API (e.g. browser autofill)', async () => {
+    const calls = open();
+    const form = await screen.findByRole('form', { name: 'Mortgage application' });
+    const user = userEvent.setup();
+    await user.type(within(form).getByLabelText('Property price (EUR)'), 'abc');
+    await user.type(within(form).getByLabelText('Down payment (EUR)'), 'LT');
+    await user.clear(within(form).getByLabelText('Other loan payments per month (EUR)'));
+    await user.click(within(form).getByRole('button', { name: 'Apply' }));
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Please correct the marked fields.');
+    expect(within(form).getByLabelText('Property price (EUR)')).toHaveAccessibleDescription('Enter the price in euros, e.g. 150000.');
+    expect(within(form).getByLabelText('Down payment (EUR)')).toHaveAccessibleDescription('Enter the down payment in euros, e.g. 30000.');
+    expect(within(form).getByLabelText('Net monthly income (EUR)')).toHaveAccessibleDescription('Enter your monthly income in euros, e.g. 2500.');
+    expect(within(form).getByLabelText('Other loan payments per month (EUR)')).toHaveAccessibleDescription('Enter 0 or more.');
+    expect(within(form).getByLabelText('Property price (EUR)')).toHaveAttribute('autocomplete', 'off');
+    expect(calls.some((c) => c.url === '/api/mortgages')).toBe(false);
+  });
+
+  it('marks a field the API could not read', async () => {
+    open({
+      'POST /api/mortgages': {
+        status: 400,
+        body: {
+          title: 'One or more validation errors occurred.',
+          errors: { request: ['The request field is required.'], '$.downPayment': ['The JSON value could not be converted to System.Decimal. Path: $.downPayment'] },
+        },
+      },
+    });
+    const user = userEvent.setup();
+    const form = await fillIn(user);
+    await user.click(within(form).getByRole('button', { name: 'Apply' }));
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Please correct the marked fields.');
+    expect(within(form).getByLabelText('Down payment (EUR)')).toHaveAccessibleDescription('Enter a valid value.');
+    expect(within(form).queryByText('The request field is required.')).not.toBeInTheDocument();
+  });
+
   it('explains that KYC must be finished first', async () => {
     open({ 'POST /api/mortgages': problem(422, 'KYC_NOT_VERIFIED') });
     const user = userEvent.setup();

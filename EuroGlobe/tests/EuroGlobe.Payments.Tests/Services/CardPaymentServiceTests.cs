@@ -31,7 +31,7 @@ public class CardPaymentServiceTests
         Assert.Equal(new LedgerLine(2.40m, LedgerEntryType.CardPayment, "Card payment: Caffeine Roasters"), Assert.Single(debit.Lines));
 
         var evt = Assert.IsType<PaymentCompleted>(Assert.Single(_events.Published));
-        Assert.Equal(new PaymentCompleted(result.TransactionId!.Value, _cards.UserId, 2.40m, 0.60m, "EUR"), evt);
+        Assert.Equal(new PaymentCompleted(result.TransactionId!.Value, _cards.UserId, 2.40m, 0.60m, "EUR", _cards.AccountId), evt);
     }
 
     [Fact]

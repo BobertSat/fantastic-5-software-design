@@ -9,7 +9,7 @@
 
 - Spec (`first-lab-assignment.pdf`): card payments are rounded up to the next euro and the difference is invested asynchronously after the payment (§6.9, Fig. 14); round-up = ceil(x) − x; investment failures must not affect payments (§3.3).
 - Our evaluation (`Evaluation.pdf`, criterion 2, Weak): round-ups have no acceptance criteria. Criterion 8: the event has no event id.
-- ADR-I001 and PR #19: Payments charges only the purchase and publishes `PaymentCompleted(TransactionId, UserId, Amount, RoundedAmount, Currency)`. Investments applies the user's settings, gets a price, and only then debits the round-up with a `RoundUp` ledger line referencing the payment. If anything fails before the debit, no money is taken.
+- ADR-I001 and PR #19: Payments charges only the purchase and publishes `PaymentCompleted(TransactionId, UserId, Amount, RoundedAmount, Currency, AccountId?)`. Investments applies the user's settings, gets a price, and only then debits the round-up with a `RoundUp` ledger line referencing the payment. If anything fails before the debit, no money is taken.
 - `InMemoryEventBus` runs every handler in the background and catches its exceptions. Events are not stored, so an event published while the app is down or that crashes the handler is lost.
 - `IAccountService.DebitAsync` does **not** reject a reference it has already seen, so Investments must make sure it never charges one payment twice.
 - `PaymentCompleted` has no account id yet (requested on #34).
@@ -31,7 +31,7 @@
   7. **Invest:** save the orders (`InvestmentOrder.CreateRoundUp`), the holdings and receipt `Completed` in one `SaveChanges`.
      - A conflict with a parallel round-up of the same user (`xmin` or the unique holding/portfolio index, ADR-I004) is retried from fresh data. Since ADR-I008 the save also takes a per-user lock, so parallel writers wait instead of conflicting.
      - If it still fails, the receipt stays `Charged` with `INVESTING_FAILED`, so the money is never silently lost.
-- **Account:** until `PaymentCompleted` carries the card's account id, the user's oldest active individual EUR account.
+- **Account:** the card's own account (`PaymentCompleted.AccountId`), where the purchase was paid. If it can't take a EUR round-up (not EUR, not individual, not active, not the user's) or the event has no account id, the user's oldest active individual EUR account. The round-ups page says so.
 - **Receipt states:** `Pending → Charged → Completed`, or `Pending → Skipped` (expected reason, no money taken) / `Failed` (technical reason, no money taken).
 - **Audit** (`IAuditLog`): `ROUND_UP_INVESTED`, `ROUND_UP_SKIPPED`, `ROUND_UP_FAILED`, `ROUND_UP_INVESTING_FAILED`. Accounts already audits the debit itself. A failing audit log never undoes or repeats a round-up.
 - **Acceptance criteria** (tests in `RoundUpInvestorTests` and `CardRoundUpEndToEndTests`):

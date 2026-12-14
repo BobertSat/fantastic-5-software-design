@@ -23,7 +23,7 @@
   3. `ICardService.ValidateForPaymentAsync(card, purchase amount)`; a refusal returns its code.
   4. Card of another user → `ReleaseAsync`, 403 `CARD_NOT_YOURS`.
   5. One `CardPayment` ledger line for the **purchase only**, reference = the payment's transaction id. If the debit fails → `ReleaseAsync`, and the account code (e.g. `INSUFFICIENT_FUNDS`).
-  6. Publish `PaymentCompleted(transactionId, userId, amount, roundUp, currency)`; a publish failure never fails the payment (§3.3 fault isolation).
+  6. Publish `PaymentCompleted(transactionId, userId, amount, roundUp, currency, accountId)` (the card's account, so the round-up is charged there, ADR-I006); a publish failure never fails the payment (§3.3 fault isolation).
 - **Status codes:** `INVALID_AMOUNT` 400, `CARD_NOT_YOURS` 403, `CARD_NOT_FOUND` 404, `CARD_FROZEN` / `CARD_CANCELLED` / `CARD_EXPIRED` 409, `DAILY_LIMIT_EXCEEDED` / `CARD_PAYMENT_DECLINED` / `PAYMENT_FAILED` 422; account codes as in ADR-A001.
 - **For Investments:** `PaymentCompleted.TransactionId` equals the ledger reference of the purchase and is the de-duplication key. Investments charges the round-up with `DebitAsync(..., [LedgerLine(amount, RoundUp, …)], transactionId)` after applying the user's settings (ADR-I001).
 

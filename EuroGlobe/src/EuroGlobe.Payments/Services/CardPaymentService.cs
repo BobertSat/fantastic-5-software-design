@@ -80,7 +80,7 @@ public sealed class CardPaymentService(ICardService cards, IAccountService accou
 
         try
         {
-            await _events.PublishAsync(new PaymentCompleted(transactionId, validation.UserId, transaction.Amount, roundUp, transaction.Currency));
+            await _events.PublishAsync(new PaymentCompleted(transactionId, validation.UserId, transaction.Amount, roundUp, transaction.Currency, validation.AccountId));
         }
         catch (Exception)
         {
