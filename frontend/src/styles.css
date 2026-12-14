@@ -142,3 +142,11 @@ button.danger { background: var(--loss); }
 .dashboard-header { display: flex; gap: 1rem; align-items: center; font-variant-numeric: tabular-nums; }
 .products { list-style: none; padding: 0; margin: 0 0 1rem; }
 .products li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+
+/* Shared vaults (SCR-15 to SCR-20) */
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+ul.plain li:last-child { border-bottom: none; }
+textarea { width: 100%; font: inherit; padding: 0.5rem; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.state-executed { background: #e5f4ea; color: var(--gain); }
