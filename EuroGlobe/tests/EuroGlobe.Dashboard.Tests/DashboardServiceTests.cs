@@ -52,6 +52,7 @@ public sealed class DashboardServiceTests
         Assert.Equal((125m, 100m, 25m, 25m, true, true), (investments.ValueEur, investments.InvestedEur, investments.ProfitEur,
             investments.ProfitPercent, investments.PricesComplete, investments.RoundUpsEnabled));
         Assert.Equal([new AllocationView("BTC", "Bitcoin", 125m, 100m)], investments.Allocations);
+        Assert.Equal(80m, investments.RoundUpsInvestedEur);
         Assert.Equal(2, investments.History.Count);
         Assert.Equal((10.00m, 137.50m), (investments.YieldEstimate!.AnnualPercent, investments.YieldEstimate.ProjectedValueEur));
         Assert.Equal(DashboardService.HistoryDays, _investments.LastHistoryDays);

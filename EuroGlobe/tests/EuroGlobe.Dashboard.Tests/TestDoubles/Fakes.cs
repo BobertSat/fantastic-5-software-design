@@ -15,7 +15,8 @@ internal static class TestData
     public static InvestmentSummary Summary(params InvestmentHistoryPoint[] history) => new(
         125m, 100m, 25m, 25m, true, true,
         [new InvestmentAllocation("BTC", "Bitcoin", 125m, 100m)],
-        history);
+        history,
+        80m);
 }
 
 internal sealed class FakeClock : IClock

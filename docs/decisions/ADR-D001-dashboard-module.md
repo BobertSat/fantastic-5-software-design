@@ -16,7 +16,7 @@
 
 - **`GET /api/dashboard`** (signed-in user) returns one SCR-05 response:
   - `accounts`: every account, and **totals per currency** over all accounts that aren't closed (individual and group);
-  - `investments`: value, invested, profit, `pricesComplete`, whether round-ups are on, allocation per asset, the last 90 days of history, and a **yield estimate**;
+  - `investments`: value, invested, profit, `pricesComplete`, whether round-ups are on, `roundUpsInvestedEur` (SCR-05 "Total Saved via Round-Ups", ADR-I011), allocation per asset, the last 90 days of history, and a **yield estimate**;
   - `unavailable`: the sections that could not be loaded.
 - **Only contracts:** the Dashboard project references `EuroGlobe.Contracts` and nothing else. A new contract **`IInvestmentSummaryService`** (implemented by Investments from its existing reads) gives the investments part; Accounts is read through `IAccountService`. The Dashboard has no database.
 - **Fault isolation:** each section is loaded in its own guard and **each contract is resolved inside that guard**, so a module that fails, or can't even be created (e.g. no database), only blanks its own section. The response is still 200. Cancellation is not hidden.

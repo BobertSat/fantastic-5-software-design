@@ -35,7 +35,9 @@ describe('dashboard', () => {
     const investments = await screen.findByRole('region', { name: 'Investments' });
     expect(within(investments).getByText('€110.00')).toBeInTheDocument();
     expect(within(investments).getByText('€10.00 (+10.00%)')).toHaveClass('gain');
-    expect(within(investments).getByText('On')).toBeInTheDocument();
+    expect(within(investments).getByText('€42.30')).toBeInTheDocument();
+    expect(within(investments).getByText('saved via round-ups (round-ups on)')).toBeInTheDocument();
+    expect(within(investments).getByRole('link', { name: 'EDA feed' })).toHaveAttribute('href', '/investments/round-ups');
     expect(within(investments).getByText('70.0%')).toBeInTheDocument();
     expect(within(investments).getAllByText('—')).toHaveLength(2);
     expect(within(investments).getByRole('img', { name: /Portfolio value from 2026-11-01 to 2026-12-01/ })).toBeInTheDocument();
@@ -59,7 +61,7 @@ describe('dashboard', () => {
     });
     expect(await screen.findByText('You have no accounts yet.')).toBeInTheDocument();
     expect(screen.getByText('-€5.00 (-5.00%)')).toHaveClass('loss');
-    expect(screen.getByText('Off')).toBeInTheDocument();
+    expect(screen.getByText('saved via round-ups (round-ups off)')).toBeInTheDocument();
     expect(screen.getByText(/Some prices are missing/)).toBeInTheDocument();
     expect(screen.getByText('The chart appears after two daily snapshots.')).toBeInTheDocument();
     expect(screen.getByText('Available after 30 days of history.')).toBeInTheDocument();

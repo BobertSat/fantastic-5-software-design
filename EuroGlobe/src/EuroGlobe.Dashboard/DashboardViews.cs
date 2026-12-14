@@ -15,6 +15,7 @@ public sealed record CurrencyTotal(string Currency, decimal Balance, decimal Ava
 
 public sealed record AccountView(Guid Id, string Iban, string Currency, string Type, decimal Balance, decimal AvailableBalance, string Status);
 
+// RoundUpsInvestedEur: SCR-05 "Total Saved via Round-Ups", all money card round-ups have put in (ADR-I011).
 public sealed record InvestmentsSection(
     decimal ValueEur,
     decimal InvestedEur,
@@ -24,7 +25,8 @@ public sealed record InvestmentsSection(
     bool RoundUpsEnabled,
     IReadOnlyList<AllocationView> Allocations,
     IReadOnlyList<HistoryPointView> History,
-    YieldEstimate? YieldEstimate);
+    YieldEstimate? YieldEstimate,
+    decimal RoundUpsInvestedEur);
 
 public sealed record AllocationView(string Asset, string Name, decimal? ValueEur, decimal? Percent);
 

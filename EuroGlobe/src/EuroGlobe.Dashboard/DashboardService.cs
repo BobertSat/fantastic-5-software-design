@@ -76,5 +76,6 @@ internal sealed class DashboardService(
         s.RoundUpsEnabled,
         s.Allocations.Select(a => new AllocationView(a.Asset, a.Name, a.ValueEur, a.Percent)).ToList(),
         s.History.Select(p => new HistoryPointView(p.Date, p.ValueEur, p.InvestedEur)).ToList(),
-        YieldEstimator.Estimate(s.History, s.ValueEur));
+        YieldEstimator.Estimate(s.History, s.ValueEur),
+        s.RoundUpsInvestedEur);
 }

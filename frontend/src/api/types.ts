@@ -161,6 +161,8 @@ export interface InvestmentsSection {
   allocations: AllocationView[];
   history: HistoryPoint[];
   yieldEstimate: YieldEstimate | null;
+  /** SCR-05 "Total Saved via Round-Ups": all money card round-ups have put in (ADR-I011). */
+  roundUpsInvestedEur: number;
 }
 
 export interface AllocationView {
