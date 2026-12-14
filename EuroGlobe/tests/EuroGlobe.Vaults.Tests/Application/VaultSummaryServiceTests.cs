@@ -40,7 +40,9 @@ public sealed class VaultSummaryServiceTests(PostgresFixture postgres) : IAsyncL
 
         var summary = Assert.Single(await SummariesAsync(_vault.Laura));
 
-        Assert.Equal(new VaultSummary(_vault.VaultId, "Flat Vilnius Rent", "Active", 1_850m, 950m, 1, 1), summary);
+        var iban = (await _harness.AsAsync(_vault.Jonas, s => s.GetAsync(_vault.VaultId))).Iban;
+        Assert.Equal(
+            new VaultSummary(_vault.VaultId, "Flat Vilnius Rent", "Active", 1_850m, 950m, 1, 1, _vault.AccountId, iban), summary);
     }
 
     [Fact]
@@ -65,7 +67,7 @@ public sealed class VaultSummaryServiceTests(PostgresFixture postgres) : IAsyncL
 
         var summary = (await SummariesAsync(_vault.Jonas)).Single(s => s.VaultId == forming.Id);
 
-        Assert.Equal(new VaultSummary(forming.Id, "Trip fund", "Forming", null, null, 0, 0), summary);
+        Assert.Equal(new VaultSummary(forming.Id, "Trip fund", "Forming", null, null, 0, 0, null, null), summary);
     }
 
     [Fact]

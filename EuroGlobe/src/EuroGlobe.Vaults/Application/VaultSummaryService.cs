@@ -21,7 +21,7 @@ internal sealed class VaultSummaryService(
             .Where(v => v.Members.Any(m => m.UserId == userId && m.Status == MemberStatus.Active))
             .OrderByDescending(v => v.CreatedAt)
             .ThenBy(v => v.Id)
-            .Select(v => new { v.Id, v.Name, v.Status, v.AccountId })
+            .Select(v => new { v.Id, v.Name, v.Status, v.AccountId, v.Iban })
             .ToListAsync(cancellationToken);
         if (vaults.Count == 0)
         {
@@ -43,7 +43,7 @@ internal sealed class VaultSummaryService(
             var requests = open.Where(w => w.VaultId == vault.Id).ToList();
             summaries.Add(new VaultSummary(
                 vault.Id, vault.Name, vault.Status.ToString(), balance, available,
-                requests.Count, requests.Count(w => !w.Voted)));
+                requests.Count, requests.Count(w => !w.Voted), vault.AccountId, vault.Iban));
         }
 
         return summaries;

@@ -45,6 +45,49 @@ public sealed class DashboardServiceTests
         Assert.Empty(view.Unavailable);
     }
 
+    // The spec's SCR-05 numbers: EUR 8,420.40 + 1,230.00 + 5,200.00 = 14,850.40.
+    [Fact]
+    public async Task SharedVaults_CountInEveryMembersTotal()
+    {
+        _accounts.Accounts.Add(TestData.Account(Jonas, "EUR", 8420.40m, 8420.40m));
+        var flat = Guid.NewGuid();
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "Flat Vilnius Vault", "Active", 1230m, 1100m, 1, 1, flat, "LT99402"));
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "SME Treasury", "Active", 5200m, 5200m, 0, 0, Guid.NewGuid(), "LT44901"));
+
+        var view = await Service().GetAsync(Jonas);
+
+        Assert.Equal([new CurrencyTotal("EUR", 14850.40m, 14720.40m)], view.Accounts!.Totals);
+        Assert.Equal([null, "Flat Vilnius Vault", "SME Treasury"], view.Accounts.Accounts.Select(a => a.Name));
+        Assert.Equal(new AccountView(flat, "LT99402", "EUR", "Group", 1230m, 1100m, "Active", "Flat Vilnius Vault"), view.Accounts.Accounts[1]);
+    }
+
+    [Fact]
+    public async Task TheVaultCreator_HasTheVaultOnlyOnce()
+    {
+        var group = TestData.Account(Jonas, "EUR", 1230m, 1100m, type: "Group");
+        _accounts.Accounts.Add(TestData.Account(Jonas, "EUR", 100m, 100m));
+        _accounts.Accounts.Add(group);
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "Flat Vilnius Vault", "Active", 1230m, 1100m, 0, 0, group.Id, group.Iban));
+
+        var view = await Service().GetAsync(Jonas);
+
+        Assert.Equal([new CurrencyTotal("EUR", 1330m, 1200m)], view.Accounts!.Totals);
+        Assert.Equal([null, "Flat Vilnius Vault"], view.Accounts.Accounts.Select(a => a.Name));
+    }
+
+    [Fact]
+    public async Task VaultsStillFormingOrUnreadable_AreNotCounted()
+    {
+        _accounts.Accounts.Add(TestData.Account(Jonas));
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "Trip", "Forming", null, null, 0, 0, null, null));
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "Car fund", "Active", null, null, 0, 0, Guid.NewGuid(), "LT11111"));
+
+        var view = await Service().GetAsync(Jonas);
+
+        Assert.Equal([new CurrencyTotal("EUR", 100m, 100m)], view.Accounts!.Totals);
+        Assert.Single(view.Accounts.Accounts);
+    }
+
     [Fact]
     public async Task Investments_AreMappedWithHistoryAndAYieldEstimate()
     {
@@ -70,9 +113,9 @@ public sealed class DashboardServiceTests
         var lease = Guid.NewGuid();
         _leasing.Leases.Add(new LeasingSummary(lease, "Audi Q4 e-tron", "Active", 429m, new DateOnly(2026, 12, 28)));
         var flat = Guid.NewGuid();
-        _vaults.Vaults.Add(new VaultSummary(flat, "Flat Vilnius Vault", "Active", 1230m, 1100m, 3, 2));
-        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "Trip", "Forming", null, null, 0, 0));
-        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "SME Treasury", "Active", 5200m, 5200m, 1, 1));
+        _vaults.Vaults.Add(new VaultSummary(flat, "Flat Vilnius Vault", "Active", 1230m, 1100m, 3, 2, Guid.NewGuid(), "LT99402"));
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "Trip", "Forming", null, null, 0, 0, null, null));
+        _vaults.Vaults.Add(new VaultSummary(Guid.NewGuid(), "SME Treasury", "Active", 5200m, 5200m, 1, 1, Guid.NewGuid(), "LT44901"));
         _rates.Rate = new ExchangeRate("EUR", "USD", 1.0842m, TestData.Now.AddMinutes(-5), true);
 
         var view = await Service().GetAsync(Jonas);
@@ -105,6 +148,7 @@ public sealed class DashboardServiceTests
         var view = await Service().GetAsync(Jonas);
 
         Assert.Equal((true, true), (view.Accounts is not null, view.Investments is not null));
+        Assert.Equal([new CurrencyTotal("EUR", 100m, 100m)], view.Accounts!.Totals);
         Assert.Equal((null, null, null, 0), (view.Leasing, view.Vaults, view.EurUsd, view.Notifications));
         Assert.Equal([DashboardService.LeasingSectionName, DashboardService.VaultsSectionName, DashboardService.ExchangeRateSectionName],
             view.Unavailable);

@@ -24,6 +24,16 @@ describe('dashboard', () => {
     expect(await screen.findByText('Ona Testaitė')).toBeInTheDocument();
   });
 
+  it('shows a shared vault in the accounts by its name (ADR-A005)', async () => {
+    const vault = { id: 'g1', iban: 'LT991010012345678402', currency: 'EUR', type: 'Group', balance: 1230, availableBalance: 1100, status: 'Active', name: 'Flat Vilnius Vault' };
+    showDashboard({ ...dashboard, accounts: { totals: [{ currency: 'EUR', balance: 2480.5, availableBalance: 2300 }], accounts: [...dashboard.accounts!.accounts, vault] } });
+    const accounts = await screen.findByRole('region', { name: 'Accounts' });
+    expect(within(accounts).getByText('€2,480.50')).toBeInTheDocument();
+    const row = within(accounts).getByText('Flat Vilnius Vault').closest('tr')!;
+    expect(row).toHaveTextContent('LT99 1010 0123 4567 8402');
+    expect(row).toHaveTextContent('€1,230.00');
+  });
+
   it('shows the EUR/USD rate and the vault votes waiting as notifications', async () => {
     showDashboard(dashboard);
     expect(await screen.findByText('EUR/USD: 1.0842')).toBeInTheDocument();

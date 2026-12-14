@@ -31,8 +31,8 @@ internal sealed class DashboardService(
     {
         var unavailable = new List<string>();
 
-        var accountsSection = await LoadAsync(AccountsSectionName, unavailable, async () =>
-            ToSection(await services.GetRequiredService<IAccountService>().GetAccountsAsync(userId, cancellationToken)));
+        var accounts = await LoadAsync(AccountsSectionName, unavailable, () =>
+            services.GetRequiredService<IAccountService>().GetAccountsAsync(userId, cancellationToken));
 
         var investmentsSection = await LoadAsync(InvestmentsSectionName, unavailable, async () =>
             ToSection(await services.GetRequiredService<IInvestmentSummaryService>().GetSummaryAsync(userId, HistoryDays, cancellationToken)));
@@ -43,10 +43,12 @@ internal sealed class DashboardService(
                 .Select(l => new LeaseView(l.ContractId, l.VehicleModel, l.State, l.MonthlyFee, l.NextBillingDate))
                 .ToList());
 
-        var vaultsSection = await LoadAsync(VaultsSectionName, unavailable, async () =>
-            (await services.GetRequiredService<IVaultSummaryService>().GetSummariesAsync(userId, cancellationToken))
-                .Select(v => new VaultView(v.VaultId, v.Name, v.Status, v.Balance, v.AvailableBalance, v.PendingWithdrawals, v.AwaitingMyVote))
-                .ToList());
+        var vaults = await LoadAsync(VaultsSectionName, unavailable, () =>
+            services.GetRequiredService<IVaultSummaryService>().GetSummariesAsync(userId, cancellationToken));
+        var vaultsSection = vaults?
+            .Select(v => new VaultView(v.VaultId, v.Name, v.Status, v.Balance, v.AvailableBalance, v.PendingWithdrawals, v.AwaitingMyVote))
+            .ToList();
+        var accountsSection = accounts is null ? null : ToSection(accounts, vaults ?? []);
 
         var eurUsd = await LoadAsync(ExchangeRateSectionName, unavailable, async () =>
         {
@@ -74,17 +76,30 @@ internal sealed class DashboardService(
         }
     }
 
-    private static AccountsSection ToSection(IReadOnlyList<AccountSummary> all)
+    // The composite balance counts a shared vault for every member (ADR-A005). Its account belongs to the vault's
+    // creator, so for them it is already in the list and only gets the vault's name.
+    private static AccountsSection ToSection(IReadOnlyList<AccountSummary> own, IReadOnlyList<VaultSummary> vaults)
     {
-        var totals = all
+        var views = own
+            .Select(a => new AccountView(a.Id, a.Iban, a.Currency, a.Type, a.Balance, a.AvailableBalance, a.Status,
+                vaults.FirstOrDefault(v => v.AccountId == a.Id)?.Name))
+            .ToList();
+
+        foreach (var vault in vaults)
+        {
+            if (vault is { AccountId: { } id, Iban: { } iban, Balance: { } balance, AvailableBalance: { } available }
+                && own.All(a => a.Id != id))
+            {
+                // Vaults are EUR only (ADR-V001).
+                views.Add(new AccountView(id, iban, "EUR", "Group", balance, available, "Active", vault.Name));
+            }
+        }
+
+        var totals = views
             .Where(a => a.Status != "Closed")
             .GroupBy(a => a.Currency)
             .OrderBy(g => g.Key, StringComparer.Ordinal)
             .Select(g => new CurrencyTotal(g.Key, g.Sum(a => a.Balance), g.Sum(a => a.AvailableBalance)))
-            .ToList();
-
-        var views = all
-            .Select(a => new AccountView(a.Id, a.Iban, a.Currency, a.Type, a.Balance, a.AvailableBalance, a.Status))
             .ToList();
 
         return new AccountsSection(totals, views);
