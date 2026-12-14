@@ -249,6 +249,50 @@ public sealed class RoundUpInvestorTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task CardOnASecondAccount_ChargesTheCardsAccount()
+    {
+        await using var h = await HarnessAsync();
+        h.Accounts.AddAccount(Jonas, balance: 0m);
+        var cardAccount = h.Accounts.AddAccount(Jonas, balance: 500m);
+        await h.EnableAsync(Jonas);
+        var payment = RoundUpHarness.Payment(Jonas, accountId: cardAccount.Id);
+
+        await h.InvestAsync(payment);
+
+        Assert.Equal(cardAccount.Id, Assert.Single(h.Accounts.Debits).AccountId);
+        Assert.Equal((RoundUpStatus.Completed, (Guid?)cardAccount.Id), ((await h.ReceiptAsync(payment.TransactionId))!.Status, (await h.ReceiptAsync(payment.TransactionId))!.AccountId));
+    }
+
+    [Theory]
+    [InlineData("USD", "Individual", "Active")]
+    [InlineData("EUR", "Shared", "Active")]
+    [InlineData("EUR", "Individual", "Blocked")]
+    public async Task CardsAccountCantTakeTheRoundUp_ChargesTheFirstEuroAccount(string currency, string type, string status)
+    {
+        await using var h = await HarnessAsync();
+        var primary = h.Accounts.AddAccount(Jonas);
+        var cardAccount = h.Accounts.AddAccount(Jonas, currency: currency, type: type, status: status);
+        await h.EnableAsync(Jonas);
+
+        await h.InvestAsync(RoundUpHarness.Payment(Jonas, accountId: cardAccount.Id));
+
+        Assert.Equal(primary.Id, Assert.Single(h.Accounts.Debits).AccountId);
+    }
+
+    [Fact]
+    public async Task CardsAccountIsSomeoneElses_ChargesOnlyTheUsersOwnAccount()
+    {
+        await using var h = await HarnessAsync();
+        var primary = h.Accounts.AddAccount(Jonas);
+        var other = h.Accounts.AddAccount(Guid.NewGuid());
+        await h.EnableAsync(Jonas);
+
+        await h.InvestAsync(RoundUpHarness.Payment(Jonas, accountId: other.Id));
+
+        Assert.Equal(primary.Id, Assert.Single(h.Accounts.Debits).AccountId);
+    }
+
+    [Fact]
     public async Task SeveralAccounts_ChargesTheFirstActiveIndividualEuroAccount()
     {
         await using var h = await HarnessAsync();

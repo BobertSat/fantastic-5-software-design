@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
-import { downloadStatement, getAssets, getRoundUps, getRoundUpSettings, saveRoundUpSettings } from '../api/endpoints';
+import { downloadStatement, getAccounts, getAssets, getRoundUps, getRoundUpSettings, saveRoundUpSettings } from '../api/endpoints';
 import type { AssetView, RoundUpAllocation, RoundUpSettingsView, RoundUpView } from '../api/types';
 import { useLoad } from '../api/useLoad';
 import { Section } from '../components/Section';
-import { dateTime, money, units } from '../format';
+import { dateTime, iban, money, units } from '../format';
+import { investableAccounts } from './InvestmentsPage';
 
 // Round-up settings (SCR-21: on/off, multiplier, how the money is split; ADR-I006) and the SCR-24 event feed: what
 // happened to each round-up and what it bought, with the tax CSV export (ADR-I011). The split must add up to 100 %.
@@ -13,6 +14,9 @@ export function RoundUpsPage() {
   const settings = useLoad(getRoundUpSettings);
   const assets = useLoad(getAssets);
   const roundUps = useLoad(() => getRoundUps(20));
+  const accounts = useLoad(getAccounts);
+  // Where the API charges a round-up when the card's own account can't take it (not EUR, shared or blocked).
+  const fallback = accounts.data && investableAccounts(accounts.data)[0];
 
   return (
     <div className="round-ups">
@@ -25,6 +29,12 @@ export function RoundUpsPage() {
         <p className="muted">
           Every card payment is rounded up to the next whole euro, and the difference (times the multiplier) is invested.
         </p>
+        {fallback && (
+          <p className="muted">
+            Each round-up is charged to the account of the card you paid with. If that account can't take it (not EUR, or blocked), it is charged to {iban(fallback.iban)}.
+          </p>
+        )}
+        {accounts.data && !fallback && <p className="muted">Round-ups need an active EUR account.</p>}
         <Section error={settings.error ?? assets.error} loaded={settings.data && assets.data ? { s: settings.data, a: assets.data } : undefined}>
           {({ s, a }) => <SettingsForm settings={s} assets={a} />}
         </Section>

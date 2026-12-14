@@ -47,8 +47,8 @@ internal sealed class RoundUpHarness : IAsyncDisposable
         return harness;
     }
 
-    public static PaymentCompleted Payment(Guid userId, decimal amount = 2.40m, decimal roundedAmount = 0.60m, string currency = "EUR") =>
-        new(Guid.NewGuid(), userId, amount, roundedAmount, currency);
+    public static PaymentCompleted Payment(Guid userId, decimal amount = 2.40m, decimal roundedAmount = 0.60m, string currency = "EUR", Guid? accountId = null) =>
+        new(Guid.NewGuid(), userId, amount, roundedAmount, currency, accountId);
 
     public async Task InvestAsync(PaymentCompleted payment)
     {

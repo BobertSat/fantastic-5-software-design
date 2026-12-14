@@ -326,6 +326,8 @@ export interface BuyRequest {
   asset: string;
   amountEur: number;
   totpCode: string;
+  /** Which EUR account pays; without it the API takes the first one. */
+  accountId?: string;
 }
 
 // A number of units, or all = true for the whole holding (ADR-I010).
@@ -334,6 +336,8 @@ export interface SellRequest {
   units?: number;
   all?: boolean;
   totpCode: string;
+  /** Which EUR account gets the money; without it the API takes the first one. */
+  accountId?: string;
 }
 
 export interface RoundUpAllocation {

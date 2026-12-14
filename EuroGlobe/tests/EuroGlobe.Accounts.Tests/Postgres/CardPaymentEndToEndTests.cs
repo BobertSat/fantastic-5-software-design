@@ -47,7 +47,7 @@ public class CardPaymentEndToEndTests(PostgresFixture postgres)
         var account = await jonas.Client.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}");
         Assert.Equal(97.60m, account.GetProperty("balance").GetDecimal());
         var evt = await published.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(new PaymentCompleted(receipt.GetProperty("transactionId").GetGuid(), jonas.UserId, 2.40m, 0.60m, "EUR"), evt);
+        Assert.Equal(new PaymentCompleted(receipt.GetProperty("transactionId").GetGuid(), jonas.UserId, 2.40m, 0.60m, "EUR", accountId), evt);
     }
 
     [Fact]

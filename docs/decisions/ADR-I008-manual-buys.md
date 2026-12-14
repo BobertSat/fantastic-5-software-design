@@ -20,7 +20,8 @@
 - **Steps** (cheap checks first, so a wrong request doesn't use up the user's code):
   1. Validate: a catalog asset; €1.00–€10,000.00 with at most 2 decimals; a code is given → else 400 `VALIDATION_FAILED` naming the field.
   2. KYC-verified → else 422 `KYC_NOT_VERIFIED`.
-  3. Account: the given `accountId` must be the caller's own (else 404 `ACCOUNT_NOT_FOUND`, same as someone else's) and an active individual EUR account (else 422 `NO_EUR_ACCOUNT`). Without `accountId`: the oldest such account, as for round-ups.
+  3. Account: the given `accountId` must be the caller's own (else 404 `ACCOUNT_NOT_FOUND`, same as someone else's) and an active individual EUR account (else 422 `NO_EUR_ACCOUNT`). Without `accountId`: the oldest such account.
+     The SCR-23 form sends `accountId` once the accounts have loaded: a "Pay from" list of these accounts with their available balances, defaulting to the one with the most money (the sell form's "Pay out to" defaults to the oldest, like the API). Without it, a user whose oldest account is empty couldn't buy at all.
   4. **Fresh price only:** a stale or missing price → 503 `PRICE_UNAVAILABLE`, nothing charged. A stale price is fine to *show* (ADR-I007), not to *trade* at.
   5. **SCA:** `IScaService.VerifyTotpAsync` → else 403 `INVALID_TOTP`.
   6. **Debit once:** `DebitAsync(account, [LedgerLine(amount, Withdrawal, "Investment: BTC")], reference: orderId)`. `CONCURRENT_UPDATE` is retried (3 attempts); other refusals (`INSUFFICIENT_FUNDS`, `ACCOUNT_NOT_ACTIVE`, …) → 422 with the Accounts code.

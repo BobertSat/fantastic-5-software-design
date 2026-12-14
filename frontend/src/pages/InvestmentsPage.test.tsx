@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AccountView } from '../api/types';
 import { fakeApi, problem } from '../test/fakeApi';
 import { assets, loginResult, orders, performance, portfolio, profile } from '../test/fixtures';
 import { renderApp, signedInAs } from '../test/render';
@@ -14,6 +15,15 @@ const routes = {
   'GET /api/investments/orders?take=10': { status: 200, body: orders },
   'GET /api/investments/assets': { status: 200, body: assets },
 };
+
+// Two accounts you can trade with, and three you can't (USD, a shared vault's, a blocked one).
+const accounts: AccountView[] = [
+  { id: 'a1', iban: 'LT149999943148857045', currency: 'EUR', type: 'Individual', balance: 0, availableBalance: 0, status: 'Active' },
+  { id: 'a2', iban: 'LT849999952368633908', currency: 'EUR', type: 'Individual', balance: 500, availableBalance: 500, status: 'Active' },
+  { id: 'a3', iban: 'LT249999963790690441', currency: 'USD', type: 'Individual', balance: 900, availableBalance: 900, status: 'Active' },
+  { id: 'a4', iban: 'LT119999911111111111', currency: 'EUR', type: 'Shared', balance: 900, availableBalance: 900, status: 'Active' },
+  { id: 'a5', iban: 'LT229999922222222222', currency: 'EUR', type: 'Individual', balance: 900, availableBalance: 900, status: 'Blocked' },
+];
 
 function open(overrides: Parameters<typeof fakeApi>[0] = {}) {
   const calls = fakeApi({ ...routes, ...overrides });
@@ -184,6 +194,84 @@ describe('investments', () => {
     await user.type(within(form).getByLabelText('Code from your authenticator app'), '123456');
     await user.click(within(form).getByRole('button', { name: 'Sell' }));
     expect(await within(form).findByText('You own only 0.00112345 BTC.')).toBeInTheDocument();
+  });
+
+  it('pays from the EUR account with the most money, or the one you choose', async () => {
+    const calls = open({
+      'GET /api/accounts': { status: 200, body: accounts },
+      'POST /api/investments/orders': { status: 201, body: { id: 'o3', asset: 'BTC', amountEur: 10, priceEur: 80000, units: 0.000125, source: 'Manual', executedAt: '2026-12-06T11:00:00Z' } },
+    });
+    const form = await screen.findByRole('form', { name: 'Invest' });
+    const payFrom = await within(form).findByLabelText('Pay from');
+    // Only the active individual EUR accounts, with what you can spend.
+    expect(within(payFrom).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'LT14 9999 9431 4885 7045 – €0.00',
+      'LT84 9999 9523 6863 3908 – €500.00',
+    ]);
+    expect(payFrom).toHaveValue('a2');
+
+    const user = userEvent.setup();
+    await user.type(within(form).getByLabelText('Amount in EUR'), '10');
+    await user.type(within(form).getByLabelText('Code from your authenticator app'), '123456');
+    await user.click(within(form).getByRole('button', { name: 'Buy' }));
+    await within(form).findByRole('status');
+    expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({ asset: 'BTC', amountEur: 10, totpCode: '123456', accountId: 'a2' });
+    // The balances are loaded again after the trade.
+    expect(calls.filter((c) => c.url === '/api/accounts')).toHaveLength(2);
+
+    await user.selectOptions(payFrom, 'a1');
+    await user.type(within(form).getByLabelText('Amount in EUR'), '10');
+    await user.type(within(form).getByLabelText('Code from your authenticator app'), '654321');
+    await user.click(within(form).getByRole('button', { name: 'Buy' }));
+    await vi.waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2));
+    expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({ asset: 'BTC', amountEur: 10, totpCode: '654321', accountId: 'a1' });
+  });
+
+  it('pays a sale out to the first EUR account, or the one you choose', async () => {
+    const calls = open({
+      'GET /api/accounts': { status: 200, body: accounts },
+      'POST /api/investments/sales': { status: 201, body: { id: 'o4', asset: 'BTC', side: 'Sell', amountEur: 40, priceEur: 80000, units: 0.0005, source: 'Manual', executedAt: '2026-12-06T12:00:00Z' } },
+    });
+    const form = await screen.findByRole('form', { name: 'Sell' });
+    const payOut = await within(form).findByLabelText('Pay out to');
+    expect(payOut).toHaveValue('a1');
+
+    const user = userEvent.setup();
+    await user.selectOptions(payOut, 'a2');
+    await user.type(within(form).getByLabelText('Units to sell'), '0,0005');
+    await user.type(within(form).getByLabelText('Code from your authenticator app'), '123456');
+    await user.click(within(form).getByRole('button', { name: 'Sell' }));
+    await within(form).findByRole('status');
+    expect(calls.find((c) => c.url === '/api/investments/sales')?.body).toEqual({ asset: 'BTC', units: 0.0005, totpCode: '123456', accountId: 'a2' });
+  });
+
+  it('leaves the account to the API when you have none to choose', async () => {
+    open({ 'GET /api/accounts': { status: 200, body: accounts.slice(2) } });
+    const form = await screen.findByRole('form', { name: 'Invest' });
+    await screen.findByRole('form', { name: 'Sell' });
+    expect(within(form).queryByLabelText('Pay from')).not.toBeInTheDocument();
+  });
+
+  it('checks the amount and the units before using up the code', async () => {
+    const calls = open();
+    const user = userEvent.setup();
+    const buy = await screen.findByRole('form', { name: 'Invest' });
+    await user.type(within(buy).getByLabelText('Amount in EUR'), 'LT');
+    await user.type(within(buy).getByLabelText('Code from your authenticator app'), '123456');
+    await user.click(within(buy).getByRole('button', { name: 'Buy' }));
+    expect(within(buy).getByRole('alert')).toHaveTextContent('Enter an amount above 0 with at most 2 decimals');
+    expect(within(buy).getByLabelText('Code from your authenticator app')).toHaveValue('123456');
+
+    const sell = await screen.findByRole('form', { name: 'Sell' });
+    for (const bad of ['abc', '0', '0.00000000001']) {
+      await user.clear(within(sell).getByLabelText('Units to sell'));
+      await user.type(within(sell).getByLabelText('Units to sell'), bad);
+      await user.type(within(sell).getByLabelText('Code from your authenticator app'), '123456');
+      await user.click(within(sell).getByRole('button', { name: 'Sell' }));
+      expect(within(sell).getByRole('alert')).toHaveTextContent('Enter the units to sell as a number greater than 0');
+      await user.clear(within(sell).getByLabelText('Code from your authenticator app'));
+    }
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
   it('keeps the other sections when one call fails', async () => {

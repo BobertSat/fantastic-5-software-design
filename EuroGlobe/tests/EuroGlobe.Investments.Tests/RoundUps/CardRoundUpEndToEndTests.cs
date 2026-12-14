@@ -84,6 +84,30 @@ public sealed class CardRoundUpEndToEndTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task CardOnASecondAccount_RoundUpIsChargedToThatAccount()
+    {
+        await using var api = new RealApi(await postgres.CreateDatabaseAsync());
+        await api.MigrateAllAsync();
+        var (client, _) = await OnboardAsync(api, "jonas@example.com");
+        var primaryId = await PrimaryAccountAsync(client);
+        var second = await JsonAsync(await client.PostAsJsonAsync("/api/accounts", new { currency = "EUR" }));
+        var secondId = second.GetProperty("id").GetGuid();
+        await JsonAsync(await client.PostAsJsonAsync($"/api/admin/accounts/{secondId}/deposit", new { amount = 100m }));
+        await JsonAsync(await client.PutAsJsonAsync("/api/investments/round-up-settings",
+            new { enabled = true, multiplier = 1, allocations = new[] { new { asset = "BTC", percent = 100m } } }));
+        var card = await JsonAsync(await client.PostAsJsonAsync("/api/cards", new { accountId = secondId, type = "Virtual", dailyLimit = 100m }));
+        var cardId = card.GetProperty("card").GetProperty("id").GetGuid();
+
+        var receipt = await JsonAsync(await client.PostAsJsonAsync($"/api/cards/{cardId}/payments",
+            new { amount = 2.40m, currency = "EUR", merchant = "Caffeine Roasters Vilnius" }));
+
+        var roundUp = await WaitForRoundUpAsync(api, receipt.GetProperty("transactionId").GetGuid());
+        Assert.Equal((RoundUpStatus.Completed, (Guid?)secondId), (roundUp.Status, roundUp.AccountId));
+        Assert.Equal(97.00m, (await client.GetFromJsonAsync<JsonElement>($"/api/accounts/{secondId}")).GetProperty("balance").GetDecimal());
+        Assert.Equal(0m, (await client.GetFromJsonAsync<JsonElement>($"/api/accounts/{primaryId}")).GetProperty("balance").GetDecimal());
+    }
+
+    [Fact]
     public async Task Coffee240_WithRoundUpsOff_ChargesOnlyThePurchase()
     {
         await using var api = new RealApi(await postgres.CreateDatabaseAsync());

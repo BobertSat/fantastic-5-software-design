@@ -68,7 +68,7 @@ internal sealed class RoundUpInvestor(
             return;
         }
 
-        if (!await ChargeAsync(receipt, cancellationToken))
+        if (!await ChargeAsync(receipt, payment.AccountId, cancellationToken))
         {
             return;
         }
@@ -118,9 +118,9 @@ internal sealed class RoundUpInvestor(
         return orders;
     }
 
-    private async Task<bool> ChargeAsync(RoundUpReceipt receipt, CancellationToken cancellationToken)
+    private async Task<bool> ChargeAsync(RoundUpReceipt receipt, Guid? cardAccountId, CancellationToken cancellationToken)
     {
-        var account = await FindAccountAsync(receipt.UserId, cancellationToken);
+        var account = await FindAccountAsync(receipt.UserId, cardAccountId, cancellationToken);
         if (account is null)
         {
             await EndAsync(receipt, r => r.MarkSkipped(NoEurAccount, clock.UtcNow), "ROUND_UP_SKIPPED");
@@ -159,13 +159,16 @@ internal sealed class RoundUpInvestor(
         return true;
     }
 
-    // Until PaymentCompleted carries the card's account id: the user's oldest active individual EUR account.
-    private async Task<AccountSummary?> FindAccountAsync(Guid userId, CancellationToken cancellationToken)
+    // The card's own account, where the purchase was paid. If it can't take a EUR round-up (USD, blocked, or not the
+    // user's) or the event doesn't say: the user's oldest active individual EUR account, as before (ADR-I001).
+    private async Task<AccountSummary?> FindAccountAsync(Guid userId, Guid? cardAccountId, CancellationToken cancellationToken)
     {
         var all = await accounts.GetAccountsAsync(userId, cancellationToken);
 
-        return all.FirstOrDefault(a => a.Currency == Currency && a.Type == "Individual" && a.Status == "Active");
+        return all.FirstOrDefault(a => a.Id == cardAccountId && IsUsable(a)) ?? all.FirstOrDefault(IsUsable);
     }
+
+    private static bool IsUsable(AccountSummary a) => a is { Currency: Currency, Type: "Individual", Status: "Active" };
 
     private async Task InvestChargedAsync(Guid transactionId, List<(string Asset, decimal AmountEur, decimal PriceEur)> orders)
     {

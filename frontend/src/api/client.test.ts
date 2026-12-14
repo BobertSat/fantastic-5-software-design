@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiRequest, configureClient } from './client';
+import { ApiError, apiRequest, configureClient, fieldErrors } from './client';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -42,3 +42,27 @@ describe('apiRequest', () => {
   });
 });
 
+describe('fieldErrors', () => {
+  it('uses the form names for fields ASP.NET could not read and drops its extra request error', () => {
+    expect(
+      fieldErrors({
+        request: ['The request field is required.'],
+        '$.downPayment': ['The JSON value could not be converted to System.Decimal.'],
+        '$.business.companyName': ['Too long.'],
+      }),
+    ).toEqual({ downPayment: ['Enter a valid value.'], 'business.companyName': ['Too long.'] });
+  });
+
+  it('keeps ordinary field errors and a lone request error as they are', () => {
+    expect(fieldErrors({ amount: ['Too small.'] })).toEqual({ amount: ['Too small.'] });
+    expect(fieldErrors({ request: ['The request field is required.'] })).toEqual({ request: ['The request field is required.'] });
+    expect(fieldErrors({ $: ['Bad JSON.'] })).toEqual({ $: ['Bad JSON.'] });
+  });
+
+  it('shows the readable message for an unreadable field', async () => {
+    const body = { title: 'One or more validation errors occurred.', errors: { request: ['The request field is required.'], '$.amount': ['The JSON value could not be converted to System.Decimal.'] } };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status: 400 })));
+    const error = await apiRequest('POST', '/api/x', {}).catch((e: unknown) => e);
+    expect(error).toEqual(new ApiError(400, undefined, 'Enter a valid value.', { amount: ['Enter a valid value.'] }));
+  });
+});

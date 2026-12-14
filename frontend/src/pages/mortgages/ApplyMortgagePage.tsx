@@ -15,6 +15,25 @@ const QuoteDelayMs = 300;
 
 type Fields = Record<string, string[]>;
 
+// An amount the browser can't read would be sent as null, which the API rejects without naming the field,
+// so these are checked here first (e.g. a browser autofill put a phone number or "LT" in them).
+function checkAmounts(amounts: { propertyValue: number; downPayment: number; netMonthlyIncome: number; existingMonthlyDebt: number }): Fields {
+  const fields: Fields = {};
+  if (!(amounts.propertyValue > 0)) {
+    fields.propertyValue = ['Enter the price in euros, e.g. 150000.'];
+  }
+  if (!(amounts.downPayment >= 0)) {
+    fields.downPayment = ['Enter the down payment in euros, e.g. 30000.'];
+  }
+  if (!(amounts.netMonthlyIncome > 0)) {
+    fields.netMonthlyIncome = ['Enter your monthly income in euros, e.g. 2500.'];
+  }
+  if (!(amounts.existingMonthlyDebt >= 0)) {
+    fields.existingMonthlyDebt = ['Enter 0 or more.'];
+  }
+  return fields;
+}
+
 // SCR-06: the application form, with a live estimate of the installment, DTI and LTV from the quote endpoint.
 // Submitting scores the application at once (ADR-M006); the result (SCR-07 / SCR-07B) is the mortgage's own page.
 export function ApplyMortgagePage() {
@@ -44,6 +63,12 @@ export function ApplyMortgagePage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    const invalid = checkAmounts({ propertyValue: value, downPayment: down, netMonthlyIncome: parseAmount(income), existingMonthlyDebt: parseAmount(debt) });
+    if (Object.keys(invalid).length > 0) {
+      setFields(invalid);
+      setError('Please correct the marked fields.');
+      return;
+    }
     setFields({});
     setBusy(true);
     try {
@@ -80,10 +105,11 @@ export function ApplyMortgagePage() {
       </p>
       <form onSubmit={submit} aria-label="Mortgage application" className="card" noValidate>
         <h2>The property and the loan</h2>
-        <TextField label="Property price (EUR)" inputMode="decimal" value={propertyValue} onChange={setPropertyValue} errors={fields.propertyValue} />
+        <TextField label="Property price (EUR)" inputMode="decimal" autoComplete="off" value={propertyValue} onChange={setPropertyValue} errors={fields.propertyValue} />
         <TextField
           label="Down payment (EUR)"
           inputMode="decimal"
+          autoComplete="off"
           value={downPayment}
           onChange={setDownPayment}
           errors={fields.downPayment}
@@ -117,10 +143,11 @@ export function ApplyMortgagePage() {
         </fieldset>
 
         <h2>Your finances</h2>
-        <TextField label="Net monthly income (EUR)" inputMode="decimal" value={income} onChange={setIncome} errors={fields.netMonthlyIncome} />
+        <TextField label="Net monthly income (EUR)" inputMode="decimal" autoComplete="off" value={income} onChange={setIncome} errors={fields.netMonthlyIncome} />
         <TextField
           label="Other loan payments per month (EUR)"
           inputMode="decimal"
+          autoComplete="off"
           value={debt}
           onChange={setDebt}
           errors={fields.existingMonthlyDebt}
@@ -128,6 +155,7 @@ export function ApplyMortgagePage() {
         />
         <TextField
           label="Proof of income (document reference)"
+          autoComplete="off"
           value={documentRef}
           onChange={setDocumentRef}
           errors={fields.incomeProofDocumentRef}

@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { RoundUpView } from '../api/types';
+import type { AccountView, RoundUpView } from '../api/types';
 import { fakeApi, problem } from '../test/fakeApi';
 import { assets, loginResult, profile, roundUpSettings } from '../test/fixtures';
 import { renderApp, signedInAs } from '../test/render';
@@ -58,6 +58,22 @@ describe('round-ups', () => {
     expect(within(history).getByText('Processing')).toBeInTheDocument();
     expect(within(history).getByText('€0.60 → 0.0000075 BTC')).toBeInTheDocument();
     expect(within(history).getByText('€0.60 → 0.0012 SPY')).toBeInTheDocument();
+  });
+
+  it('says which account the round-ups are charged to', async () => {
+    const own: AccountView[] = [
+      { id: 'a3', iban: 'LT249999963790690441', currency: 'USD', type: 'Individual', balance: 0, availableBalance: 0, status: 'Active' },
+      { id: 'a1', iban: 'LT149999943148857045', currency: 'EUR', type: 'Individual', balance: 0, availableBalance: 0, status: 'Active' },
+    ];
+    open({ 'GET /api/accounts': { status: 200, body: own } });
+    expect(await screen.findByText(/charged to the account of the card you paid with/)).toHaveTextContent(
+      "If that account can't take it (not EUR, or blocked), it is charged to LT14 9999 9431 4885 7045.",
+    );
+  });
+
+  it('says when there is no account to charge round-ups to', async () => {
+    open({ 'GET /api/accounts': { status: 200, body: [] } });
+    expect(await screen.findByText('Round-ups need an active EUR account.')).toBeInTheDocument();
   });
 
   it('downloads the tax statement of the chosen year with the name the API gives', async () => {
