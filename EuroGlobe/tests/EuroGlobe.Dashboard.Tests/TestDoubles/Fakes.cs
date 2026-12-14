@@ -15,7 +15,8 @@ internal static class TestData
     public static InvestmentSummary Summary(params InvestmentHistoryPoint[] history) => new(
         125m, 100m, 25m, 25m, true, true,
         [new InvestmentAllocation("BTC", "Bitcoin", 125m, 100m)],
-        history);
+        history,
+        80m);
 }
 
 internal sealed class FakeClock : IClock
@@ -59,5 +60,40 @@ internal sealed class FakeInvestmentSummaryService : IInvestmentSummaryService
     {
         LastHistoryDays = historyDays;
         return Fail is not null ? Task.FromException<InvestmentSummary>(Fail) : Task.FromResult(Summary);
+    }
+}
+
+internal sealed class FakeLeasingSummaryService : ILeasingSummaryService
+{
+    public List<LeasingSummary> Leases { get; } = [];
+
+    public Exception? Fail { get; set; }
+
+    public Task<IReadOnlyList<LeasingSummary>> GetSummariesAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Fail is not null ? Task.FromException<IReadOnlyList<LeasingSummary>>(Fail) : Task.FromResult<IReadOnlyList<LeasingSummary>>(Leases);
+}
+
+internal sealed class FakeVaultSummaryService : IVaultSummaryService
+{
+    public List<VaultSummary> Vaults { get; } = [];
+
+    public Exception? Fail { get; set; }
+
+    public Task<IReadOnlyList<VaultSummary>> GetSummariesAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Fail is not null ? Task.FromException<IReadOnlyList<VaultSummary>>(Fail) : Task.FromResult<IReadOnlyList<VaultSummary>>(Vaults);
+}
+
+internal sealed class FakeExchangeRateService : IExchangeRateService
+{
+    public ExchangeRate Rate { get; set; } = new("EUR", "USD", 1.08m, TestData.Now, false);
+
+    public Exception? Fail { get; set; }
+
+    public (string Base, string Quote)? LastPair { get; private set; }
+
+    public Task<ExchangeRate> GetRateAsync(string baseCurrency, string quoteCurrency, CancellationToken cancellationToken = default)
+    {
+        LastPair = (baseCurrency, quoteCurrency);
+        return Fail is not null ? Task.FromException<ExchangeRate>(Fail) : Task.FromResult(Rate);
     }
 }

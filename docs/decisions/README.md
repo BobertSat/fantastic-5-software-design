@@ -68,7 +68,9 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [I007](ADR-I007-investments-api.md) | Investments API for the overview and round-up settings | Proposed | Gap filled |
 | [I008](ADR-I008-manual-buys.md) | Buying investments from the app (manual buys) | Proposed | Gap filled |
 | [I009](ADR-I009-portfolio-history.md) | Portfolio history from daily snapshots | Proposed | Gap filled |
-| [I010](ADR-I010-selling-investments.md) | Selling investments from the app | Proposed | Extra |
+| [I010](ADR-I010-selling-investments.md) | Selling investments from the app | Proposed | Gap filled |
+| [I011](ADR-I011-round-up-feed-and-tax-statement.md) | Round-up feed and tax CSV statement | Proposed | Gap filled |
+| [I012](ADR-I012-display-exchange-rate.md) | EUR/USD display rate for the dashboard header | Proposed | Gap filled |
 | [D001](ADR-D001-dashboard-module.md) | Dashboard module for SCR-05 and the yield estimate | Proposed | Gap filled |
 | [E001](ADR-E001-shared-supabase-database.md) | Shared Supabase database: session pooler, secrets and one-command migrations | Proposed | Gap filled |
 | [E002](ADR-E002-cors-for-browser-frontends.md) | CORS for browser frontends: any origin in Development, configured origins elsewhere | Proposed | Gap filled |
@@ -95,3 +97,4 @@ Prefixes in use: **J** = background jobs (shared infrastructure), **M** = Smart 
 | [S005](ADR-S005-append-only-hash-chained-audit-log.md) | Append-only, hash-chained audit log in PostgreSQL | Proposed | Gap filled |
 | [S006](ADR-S006-cards.md) | Card issuance, the card State machine and the payment authorisation for the Payments module | Proposed | Yes |
 | [S007](ADR-S007-encryption-at-rest-and-kyc-documents.md) | AES-256-GCM encryption at rest and KYC document storage | Proposed | Partly |
+| [S008](ADR-S008-user-directory.md) | User directory for invitations by e-mail | Proposed | Gap filled |

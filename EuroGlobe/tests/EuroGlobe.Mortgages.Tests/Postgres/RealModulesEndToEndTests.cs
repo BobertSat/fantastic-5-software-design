@@ -53,7 +53,10 @@ public sealed class RealModulesEndToEndTests(PostgresFixture postgres)
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
-    /// <summary>SCR-01A → login → SCR-02 2FA (which verifies KYC and opens the primary EUR account, Table 8.1).</summary>
+    /// <summary>
+    /// SCR-01A → login → ID upload → SCR-02 2FA (which verifies KYC and opens the primary EUR account, Table 8.1).
+    /// Member 1 finishes onboarding only once the ID document is on file (ADR-S004).
+    /// </summary>
     private static async Task<Customer> OnboardAsync(RealApi api, string email, string personalCode)
     {
         var client = api.CreateClient();
@@ -72,6 +75,14 @@ public sealed class RealModulesEndToEndTests(PostgresFixture postgres)
 
         var login = await JsonAsync(await client.PostAsJsonAsync("/api/auth/login", new { email, password = "secret123" }), HttpStatusCode.OK);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("token").GetString());
+
+        using (var form = new MultipartFormDataContent { { new StringContent("IdentityDocument"), "kind" } })
+        {
+            var file = new ByteArrayContent([.. "%PDF-1.7\n%%EOF"u8]);
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+            form.Add(file, "file", "id_card.pdf");
+            await JsonAsync(await client.PostAsync("/api/users/me/documents", form), HttpStatusCode.Created);
+        }
 
         var setup = await JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null), HttpStatusCode.OK);
         var authenticator = new Authenticator(setup.GetProperty("setupKey").GetString()!);

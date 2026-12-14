@@ -1,3 +1,4 @@
+using System.Text;
 using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Investments.Application;
 using Microsoft.AspNetCore.Mvc;
@@ -128,4 +129,23 @@ public sealed class InvestmentsController(ICurrentUser currentUser, IInvestmentS
         currentUser.UserId is { } userId
             ? Ok(await investments.GetRoundUpsAsync(userId, take, cancellationToken))
             : Unauthorized();
+
+    // SCR-24 "Export Tax CSV Statement": all buys and sales of one year (UTC), or of all time without ?year (ADR-I011).
+    [HttpGet("statement")]
+    [Produces("text/csv")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Statement([FromQuery] int? year, CancellationToken cancellationToken = default)
+    {
+        if (currentUser.UserId is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        var statement = await investments.GetStatementAsync(userId, year, cancellationToken);
+        // With the UTF-8 byte order mark, Excel shows the file correctly when it is opened by double-click.
+        byte[] bytes = [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(statement.Csv)];
+        return File(bytes, "text/csv; charset=utf-8", statement.FileName);
+    }
 }

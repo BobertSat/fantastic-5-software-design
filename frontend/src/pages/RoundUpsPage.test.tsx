@@ -9,10 +9,21 @@ import { renderApp, signedInAs } from '../test/render';
 afterEach(() => vi.unstubAllGlobals());
 
 const roundUps: RoundUpView[] = [
-  { transactionId: 't1', roundedAmountEur: 0.6, amountEur: 1.2, status: 'Completed', reasonCode: null, createdAt: '2026-12-05T08:00:00Z' },
-  { transactionId: 't2', roundedAmountEur: 0.3, amountEur: 0.6, status: 'Skipped', reasonCode: 'INSUFFICIENT_FUNDS', createdAt: '2026-12-04T08:00:00Z' },
-  { transactionId: 't3', roundedAmountEur: 0.1, amountEur: 0.2, status: 'Failed', reasonCode: 'SOMETHING_NEW', createdAt: '2026-12-03T08:00:00Z' },
-  { transactionId: 't4', roundedAmountEur: 0.5, amountEur: 1, status: 'Charged', reasonCode: null, createdAt: '2026-12-02T08:00:00Z' },
+  {
+    transactionId: 't1',
+    roundedAmountEur: 0.6,
+    amountEur: 1.2,
+    status: 'Completed',
+    reasonCode: null,
+    createdAt: '2026-12-05T08:00:00Z',
+    orders: [
+      { asset: 'BTC', units: 0.0000075, priceEur: 80000, amountEur: 0.6 },
+      { asset: 'SPY', units: 0.0012, priceEur: 500, amountEur: 0.6 },
+    ],
+  },
+  { transactionId: 't2', roundedAmountEur: 0.3, amountEur: 0.6, status: 'Skipped', reasonCode: 'INSUFFICIENT_FUNDS', createdAt: '2026-12-04T08:00:00Z', orders: [] },
+  { transactionId: 't3', roundedAmountEur: 0.1, amountEur: 0.2, status: 'Failed', reasonCode: 'SOMETHING_NEW', createdAt: '2026-12-03T08:00:00Z', orders: [] },
+  { transactionId: 't4', roundedAmountEur: 0.5, amountEur: 1, status: 'Charged', reasonCode: null, createdAt: '2026-12-02T08:00:00Z', orders: [] },
 ];
 
 const routes = {
@@ -45,6 +56,47 @@ describe('round-ups', () => {
     expect(within(history).getByText(': not enough money')).toBeInTheDocument();
     expect(within(history).getByText(': SOMETHING_NEW')).toBeInTheDocument();
     expect(within(history).getByText('Processing')).toBeInTheDocument();
+    expect(within(history).getByText('€0.60 → 0.0000075 BTC')).toBeInTheDocument();
+    expect(within(history).getByText('€0.60 → 0.0012 SPY')).toBeInTheDocument();
+  });
+
+  it('downloads the tax statement of the chosen year with the name the API gives', async () => {
+    const year = new Date().getFullYear() - 1;
+    const calls = open({
+      [`GET /api/investments/statement?year=${year}`]: {
+        status: 200,
+        body: 'executed_at_utc,type\r\n',
+        headers: { 'Content-Type': 'text/csv', 'Content-Disposition': `attachment; filename=euroglobe-investments-${year}.csv; filename*=UTF-8''x` },
+      },
+    });
+    // jsdom has no object URLs and doesn't download: record what the page asks for instead.
+    const createObjectURL = vi.fn((_: Blob) => 'blob:statement');
+    const revokeObjectURL = vi.fn();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const saved: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(`${this.getAttribute('href')} ${this.download}`);
+    });
+    const user = userEvent.setup();
+    const history = await screen.findByRole('region', { name: 'History' });
+    await user.selectOptions(within(history).getByLabelText('Tax year'), String(year));
+    await user.click(within(history).getByRole('button', { name: 'Export tax CSV statement' }));
+
+    await vi.waitFor(() => expect(saved).toEqual([`blob:statement euroglobe-investments-${year}.csv`]));
+    expect(await createObjectURL.mock.calls[0][0].text()).toBe('executed_at_utc,type\r\n');
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:statement');
+    expect(calls.find((c) => c.url.startsWith('/api/investments/statement'))?.headers.Authorization).toMatch(/^Bearer /);
+    click.mockRestore();
+    Reflect.deleteProperty(URL, 'createObjectURL');
+    Reflect.deleteProperty(URL, 'revokeObjectURL');
+  });
+
+  it('shows why the statement could not be downloaded', async () => {
+    const year = new Date().getFullYear();
+    open({ [`GET /api/investments/statement?year=${year}`]: problem(503, 'UNAVAILABLE', 'Try again later') });
+    const history = await screen.findByRole('region', { name: 'History' });
+    await userEvent.setup().click(within(history).getByRole('button', { name: 'Export tax CSV statement' }));
+    expect(await within(history).findByRole('alert')).toHaveTextContent('Try again later');
   });
 
   it('saves round-ups on, 2x, split 70/30', async () => {

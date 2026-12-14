@@ -32,7 +32,8 @@ public sealed class AuthController : IdentityControllerBase
 
     /// <summary>
     /// SCR-02, step 2 ("Verify &amp; Finish Onboarding"): the first code from the app turns 2FA on and makes a
-    /// Pending user Verified. Wrong code: 422 <c>INVALID_TWO_FACTOR_CODE</c>.
+    /// Pending user Verified. Wrong code: 422 <c>INVALID_TWO_FACTOR_CODE</c>. A Pending user who hasn't uploaded
+    /// the documents of their track: 422 <c>KYC_DOCUMENTS_MISSING</c>, checked before the code.
     /// </summary>
     [HttpPost("2fa/confirm")]
     [ProducesResponseType<TwoFactorStatus>(StatusCodes.Status200OK)]

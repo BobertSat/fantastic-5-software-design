@@ -5,12 +5,14 @@ the frontend's `npm run dev` works with it. You only need Docker Desktop running
 
 The files are in `EuroGlobe/`, next to `EuroGlobe.slnx`:
 
-| File | Database | Migrations | Demo endpoints |
-|---|---|---|---|
-| `docker-compose.local.yml` | Its own PostgreSQL 17 in Docker (data kept in a volume) | Applied by the API when it starts | On (`/api/admin/...` deposit etc.) |
-| `docker-compose.supabase.yml` | The shared Supabase database | Only when you run them yourself | Off |
+| File | Database | Migrations | Demo endpoints | Simulated clock |
+|---|---|---|---|---|
+| `docker-compose.local.yml` | Its own PostgreSQL 17 in Docker (data kept in a volume) | Applied by the API when it starts | On (`/api/admin/...` deposit etc.) | On: `POST /api/admin/clock/advance` moves time |
+| `docker-compose.supabase.yml` | The shared Supabase database | Only when you run them yourself | Off | Off |
 
-Both run the API in **Development**: the scheduler is off and the simulated clock stays on your instance (ADR-J005).
+Both run the API in **Development** with the scheduler off, so jobs run only when you start them
+(`POST /api/admin/jobs/{name}/run`). The simulated clock is on only with the local database: a time jump there can't
+reach anyone else's data, while on the shared Supabase database it would (ADR-J005).
 
 ## Visual Studio (local database)
 

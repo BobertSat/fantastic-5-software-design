@@ -1,4 +1,5 @@
 using EuroGlobe.Api.Controllers.Identity;
+using EuroGlobe.Identity.Documents;
 using EuroGlobe.Identity.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -37,6 +38,7 @@ public sealed class ProblemDetailsMappingTests
         { TwoFactorStateException.AlreadyEnabled(), 409, "TWO_FACTOR_ALREADY_ENABLED" },
         { TwoFactorStateException.NotStarted(), 409, "TWO_FACTOR_SETUP_NOT_STARTED" },
         { new TwoFactorCodeRejectedException(), 422, "INVALID_TWO_FACTOR_CODE" },
+        { new KycDocumentsMissingException([KycDocumentKind.IdentityDocument]), 422, "KYC_DOCUMENTS_MISSING" },
     };
 
     [Theory]

@@ -137,7 +137,7 @@ public sealed class InvestmentServiceTests(PostgresFixture postgres)
 
         var portfolio = await ServiceAsync(h, s => s.GetPortfolioAsync(Jonas));
 
-        Assert.Equal(new PortfolioView(0m, 0m, 0m, 0m, true, []), portfolio with { Holdings = [] });
+        Assert.Equal(new PortfolioView(0m, 0m, 0m, 0m, true, [], 0m), portfolio with { Holdings = [] });
         Assert.Empty(portfolio.Holdings);
     }
 
@@ -157,6 +157,110 @@ public sealed class InvestmentServiceTests(PostgresFixture postgres)
         Assert.Equal(("BTC", "Bitcoin", 0.000015m, 0.60m, 40000m, 0.75m, 0.15m, 25.00m, 100.00m),
             (btc.Asset, btc.Name, btc.Units, btc.InvestedEur, btc.AverageBuyPriceEur, btc.ValueEur, btc.ProfitEur, btc.ProfitPercent, btc.AllocationPercent));
         Assert.Equal(50000m, btc.Price!.PriceEur);
+        Assert.Equal(0.60m, portfolio.RoundUpsInvestedEur);
+    }
+
+    [Fact]
+    public async Task Portfolio_CumulativeRoundUps_CountOnlyRoundUpBuysAndStayAfterASale()
+    {
+        await using var h = await HarnessAsync();
+        h.Accounts.AddAccount(Jonas);
+        await h.EnableAsync(Jonas);
+        await h.InvestAsync(RoundUpHarness.Payment(Jonas)); // 0.60 EUR
+        await h.InvestAsync(RoundUpHarness.Payment(Jonas, 3.10m, 0.90m)); // 0.90 EUR
+        await h.InvestAsync(RoundUpHarness.Payment(Ona)); // someone else's
+        await h.WithDbAsync(async db =>
+        {
+            // A manual buy doesn't count, and selling everything doesn't undo what round-ups put in.
+            var portfolio = await db.Portfolios.Include(p => p.Holdings).SingleAsync(p => p.UserId == Jonas);
+            var manual = InvestmentOrder.CreateManual(Jonas, "SPY", 50m, 500m, TestSupport.Now);
+            db.Orders.Add(manual);
+            portfolio.ApplyOrder(manual);
+            portfolio.Sell("BTC", portfolio.Holdings.Single(x => x.AssetSymbol == "BTC").Units);
+            await db.SaveChangesAsync();
+        });
+
+        var portfolio = await ServiceAsync(h, s => s.GetPortfolioAsync(Jonas));
+
+        Assert.Equal((1.50m, 50m), (portfolio.RoundUpsInvestedEur, portfolio.InvestedEur));
+    }
+
+    [Fact]
+    public async Task RoundUps_Invested_ShowWhatEachAssetBought_OthersBoughtNothing()
+    {
+        await using var h = await HarnessAsync();
+        h.Accounts.AddAccount(Jonas);
+        await h.EnableAsync(Jonas, 1, new AssetAllocation("SPY", 50m), new AssetAllocation("BTC", 50m));
+        var invested = RoundUpHarness.Payment(Jonas); // 0.60 EUR: 0.30 into each
+        await h.InvestAsync(invested);
+        await h.EnableAsync(Ona);
+        var skipped = RoundUpHarness.Payment(Ona); // Ona has no EUR account, so nothing is charged or bought
+        await h.InvestAsync(skipped);
+
+        var jonas = Assert.Single(await ServiceAsync(h, s => s.GetRoundUpsAsync(Jonas, 50)));
+        var ona = Assert.Single(await ServiceAsync(h, s => s.GetRoundUpsAsync(Ona, 50)));
+
+        Assert.Equal(invested.TransactionId, jonas.TransactionId);
+        Assert.Equal([new RoundUpOrderView("BTC", 0.0000075m, 40000m, 0.30m), new RoundUpOrderView("SPY", 0.0006m, 500m, 0.30m)], jonas.Orders);
+        Assert.NotEqual(RoundUpStatus.Completed, ona.Status);
+        Assert.Empty(ona.Orders);
+    }
+
+    // Orders as the statement lists them: (when, asset, EUR) for buys, units for the one sale.
+    private static Task SeedStatementAsync(RoundUpHarness h) => h.WithDbAsync(db =>
+    {
+        // Just after midnight UTC on 1 January: counts for the new year, the manual buy an hour earlier for the old one.
+        var roundUp = InvestmentOrder.CreateRoundUp(Jonas, Guid.Parse("11111111-1111-1111-1111-111111111111"), "BTC", 0.60m, 40000m,
+            new DateTimeOffset(2026, 1, 1, 0, 59, 59, TimeSpan.Zero));
+        db.Orders.AddRange(
+            InvestmentOrder.CreateManual(Jonas, "SPY", 50m, 500m, new DateTimeOffset(2025, 12, 31, 23, 0, 0, TimeSpan.Zero)),
+            roundUp,
+            InvestmentOrder.CreateSale(Jonas, "SPY", 0.05m, 520m, new DateTimeOffset(2026, 3, 2, 9, 30, 0, TimeSpan.Zero)),
+            InvestmentOrder.CreateManual(Ona, "BTC", 10m, 40000m, new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero)));
+        return db.SaveChangesAsync();
+    });
+
+    [Fact]
+    public async Task Statement_OfAYear_ListsThatYearsOrdersInUtcOldestFirst()
+    {
+        await using var h = await HarnessAsync();
+        await SeedStatementAsync(h);
+
+        var statement = await ServiceAsync(h, s => s.GetStatementAsync(Jonas, 2026));
+
+        Assert.Equal("euroglobe-investments-2026.csv", statement.FileName);
+        Assert.Equal(
+            InvestmentStatement.Header + "\r\n" +
+            "2026-01-01T00:59:59Z,Buy,RoundUp,BTC,0.000015,40000,0.60,11111111-1111-1111-1111-111111111111\r\n" +
+            "2026-03-02T09:30:00Z,Sell,Manual,SPY,0.05,520,26.00,\r\n",
+            statement.Csv);
+    }
+
+    [Fact]
+    public async Task Statement_WithoutAYear_ListsAllOrders_AndNoOrdersIsJustTheHeader()
+    {
+        await using var h = await HarnessAsync();
+        await SeedStatementAsync(h);
+
+        var all = await ServiceAsync(h, s => s.GetStatementAsync(Jonas, null));
+        var none = await ServiceAsync(h, s => s.GetStatementAsync(Jonas, 2024));
+
+        Assert.Equal("euroglobe-investments.csv", all.FileName);
+        Assert.Equal(["2025-12-31T23:00:00Z", "2026-01-01T00:59:59Z", "2026-03-02T09:30:00Z"],
+            all.Csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(line => line.Split(',')[0]));
+        Assert.Equal(InvestmentStatement.Header + "\r\n", none.Csv);
+    }
+
+    [Theory]
+    [InlineData(1999)]
+    [InlineData(2101)]
+    public async Task Statement_YearOutOfRange_IsAValidationError(int year)
+    {
+        await using var h = await HarnessAsync();
+
+        var error = await Assert.ThrowsAsync<InvestmentValidationException>(() => ServiceAsync(h, s => s.GetStatementAsync(Jonas, year)));
+
+        Assert.Equal("year", error.Field);
     }
 
     [Fact]

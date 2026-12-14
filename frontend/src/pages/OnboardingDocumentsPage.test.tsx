@@ -205,6 +205,26 @@ describe('onboarding documents', () => {
     expect(calls.some((c) => c.url.startsWith('/api/auth/2fa'))).toBe(false);
   });
 
+  it('sends the user back to the documents when the server says they are missing at the 2FA confirm', async () => {
+    // The page's own check passed (e.g. a document was there a moment ago), but the server decides (ADR-S004).
+    open('Local', [passport], {
+      'POST /api/auth/2fa/confirm': { status: 422, body: { title: 'Upload the required documents first: IdentityDocument.', code: 'KYC_DOCUMENTS_MISSING' } },
+    }, '/setup-2fa');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Code from the app'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Verify & finish onboarding' }));
+    expect(await screen.findByRole('heading', { name: 'Upload your documents' })).toBeInTheDocument();
+    expect(JSON.parse(sessionStorage.getItem('euroglobe.session') ?? '{}').kycStatus).toBe('Pending');
+  });
+
+  it('does not treat a rejected user as verified on the document step', async () => {
+    open('Local', [], { 'GET /api/users/me': { status: 200, body: { ...pending, kycStatus: 'Rejected' } } });
+    // The upload slots appear only once the profile is loaded, i.e. after the page decided the user isn't verified.
+    expect(await screen.findByRole('form', { name: 'ID card or passport' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Overview' })).not.toBeInTheDocument();
+    expect(JSON.parse(sessionStorage.getItem('euroglobe.session') ?? '{}').kycStatus).toBe('Pending');
+  });
+
   it('shows a connection problem', async () => {
     fakeApi({});
     signedInAs(loginResult);

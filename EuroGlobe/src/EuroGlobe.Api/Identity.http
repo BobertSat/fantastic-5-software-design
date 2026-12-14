@@ -94,13 +94,40 @@ Content-Type: application/json
 GET {{baseUrl}}/api/users/me
 Authorization: Bearer {{token}}
 
+# ---------------------------------------------------------------------------------------------------
+# KYC documents (SCR-01 "Upload ID / Passport", ADR-S007). PDF, JPG or PNG, at most 5 MB, stored encrypted.
+# Upload them BEFORE the 2FA setup: Local and Foreign need an IdentityDocument, Business a RegistryExtract
+# (ADR-S004). Replace the path after "<" with a file on your computer.
+
+### Upload a document -> 201 (a text file renamed to .pdf -> 400: the type is read from the file itself)
+POST {{baseUrl}}/api/users/me/documents
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=EuroGlobeBoundary
+
+--EuroGlobeBoundary
+Content-Disposition: form-data; name="kind"
+
+IdentityDocument
+--EuroGlobeBoundary
+Content-Disposition: form-data; name="file"; filename="id_card_front.pdf"
+Content-Type: application/pdf
+
+< C:/Users/you/Documents/id_card_front.pdf
+--EuroGlobeBoundary--
+
+### My documents (metadata only)
+GET {{baseUrl}}/api/users/me/documents
+Authorization: Bearer {{token}}
+
+# ---------------------------------------------------------------------------------------------------
 ### 2FA setup, step 1 (SCR-02) -> 200 with setupKey and otpAuthUri
 # In Google/Microsoft Authenticator choose "Enter a setup key" and type the setupKey (time-based).
 POST {{baseUrl}}/api/auth/2fa/setup
 Authorization: Bearer {{token}}
 
 ### 2FA setup, step 2: the 6-digit code from the app -> 200, kycStatus Verified
-# A wrong or reused code -> 422 INVALID_TWO_FACTOR_CODE.
+# A wrong or reused code -> 422 INVALID_TWO_FACTOR_CODE. No required document uploaded yet -> 422
+# KYC_DOCUMENTS_MISSING (checked first, so the code stays usable).
 POST {{baseUrl}}/api/auth/2fa/confirm
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -123,30 +150,6 @@ Content-Type: application/json
 # To try a KYC rejection, add to appsettings.Development.json:
 #   "Identity": { "Kyc": { "RejectedDocumentNumbers": [ "AB123456" ] } }
 # and register again with a new email -> 201, kycStatus Rejected, rejectionReasons [ "DOCUMENT_NOT_VERIFIED" ].
-
-# ---------------------------------------------------------------------------------------------------
-# KYC documents (SCR-01 "Upload ID / Passport", ADR-S007). PDF, JPG or PNG, at most 5 MB, stored encrypted.
-# Replace the path after "<" with a file on your computer.
-
-### Upload a document -> 201 (a text file renamed to .pdf -> 400: the type is read from the file itself)
-POST {{baseUrl}}/api/users/me/documents
-Authorization: Bearer {{token}}
-Content-Type: multipart/form-data; boundary=EuroGlobeBoundary
-
---EuroGlobeBoundary
-Content-Disposition: form-data; name="kind"
-
-IdentityDocument
---EuroGlobeBoundary
-Content-Disposition: form-data; name="file"; filename="id_card_front.pdf"
-Content-Type: application/pdf
-
-< C:/Users/you/Documents/id_card_front.pdf
---EuroGlobeBoundary--
-
-### My documents (metadata only)
-GET {{baseUrl}}/api/users/me/documents
-Authorization: Bearer {{token}}
 
 # ---------------------------------------------------------------------------------------------------
 # Cards (SCR-21, ADR-S006). The user must be Verified (2FA set up). Put an account id of yours in @accountId

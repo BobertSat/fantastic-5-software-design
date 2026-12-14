@@ -10,7 +10,7 @@ public sealed class AccountValidationException(string message) : DomainException
 {
 }
 
-public sealed class InsufficientFundsException(decimal requested, decimal available) : DomainException(InsufficientFunds, $"Insufficient funds: requested {requested:0.00}, available {available:0.00}.")
+public sealed class InsufficientFundsException(decimal requested, decimal available) : DomainException(InsufficientFunds, FormattableString.Invariant($"Insufficient funds: requested {requested:0.00}, available {available:0.00}."))
 {
 }
 

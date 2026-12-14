@@ -195,7 +195,7 @@ internal static class MortgageApplicationValidator
 
         if (r.Amount < limits.MinAmount || r.Amount > limits.MaxAmount)
         {
-            Error("amount", $"Must be between {limits.MinAmount:0.##} and {limits.MaxAmount:0.##}.");
+            Error("amount", FormattableString.Invariant($"Must be between {limits.MinAmount:0.##} and {limits.MaxAmount:0.##}."));
         }
         else
         {
