@@ -44,6 +44,13 @@ export const dashboard: DashboardView = {
     ],
     yieldEstimate: { annualPercent: 12.5, projectedValueEur: 123.75, basedOnDays: 35, from: '2026-11-01', to: '2026-12-06' },
   },
+  leasing: [{ contractId: 'l1', vehicleModel: 'Audi Q4 e-tron', state: 'Active', monthlyFee: 429, nextBillingDate: '2026-12-28' }],
+  vaults: [
+    { vaultId: 'v1', name: 'Flat Vilnius Vault', status: 'Active', balance: 1230, availableBalance: 1100, pendingWithdrawals: 3, awaitingMyVote: 2 },
+    { vaultId: 'v2', name: 'Trip', status: 'Forming', balance: null, availableBalance: null, pendingWithdrawals: 0, awaitingMyVote: 0 },
+  ],
+  eurUsd: { base: 'EUR', quote: 'USD', rate: 1.0842, asOf: '2026-12-06T09:00:00Z', isStale: false },
+  notifications: 2,
   unavailable: [],
 };
 

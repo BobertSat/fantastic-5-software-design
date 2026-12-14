@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { ActiveCards } from '../components/ActiveCards';
 import { getDashboard } from '../api/endpoints';
-import type { AccountsSection, DashboardView, InvestmentsSection } from '../api/types';
+import type { AccountsSection, DashboardView, ExchangeRateView, InvestmentsSection, LeaseView, VaultView } from '../api/types';
 import { HistoryChart } from '../components/HistoryChart';
-import { iban, money, percent } from '../format';
+import { dateTime, iban, money, percent } from '../format';
 import { MortgageCard } from './mortgages/MortgageCard';
 
 // SCR-05: balances, investments and the yield estimate from one call (ADR-D001). A section the API
@@ -46,6 +46,7 @@ export function DashboardPage() {
   return (
     <div className="dashboard">
       <h1>Overview</h1>
+      <Header rate={data.eurUsd} notifications={data.notifications} />
       <Link className="button" to="/transfers/new">
         + New Transfer
       </Link>
@@ -56,7 +57,9 @@ export function DashboardPage() {
       )}
       {data.accounts && <Accounts section={data.accounts} />}
       <MortgageCard />
+      {data.leasing && <Leasing leases={data.leasing} />}
       {data.investments && <Investments section={data.investments} />}
+      {data.vaults && <Vaults vaults={data.vaults} />}
       <ActiveCards />
     </div>
   );
@@ -171,6 +174,85 @@ function Investments({ section }: { section: InvestmentsSection }) {
       ) : (
         <p className="muted">Available after 30 days of history.</p>
       )}
+    </section>
+  );
+}
+
+// SCR-05 header: "[Notification: 2] [EUR/USD: 1.08]" (ADR-D001, ADR-I012).
+function Header({ rate, notifications }: { rate: ExchangeRateView | null; notifications: number }) {
+  return (
+    <p className="dashboard-header">
+      {rate && (
+        <span title={`ECB reference rate, ${rate.isStale ? 'last known, ' : ''}from ${dateTime(rate.asOf)}`}>
+          {rate.base}/{rate.quote}: {rate.rate.toFixed(4)}
+          {rate.isStale && <span className="badge">last known rate</span>}
+        </span>
+      )}{' '}
+      <span className="badge" title="Shared vault withdrawals waiting for your vote">
+        Notifications: {notifications}
+      </span>
+    </p>
+  );
+}
+
+// SCR-05 "CAR LEASING" with [ Manage Leasing Contract ] (SCR-14).
+function Leasing({ leases }: { leases: LeaseView[] }) {
+  return (
+    <section className="card" aria-labelledby="leasing-title">
+      <h2 id="leasing-title">Car leasing</h2>
+      {leases.length === 0 ? (
+        <p className="muted">
+          No car lease. <Link to="/leasing/catalog">Browse cars</Link>
+        </p>
+      ) : (
+        <ul className="products">
+          {leases.map((l) => (
+            <li key={l.contractId}>
+              <strong>{l.vehicleModel}</strong> <span className="badge">{l.state}</span>
+              <br />
+              Monthly: {money(l.monthlyFee, 'EUR')}
+              {l.nextBillingDate && <> | Next due: {l.nextBillingDate}</>}
+              <br />
+              <Link to={`/leasing/${l.contractId}`}>Manage leasing contract</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// SCR-05 group accounts and [ Shared Vaults ] (SCR-17).
+function Vaults({ vaults }: { vaults: VaultView[] }) {
+  return (
+    <section className="card" aria-labelledby="vaults-title">
+      <h2 id="vaults-title">Shared vaults</h2>
+      {vaults.length === 0 ? (
+        <p className="muted">You are not in a shared vault yet.</p>
+      ) : (
+        <ul className="products">
+          {vaults.map((v) => (
+            <li key={v.vaultId}>
+              <strong>{v.name}</strong>
+              {v.status === 'Forming' ? (
+                <span className="badge">Inviting members</span>
+              ) : (
+                <> {v.balance === null ? <span className="muted">balance unavailable</span> : money(v.balance, 'EUR')}</>
+              )}
+              {v.pendingWithdrawals > 0 && (
+                <span className="muted">
+                  {' '}
+                  | {v.pendingWithdrawals} pending withdrawal{v.pendingWithdrawals === 1 ? '' : 's'}
+                  {v.awaitingMyVote > 0 && `, ${v.awaitingMyVote} waiting for your vote`}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link className="button" to="/vaults">
+        Shared Vaults
+      </Link>
     </section>
   );
 }

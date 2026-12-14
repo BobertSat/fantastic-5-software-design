@@ -139,3 +139,6 @@ button.danger { background: var(--loss); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 .amount-line { font-size: 1.15rem; }
+.dashboard-header { display: flex; gap: 1rem; align-items: center; font-variant-numeric: tabular-nums; }
+.products { list-style: none; padding: 0; margin: 0 0 1rem; }
+.products li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }

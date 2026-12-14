@@ -24,6 +24,65 @@ describe('dashboard', () => {
     expect(await screen.findByText('Ona Testaitė')).toBeInTheDocument();
   });
 
+  it('shows the EUR/USD rate and the vault votes waiting as notifications', async () => {
+    showDashboard(dashboard);
+    expect(await screen.findByText('EUR/USD: 1.0842')).toBeInTheDocument();
+    expect(screen.getByText('Notifications: 2')).toHaveAttribute('title', 'Shared vault withdrawals waiting for your vote');
+    expect(screen.queryByText('last known rate')).not.toBeInTheDocument();
+  });
+
+  it('marks a last known rate', async () => {
+    showDashboard({ ...dashboard, eurUsd: { ...dashboard.eurUsd!, isStale: true } });
+    expect(await screen.findByText('last known rate')).toBeInTheDocument();
+  });
+
+  it('shows the lease with a link to manage it', async () => {
+    showDashboard(dashboard);
+    const leasing = await screen.findByRole('region', { name: 'Car leasing' });
+    expect(within(leasing).getByText('Audi Q4 e-tron')).toBeInTheDocument();
+    expect(within(leasing).getByText(/Monthly: €429.00 \| Next due: 2026-12-28/)).toBeInTheDocument();
+    expect(within(leasing).getByRole('link', { name: 'Manage leasing contract' })).toHaveAttribute('href', '/leasing/l1');
+  });
+
+  it('shows the shared vaults, their votes and the Shared Vaults button', async () => {
+    showDashboard(dashboard);
+    const vaults = await screen.findByRole('region', { name: 'Shared vaults' });
+    expect(within(vaults).getByText('€1,230.00')).toBeInTheDocument();
+    expect(within(vaults).getByText(/3 pending withdrawals, 2 waiting for your vote/)).toBeInTheDocument();
+    expect(within(vaults).getByText('Inviting members')).toBeInTheDocument();
+    expect(within(vaults).getByRole('link', { name: 'Shared Vaults' })).toHaveAttribute('href', '/vaults');
+  });
+
+  it('explains no lease, no vault, and a vault balance that cannot be read', async () => {
+    showDashboard({
+      ...dashboard,
+      leasing: [],
+      vaults: [{ vaultId: 'v3', name: 'Car fund', status: 'Active', balance: null, availableBalance: null, pendingWithdrawals: 1, awaitingMyVote: 0 }],
+      eurUsd: null,
+      notifications: 0,
+      unavailable: ['exchange rate'],
+    });
+    expect(await screen.findByRole('link', { name: 'Browse cars' })).toHaveAttribute('href', '/leasing/catalog');
+    const vaults = screen.getByRole('region', { name: 'Shared vaults' });
+    expect(within(vaults).getByText('balance unavailable')).toBeInTheDocument();
+    expect(within(vaults).getByText(/1 pending withdrawal$/)).toBeInTheDocument();
+    expect(screen.queryByText(/EUR\/USD/)).not.toBeInTheDocument();
+    expect(screen.getByText('Notifications: 0')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('unavailable: exchange rate.');
+  });
+
+  it('shows an empty vault card', async () => {
+    showDashboard({ ...dashboard, vaults: [] });
+    expect(await screen.findByText('You are not in a shared vault yet.')).toBeInTheDocument();
+  });
+
+  it('leaves out leasing and vaults when their modules are down', async () => {
+    showDashboard({ ...dashboard, leasing: null, vaults: null, unavailable: ['leasing', 'vaults'] });
+    expect(await screen.findByRole('status')).toHaveTextContent('unavailable: leasing, vaults.');
+    expect(screen.queryByRole('region', { name: 'Car leasing' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Shared vaults' })).not.toBeInTheDocument();
+  });
+
   it('opens the transfer screen from New Transfer (ADR-A006)', async () => {
     showDashboard(dashboard);
     await userEvent.setup().click(await screen.findByRole('link', { name: '+ New Transfer' }));
