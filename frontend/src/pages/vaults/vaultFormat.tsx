@@ -7,25 +7,31 @@ export const MinActiveMembers = 3;
 export const MinThreshold = 2;
 export const MaxMembers = 10;
 
-const userIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * A typed member id, trimmed and lower-case, or null if it isn't one. Only the format can be checked: there is no
- * user lookup, so a well-formed id of nobody becomes an invitation nobody accepts (ADR-V008).
+ * A typed e-mail, trimmed, or null if it doesn't look like one. Whether it belongs to a verified customer only the API
+ * knows (ADR-S008), so this only catches typos before sending.
  */
-export function parseUserId(text: string): string | null {
-  const value = text.trim().toLowerCase();
-  return userIdPattern.test(value) && value !== '00000000-0000-0000-0000-000000000000' ? value : null;
+export function parseEmail(text: string): string | null {
+  const value = text.trim();
+  return emailPattern.test(value) ? value : null;
 }
 
-export const invalidUserId = 'Enter a member id like 3f1c2a4e-…: 32 letters and digits in groups of 8-4-4-4-12.';
+export const invalidEmail = 'Enter an e-mail like laura.m@euroglobe.lt.';
 
-/** "You" for the signed-in user, otherwise a short id; the full id goes in a title (VaultView has no names). */
-export function MemberName({ userId, me }: { userId: string; me?: string }) {
+/** The members' SCR-16 names ("Jonas K.") by user id, for <MemberName>. */
+export function memberNames(vault?: Vault): Record<string, string> {
+  return Object.fromEntries((vault?.members ?? []).filter((m) => m.displayName).map((m) => [m.userId, m.displayName as string]));
+}
+
+/** "You" for the signed-in user, otherwise the member's name, or a short id when the name can't be read. */
+export function MemberName({ userId, me, names }: { userId: string; me?: string; names?: Record<string, string> }) {
   if (userId === me) {
     return <strong>You</strong>;
   }
-  return <span title={userId}>Member {userId.slice(0, 8)}</span>;
+  const name = names?.[userId];
+  return <span title={userId}>{name ?? `Member ${userId.slice(0, 8)}`}</span>;
 }
 
 export const memberStatusLabels: Record<MemberStatus, string> = {

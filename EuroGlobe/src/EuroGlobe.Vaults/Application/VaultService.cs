@@ -20,6 +20,7 @@ internal sealed class VaultService(
     IAuditLog audit,
     IClock clock,
     IOptions<VaultsOptions> options,
+    IUserDirectory directory,
     ILogger<VaultService> logger) : IVaultService
 {
     internal const string EntityType = "Vault";
@@ -29,8 +30,9 @@ internal sealed class VaultService(
         ArgumentNullException.ThrowIfNull(request);
         var userId = currentUser.RequireUserId();
         var settings = options.Value;
+        var members = (request.Members ?? []).Concat(await ResolveEmailsAsync(request.MemberEmails, cancellationToken)).ToList();
         var vault = Vault.Create(request.Name, request.Currency, userId, request.Threshold ?? settings.DefaultThreshold,
-            request.Members, settings.MaxMembers, clock.UtcNow);
+            members, settings.MaxMembers, clock.UtcNow);
 
         db.Vaults.Add(vault);
         await db.SaveChangesAsync(cancellationToken);
@@ -45,6 +47,55 @@ internal sealed class VaultService(
             vault.Invite(actor, userId, options.Value.MaxMembers, now);
             return ("VAULT_MEMBER_INVITED", $"Invited {userId}");
         }, cancellationToken);
+
+    public async Task<VaultView> InviteByEmailAsync(Guid vaultId, string? email, CancellationToken cancellationToken = default)
+    {
+        // The caller must be allowed to invite before the e-mail is looked up; otherwise anyone could use this endpoint
+        // to test which e-mails have an account (ADR-S008).
+        var userId = currentUser.RequireUserId();
+        var vault = await db.Vaults.AsNoTracking().Include(v => v.Members).SingleOrDefaultAsync(v => v.Id == vaultId, cancellationToken);
+        if (vault is null || !vault.IsVisibleTo(userId))
+        {
+            throw VaultNotFoundException.Vault(vaultId);
+        }
+
+        vault.EnsureCanInvite(userId);
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw VaultValidationException.For("email", "Enter the e-mail of the person to invite.");
+        }
+
+        var user = await directory.FindByEmailAsync(email, cancellationToken)
+            ?? throw VaultValidationException.For("email", NoCustomer(email));
+        return await InviteAsync(vaultId, user.UserId, cancellationToken);
+    }
+
+    // The same message for an unknown e-mail and for a customer who hasn't finished onboarding (ADR-S008).
+    private static string NoCustomer(string email) => $"There is no verified EuroGlobe customer with the e-mail {email.Trim()}.";
+
+    private async Task<IReadOnlyList<Guid>> ResolveEmailsAsync(IReadOnlyList<string>? emails, CancellationToken cancellationToken)
+    {
+        var ids = new List<Guid>();
+        var unknown = new List<string>();
+        foreach (var email in (emails ?? []).Where(e => !string.IsNullOrWhiteSpace(e)))
+        {
+            if (await directory.FindByEmailAsync(email, cancellationToken) is { } user)
+            {
+                ids.Add(user.UserId);
+            }
+            else
+            {
+                unknown.Add(NoCustomer(email));
+            }
+        }
+
+        if (unknown.Count > 0)
+        {
+            throw new VaultValidationException(new Dictionary<string, string[]> { ["memberEmails"] = [.. unknown] });
+        }
+
+        return ids;
+    }
 
     public Task<VaultView> AcceptAsync(Guid vaultId, CancellationToken cancellationToken = default) =>
         ChangeAsync(vaultId, (vault, actor, now) =>
@@ -163,17 +214,31 @@ internal sealed class VaultService(
             }
         }
 
-        return ToView(vault, balance, available);
+        return ToView(vault, balance, available, await NamesAsync(vault, cancellationToken));
     }
 
-    internal static VaultView ToView(Vault vault, decimal? balance, decimal? available) => new(
+    // Names are a nicety: if the Identity module can't be read, the vault is still shown, without them.
+    private async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(Vault vault, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await directory.GetDisplayNamesAsync(vault.Members.Select(m => m.UserId).ToList(), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not read the member names of vault {VaultId}", vault.Id);
+            return new Dictionary<Guid, string>();
+        }
+    }
+
+    internal static VaultView ToView(Vault vault, decimal? balance, decimal? available, IReadOnlyDictionary<Guid, string> names) => new(
         vault.Id, vault.Name, vault.Currency, vault.Status, vault.Threshold, vault.CreatedBy, vault.CreatedAt, vault.Iban,
         balance, available,
         vault.Members
             .OrderBy(m => m.Role)
             .ThenBy(m => m.InvitedAt)
             .ThenBy(m => m.UserId)
-            .Select(m => new VaultMemberView(m.UserId, m.Role, m.Status, m.InvitedAt, m.RespondedAt))
+            .Select(m => new VaultMemberView(m.UserId, m.Role, m.Status, m.InvitedAt, m.RespondedAt, names.GetValueOrDefault(m.UserId)))
             .ToList());
 
     internal static VaultRuleViolationException AccountUnavailable(VaultAccountException ex) =>

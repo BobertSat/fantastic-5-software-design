@@ -52,7 +52,7 @@ So the spec has a fixed 2-of-3 rule, an API that returns a threshold, and a crea
 | No vault status in the API; `euroglobe.sql` `status ACTIVE/CLOSED` | `Forming` / `Active` | invitations need a phase before the vault is usable; closing is out of scope |
 | `euroglobe.sql` `role OWNER/MEMBER`, `joined_at` | `Admin`/`Member`, plus `status`, `invited_at`, `responded_at` | SCR-16 says "Member 1 (Admin)"; invitations must be tracked |
 | `euroglobe.sql` `owner_id`, `required_signatures` | `created_by`, `threshold` | §9.3 and §11.3 call it threshold |
-| SCR-16 invites by e-mail | by user id | there is no user-lookup contract yet (identity is module 1) |
+| SCR-16 invites by e-mail | by e-mail or by user id; the vault stores ids | **Updated 2026-12-14:** the e-mail is turned into a user id with Identity's `IUserDirectory` (ADR-S008); ids still work as in §9.3 |
 
 ## Alternatives considered
 

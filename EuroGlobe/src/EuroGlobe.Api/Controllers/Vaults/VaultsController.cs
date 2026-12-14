@@ -25,7 +25,9 @@ public sealed class VaultsController(IVaultService vaults) : VaultControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public Task<VaultView> Invite(Guid id, InviteBody body, CancellationToken cancellationToken) =>
-        vaults.InviteAsync(id, body.UserId ?? Guid.Empty, cancellationToken);
+        body.Email is not null
+            ? vaults.InviteByEmailAsync(id, body.Email, cancellationToken)
+            : vaults.InviteAsync(id, body.UserId ?? Guid.Empty, cancellationToken);
 
     [HttpPost("{id:guid}/invitations/accept")]
     [ProducesResponseType<VaultView>(StatusCodes.Status200OK)]

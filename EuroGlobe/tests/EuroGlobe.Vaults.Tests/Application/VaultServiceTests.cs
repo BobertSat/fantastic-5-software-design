@@ -90,6 +90,79 @@ public sealed class VaultServiceTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task InviteByEmail_FindsTheVerifiedCustomer_AndInvitesThem()
+    {
+        var vault = await CreateAsync();
+        var jonas = _harness.Directory.Add("jonas@example.com", "Jonas K.");
+
+        var view = await _harness.AsAsync(_admin, s => s.InviteByEmailAsync(vault.Id, " Jonas@Example.com "));
+
+        var member = Assert.Single(view.Members, m => m.UserId == jonas.UserId);
+        Assert.Equal((MemberStatus.Invited, "Jonas K."), (member.Status, member.DisplayName));
+        Assert.Contains(_harness.Audit.Entries, e => e.Action == "VAULT_MEMBER_INVITED");
+    }
+
+    [Theory]
+    [InlineData("nobody@example.com", "There is no verified EuroGlobe customer with the e-mail nobody@example.com.")]
+    [InlineData("  ", "Enter the e-mail of the person to invite.")]
+    public async Task InviteByEmail_UnknownOrEmpty_IsAFieldError_AndNothingChanges(string email, string message)
+    {
+        var vault = await CreateAsync();
+
+        var error = await Assert.ThrowsAsync<VaultValidationException>(() => _harness.AsAsync(_admin, s => s.InviteByEmailAsync(vault.Id, email)));
+
+        Assert.Equal([message], error.Errors["email"]);
+        Assert.Equal(3, (await LoadAsync(vault.Id)).Members.Count);
+    }
+
+    [Fact]
+    public async Task InviteByEmail_ChecksTheRightsBeforeLookingUpTheEmail()
+    {
+        var vault = await CreateAsync();
+        _harness.Directory.Add("jonas@example.com", "Jonas K.");
+
+        // A member who isn't the admin, and someone outside the vault, can't use the invite to test e-mails (ADR-S008).
+        await Assert.ThrowsAsync<VaultForbiddenException>(() => _harness.AsAsync(_laura, s => s.InviteByEmailAsync(vault.Id, "jonas@example.com")));
+        await Assert.ThrowsAsync<VaultNotFoundException>(() => _harness.AsAsync(Guid.NewGuid(), s => s.InviteByEmailAsync(vault.Id, "jonas@example.com")));
+        await Assert.ThrowsAsync<VaultNotFoundException>(() => _harness.AsAsync(_admin, s => s.InviteByEmailAsync(Guid.NewGuid(), "jonas@example.com")));
+
+        Assert.Equal(0, _harness.Directory.Lookups);
+    }
+
+    [Fact]
+    public async Task Create_ByEmail_InvitesTheCustomers_AndListsUnknownEmails()
+    {
+        var laura = _harness.Directory.Add("laura.m@euroglobe.lt", "Laura M.");
+        var tomas = _harness.Directory.Add("tomas.v@euroglobe.lt", "Tomas V.");
+
+        var view = await _harness.AsAsync(_admin, s => s.CreateAsync(
+            new CreateVaultRequest("Flat Vilnius Rent", "EUR", null, null, ["laura.m@euroglobe.lt", "TOMAS.V@euroglobe.lt", " "])));
+
+        var invited = view.Members.Where(m => m.Role == VaultRole.Member).ToList();
+        Assert.Equal(new[] { laura.UserId, tomas.UserId }.Order(), invited.Select(m => m.UserId).Order());
+        Assert.Equal(["Laura M.", "Tomas V."], invited.Select(m => m.DisplayName!).Order());
+
+        var error = await Assert.ThrowsAsync<VaultValidationException>(() => _harness.AsAsync(_admin, s => s.CreateAsync(
+            new CreateVaultRequest("Trip", "EUR", null, null, ["laura.m@euroglobe.lt", "ghost@example.com"]))));
+        Assert.Equal(["There is no verified EuroGlobe customer with the e-mail ghost@example.com."], error.Errors["memberEmails"]);
+        Assert.Equal(1, await _harness.QueryAsync(db => db.Vaults.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Views_ShowMemberNames_AndStillWorkWhenNamesCantBeRead()
+    {
+        _harness.Directory.Add("laura@example.com", "Laura M.", _laura);
+        var vault = await CreateAsync();
+        Assert.Equal("Laura M.", Assert.Single(vault.Members, m => m.UserId == _laura).DisplayName);
+
+        _harness.Directory.NamesFail = true;
+        var view = await _harness.AsAsync(_admin, s => s.GetAsync(vault.Id));
+
+        Assert.Equal(3, view.Members.Count);
+        Assert.All(view.Members, m => Assert.Null(m.DisplayName));
+    }
+
+    [Fact]
     public async Task Invite_ByMember_IsForbidden_AndNothingChanges()
     {
         var vault = await ReadyAsync();

@@ -52,7 +52,7 @@ public sealed record DirectoryUser(Guid UserId, string DisplayName);
 
 ## Consequences
 
-- The Vaults module can invite by e-mail and show member names (its part; ADR-V001's difference row can then go).
+- The Vaults module invites by e-mail and shows member names (ADR-V001 and ADR-V008 updated). Its invite checks that the caller is the admin of a Forming vault before the lookup, so only that admin learns whether an e-mail belongs to a customer.
 - A mistyped or unregistered e-mail and a not-yet-verified user look the same to the inviter ("not found").
 - Tests: `UserDirectoryTests` (PostgreSQL: verified, Pending, Rejected, unknown and empty e-mails, case and spaces,
   names with unknown and repeated ids) and `UserDirectoryNameTests` (the short-name format).

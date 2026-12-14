@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-11
 - **Area / owner:** Web frontend, shared vault screens / member 4 (frontend conventions: ADR-F001, layout as ADR-M024 and ADR-L008)
-- **Spec deviation:** Yes. Members are invited by id, and there is no initial deposit on SCR-15.
+- **Spec deviation:** Yes. There is no initial deposit on SCR-15. (Members were invited by id until 2026-12-14; see the update below.)
 
 ## Context
 
@@ -38,12 +38,22 @@ The spec draws SCR-15 (create), SCR-16 (invite co-signers and finalize), SCR-17 
 - **Time left uses the browser's clock**, so the exact expiry time is shown next to it. In a demo on the simulated clock (ADR-J002) the two can differ; the server alone decides when a request has expired.
 - **Texts are for customers:** known error codes get their own message; anything else shows the API's message.
 
+## Update 2026-12-14: invitations by e-mail and member names (ADR-S008)
+
+Identity now offers `IUserDirectory` (ADR-S008), so the "Inviting by id" part above is replaced:
+
+- **SCR-15 and SCR-16 take e-mails**, as the spec draws them: `POST /api/vaults` accepts `memberEmails`, and `POST /api/vaults/{id}/invitations` accepts `{ "email": ... }`. The API finds each verified customer and stores their user id, so the vault data and the §9.3 id-based body stay as they were.
+- An e-mail with no verified customer is a 400 field error (`memberEmails` or `email`) shown next to the field, not an invitation nobody can accept.
+- The invite checks that the caller is the admin of a Forming vault **before** looking the e-mail up, so the endpoint can't be used to test which e-mails have an account.
+- **Names:** `VaultMemberView.displayName` is SCR-16's "Jonas K."; member lists, invitations and the withdrawal pages show it, with "Member 3f1c2a4e" only when it can't be read. If the names can't be read the vault is still shown.
+- The "Your member id" box with the Copy button is gone from `/vaults`.
+
 ## Differences from the spec
 
 | Spec | Ours | Why |
 |---|---|---|
-| SCR-16 invites by e-mail | by member id, shown on the invitee's `/vaults` page | no user lookup in Contracts (ADR-V001) |
-| SCR-16 shows members' names | "You" or "Member 3f1c2a4e" | `VaultView` has ids only |
+| ~~SCR-16 invites by e-mail~~ | by e-mail since 2026-12-14 (update above) | was: no user lookup in Contracts |
+| ~~SCR-16 shows members' names~~ | "Jonas K." since 2026-12-14 | was: `VaultView` had ids only |
 | SCR-15 "Initial deposit" | a transfer to the vault's IBAN once it is Active | the group account is opened by finalize (ADR-V002) |
 | SCR-17 "Manage members" | a read-only list of the members who accepted | members are invited only while Forming (ADR-V001) |
 | SCR-18 beneficiary name | IBAN only | ADR-V005 |

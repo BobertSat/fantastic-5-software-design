@@ -100,6 +100,23 @@ public sealed class VaultsApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Invite_ByEmail_Returns200_WithTheMembersName_AndUnknownEmailIs400()
+    {
+        var id = await CreateAsync();
+        var jonas = _api.Directory.Add("jonas@example.com", "Jonas K.");
+
+        var response = await As(_admin).PostAsJsonAsync($"/api/vaults/{id}/invitations", new { email = "jonas@example.com" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var members = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("members").EnumerateArray().ToList();
+        var invited = Assert.Single(members, m => m.GetProperty("userId").GetGuid() == jonas.UserId);
+        Assert.Equal("Jonas K.", invited.GetProperty("displayName").GetString());
+
+        var unknown = await As(_admin).PostAsJsonAsync($"/api/vaults/{id}/invitations", new { email = "ghost@example.com" });
+        await AssertProblemAsync(unknown, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
+    }
+
+    [Fact]
     public async Task Invite_WithoutUserId_Is400()
     {
         var id = await CreateAsync();

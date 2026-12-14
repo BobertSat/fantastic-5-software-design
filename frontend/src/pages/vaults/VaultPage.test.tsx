@@ -48,39 +48,57 @@ describe('SCR-16 a forming vault', () => {
     expect(screen.getByText(/1 of at least 3 members have accepted/)).toBeInTheDocument();
   });
 
-  it('lets the admin invite by member id and shows them as invited', async () => {
-    const invited: Vault = { ...forming, members: [...forming.members, member(stranger, 'Invited')] };
+  it('lets the admin invite by e-mail (SCR-16) and shows them as invited, by name', async () => {
+    const invited: Vault = { ...forming, members: [...forming.members, { ...member(stranger, 'Invited'), displayName: 'Laura M.' }] };
     const calls = open([forming, invited], { [`POST /api/vaults/${vaultId}/invitations`]: { status: 200, body: invited } });
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Invite a member' });
-    await user.type(within(form).getByLabelText('Member id'), ` ${stranger} `);
+    await user.type(within(form).getByLabelText('E-mail'), ' laura.m@euroglobe.lt ');
     await user.click(within(form).getByRole('button', { name: 'Invite' }));
 
     expect(await within(form).findByRole('status')).toHaveTextContent('Invited.');
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ userId: stranger });
-    await vi.waitFor(() => expect(memberRows()).toContainEqual(['Member 44444444', 'Member', 'Invited (waiting for them to accept)']));
-    expect(within(form).getByLabelText('Member id')).toHaveValue('');
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ email: 'laura.m@euroglobe.lt' });
+    await vi.waitFor(() => expect(memberRows()).toContainEqual(['Laura M.', 'Member', 'Invited (waiting for them to accept)']));
+    expect(within(form).getByLabelText('E-mail')).toHaveValue('');
   });
 
-  it('checks only the format of the id before inviting', async () => {
+  it('checks the e-mail format before inviting', async () => {
     const calls = open([forming]);
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Invite a member' });
-    await user.type(within(form).getByLabelText('Member id'), 'rasa@example.test');
+    await user.type(within(form).getByLabelText('E-mail'), 'laura');
     await user.click(within(form).getByRole('button', { name: 'Invite' }));
 
-    expect(within(form).getByLabelText('Member id')).toHaveAttribute('aria-invalid', 'true');
+    expect(within(form).getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'true');
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   });
 
-  it('explains an id that is already in the vault', async () => {
+  it('shows an e-mail with no verified customer next to the field', async () => {
+    open([forming], {
+      [`POST /api/vaults/${vaultId}/invitations`]: {
+        status: 400,
+        body: { title: 'Invalid', code: 'VALIDATION_FAILED', errors: { email: ['There is no verified EuroGlobe customer with the e-mail ghost@example.com.'] } },
+      },
+    });
+    const user = userEvent.setup();
+
+    const form = await screen.findByRole('form', { name: 'Invite a member' });
+    await user.type(within(form).getByLabelText('E-mail'), 'ghost@example.com');
+    await user.click(within(form).getByRole('button', { name: 'Invite' }));
+
+    expect(await within(form).findByText(/no verified EuroGlobe customer/)).toBeInTheDocument();
+    expect(within(form).getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'true');
+    expect(within(form).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('explains a person who is already in the vault', async () => {
     open([forming], { [`POST /api/vaults/${vaultId}/invitations`]: problem(409, 'ALREADY_MEMBER') });
     const user = userEvent.setup();
 
     const form = await screen.findByRole('form', { name: 'Invite a member' });
-    await user.type(within(form).getByLabelText('Member id'), rasa);
+    await user.type(within(form).getByLabelText('E-mail'), 'rasa@example.test');
     await user.click(within(form).getByRole('button', { name: 'Invite' }));
 
     expect(await within(form).findByRole('alert')).toHaveTextContent('This person is already invited or a member.');

@@ -21,6 +21,20 @@ Content-Type: application/json
 
 { "name": "Flat Vilnius Rent", "currency": "EUR", "members": ["{{lauraId}}", "{{tomasId}}"], "threshold": 2 }
 
+### 1b. The same by e-mail, as on SCR-16 (ADR-S008) -> 201; an e-mail with no verified customer -> 400 on "memberEmails"
+POST {{baseUrl}}/api/vaults
+Authorization: Bearer {{jonasToken}}
+Content-Type: application/json
+
+{ "name": "Flat Vilnius Rent", "currency": "EUR", "memberEmails": ["laura.m@euroglobe.lt", "tomas.v@euroglobe.lt"], "threshold": 2 }
+
+### 1c. Invite one more person by e-mail while the vault is Forming (admin only) -> 200; unknown e-mail -> 400 on "email"
+POST {{baseUrl}}/api/vaults/{{vaultId}}/invitations
+Authorization: Bearer {{jonasToken}}
+Content-Type: application/json
+
+{ "email": "ona.t@euroglobe.lt" }
+
 ### 2. Laura accepts
 POST {{baseUrl}}/api/vaults/{{vaultId}}/invitations/accept
 Authorization: Bearer {{lauraToken}}

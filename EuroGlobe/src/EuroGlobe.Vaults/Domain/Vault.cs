@@ -139,8 +139,7 @@ public sealed class Vault
             throw VaultValidationException.For("userId", "Must be a user id.");
         }
 
-        RequireAdmin(actorId, "invite members");
-        RequireForming("invite members to");
+        EnsureCanInvite(actorId);
 
         var existing = MemberOf(userId);
         if (existing is not null && existing.Status != MemberStatus.Declined)
@@ -161,6 +160,14 @@ public sealed class Vault
         {
             existing.Reinvite(now);
         }
+    }
+
+    // Also checked before an invitation by e-mail looks the person up, so only the admin of a forming vault learns
+    // whether an e-mail belongs to a customer (ADR-S008).
+    public void EnsureCanInvite(Guid actorId)
+    {
+        RequireAdmin(actorId, "invite members");
+        RequireForming("invite members to");
     }
 
     public void Accept(Guid userId, DateTimeOffset now) => Respond(userId, MemberStatus.Active, now);
