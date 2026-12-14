@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, problem } from '../../test/fakeApi';
 import { loginResult, profile } from '../../test/fixtures';
 import { renderApp, signedInAs } from '../../test/render';
-import { active, forming, invitation, me } from '../../test/vaultFixtures';
+import { active, forming, invitation } from '../../test/vaultFixtures';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,31 +35,11 @@ describe('my vaults', () => {
     expect(within(rows[1]).getByText('—')).toBeInTheDocument();
   });
 
-  it("shows the user's member id to give to a vault admin, with a copy button", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+  it('no longer shows a member id to copy: members are invited by e-mail (ADR-S008)', async () => {
     open([]);
-    // After setup(), which installs its own clipboard.
-    const user = userEvent.setup();
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
-    const card = await screen.findByRole('region', { name: 'Your member id' });
-    expect(within(card).getByText(me)).toBeInTheDocument();
-    await user.click(within(card).getByRole('button', { name: 'Copy' }));
-
-    expect(writeText).toHaveBeenCalledWith(me);
-    expect(within(card).getByRole('button', { name: 'Copied' })).toBeInTheDocument();
-  });
-
-  it('keeps the id on screen when there is no clipboard', async () => {
-    open([]);
-    const user = userEvent.setup();
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) }, configurable: true });
-
-    const card = await screen.findByRole('region', { name: 'Your member id' });
-    await user.click(within(card).getByRole('button', { name: 'Copy' }));
-
-    expect(within(card).getByRole('button', { name: 'Copy' })).toBeInTheDocument();
-    expect(within(card).getByText(me)).toBeInTheDocument();
+    expect(await screen.findByText(/You are not in a vault yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Your member id' })).not.toBeInTheDocument();
   });
 
   it('points a user without vaults to creating one', async () => {

@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../api/client';
-import { active, forming, invitation, me, rasa } from '../../test/vaultFixtures';
-import { activeMembers, isAdmin, myStatus, parseUserId, vaultError } from './vaultFormat';
+import { active, forming, invitation, me, member, rasa } from '../../test/vaultFixtures';
+import { activeMembers, isAdmin, memberNames, myStatus, parseEmail, vaultError } from './vaultFormat';
 
 describe('vault formatting', () => {
-  it('accepts a member id in any case and with spaces around it, and nothing else', () => {
-    expect(parseUserId(` ${rasa.toUpperCase()} `)).toBe(rasa);
-    expect(parseUserId('22222222222242228222222222222222')).toBeNull();
-    expect(parseUserId('rasa@example.test')).toBeNull();
-    expect(parseUserId('00000000-0000-0000-0000-000000000000')).toBeNull();
-    expect(parseUserId('')).toBeNull();
+  it('accepts an e-mail with spaces around it, and nothing that is not one', () => {
+    expect(parseEmail(' laura.m@euroglobe.lt ')).toBe('laura.m@euroglobe.lt');
+    expect(parseEmail(rasa)).toBeNull();
+    expect(parseEmail('laura@')).toBeNull();
+    expect(parseEmail('laura m@euroglobe.lt')).toBeNull();
+    expect(parseEmail('')).toBeNull();
+  });
+
+  it("collects the members' names that the API could read", () => {
+    const vault = { ...forming, members: [{ ...member(me, 'Active', 'Admin'), displayName: 'Ona T.' }, { ...member(rasa), displayName: null }] };
+    expect(memberNames(vault)).toEqual({ [me]: 'Ona T.' });
+    expect(memberNames(undefined)).toEqual({});
   });
 
   it("works out the user's place in a vault", () => {

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { createVault } from '../../api/vaults';
 import { TextField } from '../../components/TextField';
-import { invalidUserId, MaxMembers, MinActiveMembers, MinThreshold, parseUserId, vaultError } from './vaultFormat';
+import { invalidEmail, MaxMembers, MinActiveMembers, MinThreshold, parseEmail, vaultError } from './vaultFormat';
 
 type Fields = Record<string, string[]>;
 
@@ -26,15 +26,15 @@ export function CreateVaultPage() {
     event.preventDefault();
     setError(null);
     const lines = members.split(/[\s,;]+/).filter(Boolean);
-    const ids = lines.map(parseUserId);
-    if (ids.some((id) => id === null)) {
-      setFields({ members: [invalidUserId] });
+    const emails = lines.map(parseEmail);
+    if (emails.some((email) => email === null)) {
+      setFields({ memberEmails: [invalidEmail] });
       return;
     }
     setFields({});
     setBusy(true);
     try {
-      const vault = await createVault({ name: name.trim(), currency: 'EUR', members: ids as string[], threshold });
+      const vault = await createVault({ name: name.trim(), currency: 'EUR', memberEmails: emails as string[], threshold });
       navigate(`/vaults/${vault.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 400 && Object.keys(e.fields).length > 0) {
@@ -48,7 +48,8 @@ export function CreateVaultPage() {
     }
   }
 
-  const memberErrors = fields.members;
+  // The API names unknown e-mails under memberEmails and rules like "don't list yourself" under members.
+  const memberErrors = fields.memberEmails ?? fields.members;
   return (
     <div className="vaults">
       <h1>Create a shared vault</h1>
@@ -70,7 +71,7 @@ export function CreateVaultPage() {
           {fields.threshold && <span className="field-error">{fields.threshold.join(' ')}</span>}
         </div>
         <div className="field">
-          <label htmlFor={membersId}>Member ids to invite (optional)</label>
+          <label htmlFor={membersId}>E-mails of the members to invite (optional)</label>
           <textarea
             id={membersId}
             rows={4}
@@ -85,7 +86,7 @@ export function CreateVaultPage() {
             </span>
           ) : (
             <span id={`${membersId}-note`} className="hint muted">
-              One per line. Each person finds their id on their Shared vaults page. You can invite more until you finalize.
+              One per line, e.g. laura.m@euroglobe.lt. They must be EuroGlobe customers who finished sign-up. You can invite more until you finalize.
             </span>
           )}
         </div>

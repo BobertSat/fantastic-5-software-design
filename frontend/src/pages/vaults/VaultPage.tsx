@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ApiError } from '../../api/client';
 import { getProfile } from '../../api/endpoints';
 import { useLoad } from '../../api/useLoad';
 import {
@@ -18,13 +19,14 @@ import { iban, money } from '../../format';
 import { Countdown, useNow } from './Countdown';
 import {
   activeMembers,
-  invalidUserId,
+  invalidEmail,
   isAdmin,
   MemberName,
+  memberNames,
   memberStatusLabels,
   MinActiveMembers,
   myStatus,
-  parseUserId,
+  parseEmail,
   vaultError,
   VaultBadge,
   WithdrawalBadge,
@@ -71,7 +73,7 @@ function Members({ vault, me }: { vault: Vault; me?: string }) {
         {vault.members.map((m) => (
           <tr key={m.userId}>
             <td>
-              <MemberName userId={m.userId} me={me} />
+              <MemberName userId={m.userId} me={me} names={memberNames(vault)} />
             </td>
             <td>{m.role}</td>
             <td>{memberStatusLabels[m.status]}</td>
@@ -148,7 +150,7 @@ function Answer({ vault, onChanged }: { vault: Vault; onChanged: () => void }) {
 }
 
 function Invite({ vault, onChanged }: { vault: Vault; onChanged: () => void }) {
-  const [userId, setUserId] = useState('');
+  const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string[] | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -158,20 +160,25 @@ function Invite({ vault, onChanged }: { vault: Vault; onChanged: () => void }) {
     event.preventDefault();
     setError(null);
     setDone(false);
-    const id = parseUserId(userId);
-    if (!id) {
-      setFieldError([invalidUserId]);
+    const address = parseEmail(email);
+    if (!address) {
+      setFieldError([invalidEmail]);
       return;
     }
     setFieldError(undefined);
     setBusy(true);
     try {
-      await inviteMember(vault.id, id);
-      setUserId('');
+      await inviteMember(vault.id, address);
+      setEmail('');
       setDone(true);
       onChanged();
     } catch (e) {
-      setError(vaultError(e));
+      // "No verified customer with this e-mail" belongs next to the field; anything else under the form.
+      if (e instanceof ApiError && e.fields.email) {
+        setFieldError(e.fields.email);
+      } else {
+        setError(vaultError(e));
+      }
     } finally {
       setBusy(false);
     }
@@ -181,11 +188,12 @@ function Invite({ vault, onChanged }: { vault: Vault; onChanged: () => void }) {
     <form className="card" aria-label="Invite a member" onSubmit={submit} noValidate>
       <h2>Invite a member</h2>
       <TextField
-        label="Member id"
-        value={userId}
-        onChange={setUserId}
+        label="E-mail"
+        type="email"
+        value={email}
+        onChange={setEmail}
         errors={fieldError}
-        hint="They find it on their Shared vaults page. Check it before inviting: an id nobody uses stays invited and is never answered."
+        hint="The e-mail they use for EuroGlobe. They must have finished sign-up."
         autoComplete="off"
       />
       {error && (

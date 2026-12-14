@@ -3,12 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { getProfile } from '../../api/endpoints';
 import { useLoad } from '../../api/useLoad';
-import { decideWithdrawal, getWithdrawal, type Withdrawal, type WithdrawalDecision } from '../../api/vaults';
+import { decideWithdrawal, getVault, getWithdrawal, type Withdrawal, type WithdrawalDecision } from '../../api/vaults';
 import { Section } from '../../components/Section';
 import { dateTime, iban, money } from '../../format';
 import { ChainSteps } from './ChainSteps';
 import { Countdown, useNow } from './Countdown';
-import { MemberName, vaultError, WithdrawalBadge } from './vaultFormat';
+import { MemberName, memberNames, vaultError, WithdrawalBadge } from './vaultFormat';
 
 // One withdrawal request, showing what its state allows (ADR-V003, ADR-V008): Pending -> SCR-19 the votes and the
 // user's decision; Executed, Rejected or Expired -> SCR-20 the result.
@@ -17,6 +17,9 @@ export function WithdrawalPage() {
   const withdrawal = useLoad(() => getWithdrawal(id, wid));
   const profile = useLoad(getProfile);
   const me = profile.data?.id;
+  // Only for the members' names: if the vault can't be read, the page shows short ids instead.
+  const vault = useLoad(() => getVault(id));
+  const names = memberNames(vault.data);
 
   return (
     <div className="vaults">
@@ -29,8 +32,8 @@ export function WithdrawalPage() {
             <h1>
               Withdrawal of {money(w.amount, 'EUR')} <WithdrawalBadge status={w.status} />
             </h1>
-            <Details withdrawal={w} me={me} />
-            {w.status === 'Pending' ? <Decide withdrawal={w} me={me} onDecided={withdrawal.reload} /> : <Result withdrawal={w} me={me} />}
+            <Details withdrawal={w} me={me} names={names} />
+            {w.status === 'Pending' ? <Decide withdrawal={w} me={me} onDecided={withdrawal.reload} /> : <Result withdrawal={w} me={me} names={names} />}
           </>
         )}
       </Section>
@@ -38,7 +41,7 @@ export function WithdrawalPage() {
   );
 }
 
-function Details({ withdrawal: w, me }: { withdrawal: Withdrawal; me?: string }) {
+function Details({ withdrawal: w, me, names }: { withdrawal: Withdrawal; me?: string; names: Record<string, string> }) {
   const now = useNow();
   return (
     <section className="card" aria-labelledby="request-title">
@@ -46,7 +49,7 @@ function Details({ withdrawal: w, me }: { withdrawal: Withdrawal; me?: string })
       <dl className="facts">
         <dt>Requested by</dt>
         <dd>
-          <MemberName userId={w.requestedBy} me={me} />
+          <MemberName userId={w.requestedBy} me={me} names={names} />
         </dd>
         <dt>To IBAN</dt>
         <dd>{iban(w.toIban)}</dd>
@@ -76,7 +79,7 @@ function Details({ withdrawal: w, me }: { withdrawal: Withdrawal; me?: string })
       <ul className="plain" aria-label="Votes">
         {w.votes.map((v) => (
           <li key={v.userId}>
-            <MemberName userId={v.userId} me={me} /> {v.decision === 'Approve' ? 'approved' : 'rejected'}{' '}
+            <MemberName userId={v.userId} me={me} names={names} /> {v.decision === 'Approve' ? 'approved' : 'rejected'}{' '}
             <span className="muted">{dateTime(v.at)}</span>
           </li>
         ))}
@@ -178,7 +181,7 @@ function Decide({ withdrawal: w, me, onDecided }: { withdrawal: Withdrawal; me?:
 }
 
 /** SCR-20: paid out, stopped by a step of the chain, rejected by a member, or expired. */
-function Result({ withdrawal: w, me }: { withdrawal: Withdrawal; me?: string }) {
+function Result({ withdrawal: w, me, names }: { withdrawal: Withdrawal; me?: string; names: Record<string, string> }) {
   const rejecter = w.votes.find((v) => v.decision === 'Reject');
   return (
     <section className="card" aria-labelledby="result-title">
@@ -200,7 +203,7 @@ function Result({ withdrawal: w, me }: { withdrawal: Withdrawal; me?: string }) 
                 <>Cancelled by the member who requested it{rejecter.userId === me && ' (you)'}.</>
               ) : (
                 <>
-                  Rejected by <MemberName userId={rejecter.userId} me={me} />.
+                  Rejected by <MemberName userId={rejecter.userId} me={me} names={names} />.
                 </>
               )}
             </p>

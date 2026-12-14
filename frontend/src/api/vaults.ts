@@ -18,6 +18,8 @@ export interface VaultMember {
   status: MemberStatus;
   invitedAt: string;
   respondedAt: string | null;
+  /** SCR-16's "Jonas K." from the Identity module (ADR-S008); null when it can't be read. */
+  displayName?: string | null;
 }
 
 // VaultView: the IBAN and balances are null until the vault is Active, or when its account can't be read.
@@ -39,7 +41,8 @@ export interface Vault {
 export interface CreateVaultRequest {
   name: string;
   currency: 'EUR';
-  members: string[];
+  /** By e-mail, as on SCR-16; the API finds each verified customer (ADR-S008). */
+  memberEmails: string[];
   threshold: number;
 }
 
@@ -104,7 +107,8 @@ export const getVault = (id: string) => apiRequest<Vault>('GET', `${base}/${id}`
 
 export const createVault = (request: CreateVaultRequest) => apiRequest<Vault>('POST', base, request);
 
-export const inviteMember = (id: string, userId: string) => apiRequest<Vault>('POST', `${base}/${id}/invitations`, { userId });
+/** SCR-16: invites the customer with this e-mail; 400 with an `email` field error when there is none (ADR-S008). */
+export const inviteMember = (id: string, email: string) => apiRequest<Vault>('POST', `${base}/${id}/invitations`, { email });
 
 export const acceptInvitation = (id: string) => apiRequest<Vault>('POST', `${base}/${id}/invitations/accept`);
 

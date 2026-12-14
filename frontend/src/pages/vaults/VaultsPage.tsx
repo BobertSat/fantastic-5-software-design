@@ -5,7 +5,7 @@ import { useLoad } from '../../api/useLoad';
 import { acceptInvitation, declineInvitation, getVaults, type Vault } from '../../api/vaults';
 import { Section } from '../../components/Section';
 import { money } from '../../format';
-import { activeMembers, MemberName, myStatus, vaultError, VaultBadge } from './vaultFormat';
+import { activeMembers, MemberName, memberNames, myStatus, vaultError, VaultBadge } from './vaultFormat';
 
 // The customer's vaults and open invitations, and the id others need to invite them (there is no lookup by e-mail, ADR-V008).
 export function VaultsPage() {
@@ -19,7 +19,6 @@ export function VaultsPage() {
       <Link className="button" to="/vaults/new">
         Create a vault
       </Link>
-      {me && <MemberId id={me} />}
       <Section error={vaults.error ?? profile.error} loaded={me ? vaults.data : undefined}>
         {(list) => (
           <>
@@ -29,33 +28,6 @@ export function VaultsPage() {
         )}
       </Section>
     </div>
-  );
-}
-
-function MemberId({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(id);
-      setCopied(true);
-    } catch {
-      // No clipboard (an insecure page or an old browser): the id is on screen to copy by hand.
-      setCopied(false);
-    }
-  }
-
-  return (
-    <section className="card" aria-labelledby="member-id-title">
-      <h2 id="member-id-title">Your member id</h2>
-      <p className="inline">
-        <code>{id}</code>
-        <button type="button" onClick={copy}>
-          {copied ? 'Copied' : 'Copy'}
-        </button>
-      </p>
-      <p className="muted">To join a vault, send this id to its admin. They invite you with it, and the invitation appears here.</p>
-    </section>
   );
 }
 
@@ -99,7 +71,7 @@ function Invitations({ vaults, onAnswered }: { vaults: Vault[]; onAnswered: () =
         {vaults.map((v) => (
           <li key={v.id} className="inline">
             <span>
-              <strong>{v.name}</strong>, from <MemberName userId={v.createdBy} />. {v.threshold} approvals are needed to pay out.
+              <strong>{v.name}</strong>, from <MemberName userId={v.createdBy} names={memberNames(v)} />. {v.threshold} approvals are needed to pay out.
             </span>
             <button type="button" disabled={busy !== null} onClick={() => answer(v, true)} aria-label={`Accept the invitation to ${v.name}`}>
               Accept

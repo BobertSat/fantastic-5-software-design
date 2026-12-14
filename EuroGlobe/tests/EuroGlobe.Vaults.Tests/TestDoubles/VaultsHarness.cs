@@ -30,6 +30,7 @@ internal sealed class VaultsHarness : IAsyncDisposable
         services.AddSingleton<IClock>(Clock);
         services.AddSingleton<IScaService>(Sca);
         services.AddSingleton<IVaultNotifier>(Notifier);
+        services.AddSingleton<IUserDirectory>(Directory);
         _provider = services.BuildServiceProvider(validateScopes: true);
     }
 
@@ -44,6 +45,8 @@ internal sealed class VaultsHarness : IAsyncDisposable
     public FakeScaService Sca { get; } = new();
 
     public FakeVaultNotifier Notifier { get; } = new();
+
+    public FakeUserDirectory Directory { get; } = new();
 
     public IServiceProvider Services => _provider;
 

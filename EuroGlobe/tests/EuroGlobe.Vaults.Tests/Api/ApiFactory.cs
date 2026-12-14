@@ -27,6 +27,9 @@ internal sealed class ApiFactory(string connectionString, bool realAccounts = fa
 
     public FakeVaultNotifier Notifier { get; } = new();
 
+    // Identity's directory, faked: the test database has no identity tables.
+    public FakeUserDirectory Directory { get; } = new();
+
     // On by default: the test names the user in TestHeaderCurrentUser's header instead of logging in.
     public bool UseTestUser { get; init; } = true;
 
@@ -71,6 +74,8 @@ internal sealed class ApiFactory(string connectionString, bool realAccounts = fa
             services.AddSingleton<IClock>(Clock);
             services.AddSingleton<IScaService>(new FakeScaService());
             services.AddSingleton<IVaultNotifier>(Notifier);
+            services.RemoveAll<IUserDirectory>();
+            services.AddSingleton<IUserDirectory>(Directory);
         });
     }
 }
