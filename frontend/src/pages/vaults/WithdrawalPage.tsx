@@ -23,7 +23,7 @@ export function WithdrawalPage() {
       <p>
         <Link to={`/vaults/${id}`}>Back to the vault</Link>
       </p>
-      <Section error={withdrawal.error} loaded={me ? withdrawal.data : undefined}>
+      <Section error={withdrawal.error ?? profile.error} loaded={me ? withdrawal.data : undefined}>
         {(w) => (
           <>
             <h1>

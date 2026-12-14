@@ -43,7 +43,7 @@ export function VaultPage() {
       <p>
         <Link to="/vaults">Back to my vaults</Link>
       </p>
-      <Section error={vault.error} loaded={me ? vault.data : undefined}>
+      <Section error={vault.error ?? profile.error} loaded={me ? vault.data : undefined}>
         {(v) => (
           <>
             <h1>

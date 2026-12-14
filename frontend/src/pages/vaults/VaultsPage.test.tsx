@@ -129,3 +129,12 @@ describe('SCR-16 invitations from /vaults', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This invitation is no longer open.');
   });
 });
+
+describe('a failed profile load', () => {
+  // The page needs the profile to know who "you" are; without it, show the error instead of loading forever.
+  it('shows the error', async () => {
+    open([active], { 'GET /api/users/me': { status: 500, body: { title: 'Profile unavailable' } } });
+    expect(await screen.findByText('Profile unavailable')).toBeInTheDocument();
+    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument();
+  });
+});

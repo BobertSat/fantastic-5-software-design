@@ -228,3 +228,12 @@ describe('SCR-17 an active vault', () => {
     expect(within(account).getAllByText('Not available right now')).toHaveLength(2);
   });
 });
+
+describe('a failed profile load', () => {
+  // The page needs the profile to know who "you" are; without it, show the error instead of loading forever.
+  it('shows the error', async () => {
+    open([forming], { 'GET /api/users/me': { status: 500, body: { title: 'Profile unavailable' } } });
+    expect(await screen.findByText('Profile unavailable')).toBeInTheDocument();
+    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument();
+  });
+});

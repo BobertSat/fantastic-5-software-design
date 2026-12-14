@@ -20,7 +20,7 @@ export function VaultsPage() {
         Create a vault
       </Link>
       {me && <MemberId id={me} />}
-      <Section error={vaults.error} loaded={me ? vaults.data : undefined}>
+      <Section error={vaults.error ?? profile.error} loaded={me ? vaults.data : undefined}>
         {(list) => (
           <>
             <Invitations vaults={list.filter((v) => myStatus(v, me) === 'Invited')} onAnswered={vaults.reload} />
