@@ -19,6 +19,10 @@ Screens so far:
   checks and, when declined, why and what to change (SCR-07B); choose fixed or variable; sign with a 2FA code; then the
   balance, the schedule, paying what is overdue and early repayment (finish sooner or pay less, with the interest saved).
   The dashboard has a "Smart mortgage" card (SCR-05).
+- **Leasing** (SCR-11 to SCR-14, ADR-L008): the car catalog; configure a lease (term, kilometres, insurance and
+  add-ons, down payment, the account to pay from); the quote with its monthly fee, accepted with a 2FA code; then
+  the result of the three approval checks (balance, insurer, dealer) and the active lease. "My leases" lists every
+  quote and lease.
 
 ## Run it locally
 
