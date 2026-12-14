@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-06
 - **Area / owner:** Investments / member 5
-- **Spec deviation:** Extra. Neither the spec nor the implementation plan asks for selling ("manual capital investments": buying only). Without it, money put into investments could never come back to the account.
+- **Spec deviation:** Gap filled. SCR-23 has a [ Liquidate Assets ] button, but the spec gives no endpoint or rules for it (the implementation plan only mentions buying). Without it, money put into investments could never come back to the account.
 
 ## Context
 

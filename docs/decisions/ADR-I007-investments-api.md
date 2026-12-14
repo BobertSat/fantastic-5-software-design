@@ -3,11 +3,11 @@
 - **Status:** Proposed
 - **Date:** 2026-12-05
 - **Area / owner:** Investments / member 5
-- **Spec deviation:** Gap filled. The spec has screens SCR-23 (investments) and SCR-24 (round-up settings) but no endpoints for them.
+- **Spec deviation:** Gap filled. The spec has screens SCR-21 (round-up settings on the card screen), SCR-23 (investments) and SCR-24 (the round-up event feed) but no endpoints for them.
 
 ## Context
 
-- Spec (`first-lab-assignment.pdf`): SCR-23 shows the portfolio (holdings, value, profit) and SCR-24 lets the user change round-up settings (on/off, multiplier, how the money is split). No REST endpoints or error codes are given.
+- Spec (`first-lab-assignment.pdf`): SCR-21 shows the round-up settings (on/off, multiplier, asset), SCR-23 the portfolio (holdings, value, profit) with [ Adjust Allocation ], and SCR-24 a feed of the round-ups and what they bought. No REST endpoints or error codes are given.
 - ADR-I006: round-ups are opt-in, so a user needs a way to turn them on. Until now the tests wrote the settings row straight into the database.
 - Other modules: the signed-in user comes from `ICurrentUser` (ADR-S001) and a missing user is mapped to 401 by the controller. Vaults returns RFC 7807 problems with a machine-readable `code` (ADR-M018).
 - A price can be stale or missing (ADR-I003). The overview must still load when one price API is down.
@@ -23,7 +23,7 @@
   | PUT | `/round-up-settings` | Yes | Saves `{ enabled, multiplier, allocations: [{ asset, percent }] }` |
   | GET | `/portfolio` | Yes | Invested, value, profit, profit %, per-holding values and allocation % |
   | GET | `/orders?take=50` | Yes | Newest orders first |
-  | GET | `/round-ups?take=50` | Yes | Every round-up and its status/reason (ADR-I006) |
+  | GET | `/round-ups?take=50` | Yes | Every round-up and its status/reason (ADR-I006); what it bought per asset since ADR-I011 |
 
 - **Only the caller's own data:** the user id always comes from `ICurrentUser`, never from the URL or body.
 - **Settings rules:**

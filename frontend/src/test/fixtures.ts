@@ -57,6 +57,7 @@ export const portfolio: PortfolioView = {
   profitEur: -10,
   profitPercent: -10,
   pricesComplete: false,
+  roundUpsInvestedEur: 12.4,
   holdings: [
     {
       asset: 'BTC',

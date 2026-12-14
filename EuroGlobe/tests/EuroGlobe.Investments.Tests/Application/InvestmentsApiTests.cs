@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using EuroGlobe.Contracts.Interfaces;
+using EuroGlobe.Investments.Application;
 using EuroGlobe.Investments.MarketData;
 using EuroGlobe.Investments.Tests.Postgres;
 using EuroGlobe.Investments.Tests.TestDoubles;
@@ -136,6 +137,7 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
     [InlineData("POST", "/api/investments/orders")]
     [InlineData("POST", "/api/investments/sales")]
     [InlineData("GET", "/api/investments/round-ups")]
+    [InlineData("GET", "/api/investments/statement")]
     public async Task UserEndpoints_NotSignedIn_401(string method, string url)
     {
         var client = await ClientAsync();
@@ -229,6 +231,7 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
         var performance = await client.GetFromJsonAsync<JsonElement>("/api/investments/performance");
 
         Assert.Equal(0m, portfolio.GetProperty("investedEur").GetDecimal());
+        Assert.Equal(0m, portfolio.GetProperty("roundUpsInvestedEur").GetDecimal());
         Assert.True(portfolio.GetProperty("pricesComplete").GetBoolean());
         Assert.Equal(0, orders.GetArrayLength());
         Assert.Equal(0, roundUps.GetArrayLength());
@@ -239,6 +242,7 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
     [InlineData("/api/investments/orders?take=0", "take")]
     [InlineData("/api/investments/round-ups?take=500", "take")]
     [InlineData("/api/investments/performance?days=0", "days")]
+    [InlineData("/api/investments/statement?year=1999", "year")]
     public async Task Lists_OutOfRange_400(string url, string field)
     {
         var client = await ClientAsync(Jonas);
@@ -246,6 +250,27 @@ public sealed class InvestmentsApiTests(PostgresFixture postgres) : IDisposable
         var problem = await ProblemAsync(await client.GetAsync(url), HttpStatusCode.BadRequest);
 
         Assert.True(problem.GetProperty("errors").TryGetProperty(field, out _));
+    }
+
+    [Fact]
+    public async Task Statement_IsACsvDownloadWithTheYearsOrders()
+    {
+        _kyc.Verified[Jonas] = true;
+        _accounts.AddAccount(Jonas);
+        var client = await ClientAsync(Jonas);
+        await client.PostAsJsonAsync("/api/investments/orders", new { asset = "BTC", amountEur = 100m, totpCode = "123456" });
+
+        // Without ?year: all of the user's orders. The API runs on the real clock, so the date isn't checked here.
+        var response = await client.GetAsync("/api/investments/statement");
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("euroglobe-investments.csv", response.Content.Headers.ContentDisposition?.FileName);
+        Assert.Equal(Encoding.UTF8.GetPreamble(), bytes[..3]); // so Excel reads it as UTF-8
+        var lines = Encoding.UTF8.GetString(bytes[3..]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(InvestmentStatement.Header, lines[0]);
+        Assert.EndsWith("Z,Buy,Manual,BTC,0.0025,40000,100.00,", Assert.Single(lines[1..]));
     }
 
     [Fact]
