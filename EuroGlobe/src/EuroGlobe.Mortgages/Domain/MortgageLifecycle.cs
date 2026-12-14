@@ -91,7 +91,7 @@ internal sealed partial class Mortgage
         if (amount > RemainingPrincipal)
         {
             throw new MortgageRuleViolationException("AMOUNT_EXCEEDS_REMAINING",
-                $"At most the remaining principal, {RemainingPrincipal:0.00} EUR, can be repaid.");
+                FormattableString.Invariant($"At most the remaining principal, {RemainingPrincipal:0.00} EUR, can be repaid."));
         }
 
         var future = ScheduledInstallments();
