@@ -96,6 +96,17 @@ public sealed class ModuleTests
     }
 
     [Fact]
+    public void Module_RegistersTheDashboardSummary()
+    {
+        var services = new ServiceCollection();
+
+        services.AddVaultsModule(TestSupport.Configuration());
+
+        var registration = Assert.Single(services, d => d.ServiceType == typeof(EuroGlobe.Contracts.Interfaces.IVaultSummaryService));
+        Assert.Equal(ServiceLifetime.Scoped, registration.Lifetime);
+    }
+
+    [Fact]
     public void Module_PaysThroughTheAccountsModule()
     {
         var services = new ServiceCollection();

@@ -211,10 +211,10 @@ internal sealed class WithdrawalService(
             $"The vault has {VaultService.Money(available)} available; {VaultService.Money(amount)} was requested.");
 
     private static WithdrawalDecisionView ToDecision(Vault vault, WithdrawalRequest request) =>
-        new(request.Status, request.ApprovalCount, vault.Threshold, request.FailureReason);
+        new(request.Status, request.ApprovalCount, vault.Threshold, request.FailureReason, ChainSteps.FailedStepOf(request.FailureReason));
 
     private static WithdrawalView ToView(Vault vault, WithdrawalRequest r) => new(
         r.Id, r.VaultId, r.RequestedBy, r.Amount, r.ToIban, r.Reason, r.Status, r.ApprovalCount, vault.Threshold,
-        r.CreatedAt, r.ExpiresAt, r.DecidedAt, r.FailureReason,
+        r.CreatedAt, r.ExpiresAt, r.DecidedAt, r.FailureReason, ChainSteps.FailedStepOf(r.FailureReason),
         r.Approvals.OrderBy(a => a.At).ThenBy(a => a.UserId).Select(a => new WithdrawalVoteView(a.UserId, a.Decision, a.At)).ToList());
 }

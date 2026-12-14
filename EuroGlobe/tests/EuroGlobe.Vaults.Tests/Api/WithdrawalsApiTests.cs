@@ -79,6 +79,7 @@ public sealed class WithdrawalsApiTests(PostgresFixture postgres) : IAsyncLifeti
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(("Executed", 2, 2), (body.GetProperty("status").GetString(), body.GetProperty("approvals").GetInt32(), body.GetProperty("required").GetInt32()));
         Assert.Equal(JsonValueKind.Null, body.GetProperty("failureReason").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("failedStep").ValueKind);
         Assert.Equal(id, Assert.Single(_api.Gateway.Inner.Payouts).Reference);
     }
 
@@ -90,7 +91,22 @@ public sealed class WithdrawalsApiTests(PostgresFixture postgres) : IAsyncLifeti
         var body = await (await VoteAsync(_jonas, id, "Reject")).Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Equal("Rejected", body.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("failedStep").ValueKind);
         Assert.Equal(1_850m, await AvailableAsync());
+    }
+
+    [Fact]
+    public async Task Approve_PaymentRefused_NamesTheFailedStep_AlsoWhenReadLater()
+    {
+        var id = await CreatedIdAsync();
+        _api.Gateway.Failing.Add("Transfer");
+
+        var body = await (await VoteAsync(_laura, id, "Approve")).Content.ReadFromJsonAsync<JsonElement>();
+        var stored = await As(_tomas).GetFromJsonAsync<JsonElement>($"{Withdrawals}/{id}");
+
+        Assert.Equal(("Rejected", "Payment"), (body.GetProperty("status").GetString(), body.GetProperty("failedStep").GetString()));
+        Assert.Equal("Payment", stored.GetProperty("failedStep").GetString());
+        Assert.StartsWith("ExecutePaymentHandler:", stored.GetProperty("failureReason").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -19,6 +19,17 @@ public sealed class LeasingModuleTests
     }
 
     [Fact]
+    public void AddLeasingModule_RegistersTheDashboardSummary()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+
+        services.AddLeasingModule(TestDoubles.LeasingTestContext.Configuration());
+
+        var registration = Assert.Single(services, d => d.ServiceType == typeof(EuroGlobe.Contracts.Interfaces.ILeasingSummaryService));
+        Assert.Equal(ServiceLifetime.Scoped, registration.Lifetime);
+    }
+
+    [Fact]
     public void AddLeasingModule_RegistersOptionsSingleton()
     {
         using var provider = LeasingTestContext.BuildModule(("Leasing:Unused", "x"));

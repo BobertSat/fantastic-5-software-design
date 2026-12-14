@@ -170,8 +170,8 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
         var result = await ApproveAsync(quote.Id);
 
         var today = DateOnly.FromDateTime(LeasingHarness.Now.UtcDateTime);
-        Assert.Equal((LeasingState.Active, 428.42m, (DateOnly?)today.AddMonths(1), (string?)null),
-            (result.Status, result.MonthlyFee, result.NextBillingDate, result.RejectionReason));
+        Assert.Equal((LeasingState.Active, 428.42m, (DateOnly?)today.AddMonths(1), (string?)null, (ApprovalCheck?)null),
+            (result.Status, result.MonthlyFee, result.NextBillingDate, result.RejectionReason, result.FailedCheck));
         var debit = Assert.Single(_harness.Accounts.Debits);
         Assert.Equal((_account, 6_048.42m, (Guid?)quote.Id), (debit.AccountId, debit.Amount, debit.Reference));
         Assert.Equal(
@@ -240,16 +240,16 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Single(_harness.Accounts.Debits);
     }
 
-    public static TheoryData<string, string> Rejections => new()
+    public static TheoryData<string, string, ApprovalCheck> Rejections => new()
     {
-        { "balance", "Insufficient balance for the down payment and first payment" },
-        { "insurer", "Insurer declined: vehicle value above insurable limit" },
-        { "dealer", "Dealer: vehicle not available" },
+        { "balance", "Insufficient balance for the down payment and first payment", ApprovalCheck.Balance },
+        { "insurer", "Insurer declined: vehicle value above insurable limit", ApprovalCheck.Insurance },
+        { "dealer", "Dealer: vehicle not available", ApprovalCheck.Dealer },
     };
 
     [Theory]
     [MemberData(nameof(Rejections))]
-    public async Task Approve_FailedCheck_RejectsWithReason_AndTakesNoMoney(string failingCheck, string reason)
+    public async Task Approve_FailedCheck_RejectsWithReasonAndNamesTheCheck_AndTakesNoMoney(string failingCheck, string reason, ApprovalCheck check)
     {
         var vehicle = failingCheck switch
         {
@@ -263,7 +263,9 @@ public sealed class LeasingServiceTests(PostgresFixture postgres) : IAsyncLifeti
 
         var result = await ApproveAsync(quote.Id);
 
-        Assert.Equal((LeasingState.Rejected, reason, (DateOnly?)null), (result.Status, result.RejectionReason, result.NextBillingDate));
+        Assert.Equal((LeasingState.Rejected, reason, (DateOnly?)null, (ApprovalCheck?)check),
+            (result.Status, result.RejectionReason, result.NextBillingDate, result.FailedCheck));
+        Assert.Equal(check, (await _harness.RunAsync(s => s.GetAsync(quote.Id))).FailedCheck);
         Assert.Empty(_harness.Accounts.Debits);
         Assert.Equal(balance, _harness.Accounts.BalanceOf(_account));
         var stored = await LoadAsync(quote.Id);

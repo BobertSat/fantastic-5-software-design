@@ -1,3 +1,4 @@
+using EuroGlobe.Contracts.Interfaces;
 using EuroGlobe.Leasing.Application;
 using EuroGlobe.Leasing.Domain;
 using EuroGlobe.Jobs;
@@ -26,6 +27,7 @@ public static class LeasingModule
         services.AddScoped<IDealerService, MockDealerService>();
         services.AddScoped<LeasingFacade>();
         services.AddScoped<ILeasingService, LeasingService>();
+        services.TryAddScoped<ILeasingSummaryService, LeasingSummaryService>();
 
         var connectionString = configuration.GetConnectionString(ConnectionStringName);
         if (!string.IsNullOrWhiteSpace(connectionString))

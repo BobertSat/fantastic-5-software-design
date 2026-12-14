@@ -33,6 +33,8 @@ public sealed record LeasingContractView(
     int PaymentsMade,
     DateOnly? NextBillingDate,
     string? RejectionReason,
+    ApprovalCheck? FailedCheck,
     DateTimeOffset CreatedAt);
 
-public sealed record ApprovalResultView(Guid Id, LeasingState Status, decimal MonthlyFee, DateOnly? NextBillingDate, string? RejectionReason);
+public sealed record ApprovalResultView(
+    Guid Id, LeasingState Status, decimal MonthlyFee, DateOnly? NextBillingDate, string? RejectionReason, ApprovalCheck? FailedCheck);

@@ -54,15 +54,18 @@ public sealed record LeasingContractResponse(
     int PaymentsMade,
     DateOnly? NextBillingDate,
     string? RejectionReason,
+    ApprovalCheck? FailedCheck,
     DateTimeOffset CreatedAt)
 {
     internal static LeasingContractResponse From(LeasingContractView c) => new(
         c.Id, c.VehicleId, c.AccountId, c.Status, c.TermMonths, c.AnnualKm, c.VehiclePrice, c.DownPayment, c.ResidualValue,
         c.Insurance, c.ExtendedWarranty, c.TravelCoverage, c.InsuranceMonthlyPrice, c.MonthlyFee, c.PaymentsMade,
-        c.NextBillingDate, c.RejectionReason, c.CreatedAt);
+        c.NextBillingDate, c.RejectionReason, c.FailedCheck, c.CreatedAt);
 }
 
-public sealed record ApprovalResponse(Guid Id, LeasingState Status, decimal MonthlyFee, DateOnly? NextBillingDate, string? RejectionReason)
+public sealed record ApprovalResponse(
+    Guid Id, LeasingState Status, decimal MonthlyFee, DateOnly? NextBillingDate, string? RejectionReason, ApprovalCheck? FailedCheck)
 {
-    internal static ApprovalResponse From(ApprovalResultView a) => new(a.Id, a.Status, a.MonthlyFee, a.NextBillingDate, a.RejectionReason);
+    internal static ApprovalResponse From(ApprovalResultView a) =>
+        new(a.Id, a.Status, a.MonthlyFee, a.NextBillingDate, a.RejectionReason, a.FailedCheck);
 }
