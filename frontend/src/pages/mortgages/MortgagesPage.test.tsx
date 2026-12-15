@@ -38,7 +38,10 @@ describe('my mortgages', () => {
     signedInAs(loginResult);
     renderApp('/');
 
-    await userEvent.setup().click(screen.getByRole('link', { name: 'Mortgages' }));
+    const user = userEvent.setup();
+    // The menu group slides open first.
+    await user.click(screen.getByRole('button', { name: 'Borrowing' }));
+    await user.click(screen.getByRole('link', { name: 'Mortgages' }));
 
     expect(await screen.findByText('You have no mortgage applications yet.')).toBeInTheDocument();
   });

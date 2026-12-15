@@ -22,9 +22,9 @@ export function LeasePage() {
 
   return (
     <div className="leasing">
-      <p>
-        <Link to="/leasing">Back to my leases</Link>
-      </p>
+      <Link className="back-link" to="/leasing">
+        Back to my leases
+      </Link>
       <Section error={lease.error} loaded={lease.data}>
         {(l) => {
           const vehicle = vehicles.data?.find((v) => v.id === l.vehicleId);

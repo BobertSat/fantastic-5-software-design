@@ -57,7 +57,10 @@ describe('investments', () => {
     fakeApi({ ...routes, 'GET /api/dashboard': { status: 503, body: { title: 'Down' } } });
     signedInAs(loginResult);
     renderApp('/');
-    await userEvent.setup().click(screen.getByRole('link', { name: 'Investments' }));
+    const user = userEvent.setup();
+    // The menu group slides open first.
+    await user.click(screen.getByRole('button', { name: 'Wealth' }));
+    await user.click(screen.getByRole('link', { name: 'Investments' }));
     expect(await screen.findByRole('heading', { name: 'Investments', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Adjust allocation and round-ups' })).toHaveAttribute('href', '/investments/round-ups');
   });

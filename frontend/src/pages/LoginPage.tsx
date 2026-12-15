@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { login } from '../api/endpoints';
 import { useAuth } from '../auth/AuthContext';
+import { Logo } from '../components/Logo';
 
 // Login (spec §9.2). Once 2FA is on, the API answers TWO_FACTOR_REQUIRED and we ask for the 6-digit code.
 export function LoginPage() {
@@ -44,7 +45,9 @@ export function LoginPage() {
   return (
     <main className="auth-page">
       <form className="card auth-card" onSubmit={submit} aria-label="Sign in">
-        <h1>EuroGlobe Bank</h1>
+        <h1 className="auth-logo">
+          <Logo size="large" />
+        </h1>
         <label>
           Email
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />

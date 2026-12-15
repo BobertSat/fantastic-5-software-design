@@ -20,7 +20,9 @@ function Account({ id }: { id: string }) {
 
   return (
     <div className="account">
-      <Link to="/accounts">← All accounts</Link>
+      <Link className="back-link" to="/accounts">
+        Back to my accounts
+      </Link>
       <h1>Account</h1>
       <section className="card" aria-labelledby="details-title">
         <h2 id="details-title">Details</h2>

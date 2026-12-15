@@ -45,7 +45,9 @@ describe('SCR-16 a forming vault', () => {
       ['Member 33333333', 'Member', 'Invited (waiting for them to accept)'],
     ]);
     expect(screen.getByTitle(rasa)).toBeInTheDocument();
-    expect(screen.getByText(/1 of at least 3 members have accepted/)).toBeInTheDocument();
+    const progress = screen.getByText(/members needed have joined/);
+    expect(progress).toHaveTextContent('1 of 3 members needed have joined · 2 more members to go');
+    expect(screen.getByText('Withdrawals from this vault will need 2 members to approve.')).toBeInTheDocument();
   });
 
   it('lets the admin invite by e-mail (SCR-16) and shows them as invited, by name', async () => {
@@ -108,7 +110,7 @@ describe('SCR-16 a forming vault', () => {
     open([forming]);
 
     const finalize = await screen.findByRole('region', { name: 'Finalize' });
-    expect(within(finalize).getByText('At least 3 members must accept first; 1 have.')).toBeInTheDocument();
+    expect(within(finalize).getByText('Invite 2 more members first. A vault needs at least 3 members to open.')).toBeInTheDocument();
     expect(within(finalize).getByRole('button', { name: 'Finalize the vault' })).toBeDisabled();
   });
 
@@ -116,7 +118,7 @@ describe('SCR-16 a forming vault', () => {
     open([{ ...ready, threshold: 4 }]);
 
     const finalize = await screen.findByRole('region', { name: 'Finalize' });
-    expect(within(finalize).getByText('4 approvals are needed, but only 3 members have accepted.')).toBeInTheDocument();
+    expect(within(finalize).getByText('Withdrawals will need 4 approvals, so at least 4 members must join. 3 have so far.')).toBeInTheDocument();
     expect(within(finalize).getByRole('button', { name: 'Finalize the vault' })).toBeDisabled();
   });
 

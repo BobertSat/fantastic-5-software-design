@@ -72,7 +72,7 @@ export function Rejection({ mortgage }: { mortgage: MortgageDetails }) {
         {failed.has('CreditBureau') && <li>Check your credit report with the bureau; we can't approve a score below the minimum.</li>}
         <li>Nothing was signed and no money moved.</li>
       </ul>
-      <Link to="/mortgages/apply">Apply again with different details</Link>
+      <Link className="action-link" to="/mortgages/apply">Apply again with different details</Link>
     </section>
   );
 }

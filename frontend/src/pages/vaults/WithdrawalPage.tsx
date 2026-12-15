@@ -23,9 +23,9 @@ export function WithdrawalPage() {
 
   return (
     <div className="vaults">
-      <p>
-        <Link to={`/vaults/${id}`}>Back to the vault</Link>
-      </p>
+      <Link className="back-link" to={`/vaults/${id}`}>
+        Back to the vault
+      </Link>
       <Section error={withdrawal.error ?? profile.error} loaded={me ? withdrawal.data : undefined}>
         {(w) => (
           <>

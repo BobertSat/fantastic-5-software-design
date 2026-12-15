@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccountView, RoundUpView } from '../api/types';
@@ -45,8 +45,11 @@ describe('round-ups', () => {
     open();
     const form = await screen.findByRole('form', { name: 'Round-up settings' });
     expect(within(form).getByLabelText(/Round up my card payments/)).not.toBeChecked();
-    expect(within(form).getByLabelText('Multiplier')).toHaveValue('1');
-    expect(within(form).getAllByRole('option')).toHaveLength(3);
+    // A slider over the range the API allows.
+    const slider = within(form).getByRole('slider', { name: 'Multiplier' });
+    expect(slider).toHaveValue('1');
+    expect(slider).toHaveAttribute('min', '1');
+    expect(slider).toHaveAttribute('max', '3');
     expect(within(form).getByLabelText('Bitcoin percent')).toHaveValue('100');
     expect(within(form).getByLabelText('S&P 500 ETF percent')).toHaveValue('');
     expect(within(form).getByText('Total: 100%')).toBeInTheDocument();
@@ -120,7 +123,9 @@ describe('round-ups', () => {
     const form = await screen.findByRole('form', { name: 'Round-up settings' });
     const user = userEvent.setup();
     await user.click(within(form).getByLabelText(/Round up my card payments/));
-    await user.selectOptions(within(form).getByLabelText('Multiplier'), '2');
+    // A slider: set it straight to 2× (a pointer can't drag one in the test DOM).
+    fireEvent.change(within(form).getByLabelText('Multiplier'), { target: { value: '2' } });
+    expect(within(form).getByText(/invests €1.20/)).toBeInTheDocument();
     await user.clear(within(form).getByLabelText('Bitcoin percent'));
     await user.type(within(form).getByLabelText('Bitcoin percent'), '70');
     expect(within(form).getByText(/Total: 70%/)).toHaveTextContent('(must be 100%)');

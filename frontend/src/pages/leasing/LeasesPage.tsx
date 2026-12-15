@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { getLeases, getVehicles, type LeasingContract, type Vehicle } from '../../api/leasing';
 import { useLoad } from '../../api/useLoad';
+import { EmptyState } from '../../components/EmptyState';
 import { Section } from '../../components/Section';
 import { money } from '../../format';
 import { day, StateBadge } from './leasingFormat';
@@ -13,6 +14,7 @@ export function LeasesPage() {
   return (
     <div className="leasing">
       <h1>Leasing</h1>
+      <p className="page-intro">Lease a new car for a fixed monthly fee, with insurance arranged for you.</p>
       <Link className="button" to="/leasing/catalog">
         Browse the catalog
       </Link>
@@ -28,7 +30,11 @@ export function LeasesPage() {
 
 function LeaseList({ leases, vehicles }: { leases: LeasingContract[]; vehicles: Vehicle[] }) {
   if (leases.length === 0) {
-    return <p className="muted">You have no leases yet. Choose a car in the catalog to get a quote.</p>;
+    return (
+      <EmptyState icon="car" title="You have no leases yet.">
+        Choose a car in the catalog to get a quote with the monthly fee.
+      </EmptyState>
+    );
   }
   return (
     <table>

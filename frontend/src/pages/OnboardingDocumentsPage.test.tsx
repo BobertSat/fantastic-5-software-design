@@ -180,7 +180,8 @@ describe('onboarding documents', () => {
     await user.click(screen.getByRole('button', { name: 'Verify & finish onboarding' }));
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     expect(JSON.parse(sessionStorage.getItem('euroglobe.session') ?? '{}').kycStatus).toBe('Verified');
-    expect(screen.getByRole('link', { name: 'Investments' })).toBeInTheDocument();
+    // The bank's menu is back (its first group is open on the Overview).
+    expect(screen.getByRole('link', { name: 'Accounts' })).toBeInTheDocument();
   });
 
   it('sends a verified user who opens the 2FA setup straight to the dashboard, without starting the setup', async () => {

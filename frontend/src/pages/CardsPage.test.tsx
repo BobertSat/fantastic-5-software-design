@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccountView, CardView } from '../api/types';
@@ -47,6 +47,32 @@ function open(overrides: Parameters<typeof fakeApi>[0] = {}, cards: CardView[] =
 const panel = (name: string) => screen.findByRole('article', { name });
 
 describe('cards (SCR-21)', () => {
+  it('goes round the cards endlessly: after the last card comes the first, and before the first the last', async () => {
+    open();
+    const user = userEvent.setup();
+    expect(await panel('Physical debit ..5592')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next card' }));
+    expect(await panel('Virtual debit ..4421')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next card' }));
+    expect(await panel('Physical debit ..5592')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Previous card' }));
+    expect(await panel('Virtual debit ..4421')).toBeInTheDocument();
+  });
+
+  it('lists three cancelled cards and shows the rest on "Show N more"', async () => {
+    const many = ['0001', '0002', '0003', '0004', '0005'].map((n, i) => ({ ...cancelled, id: `x${i}`, maskedNumber: `**** **** **** ${n}` }));
+    open({}, [physical, ...many]);
+    expect(await screen.findByText('Virtual debit ..0003')).toBeInTheDocument();
+    expect(screen.queryByText('Virtual debit ..0004')).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Show 2 more' }));
+    expect(screen.getByText('Virtual debit ..0005')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(screen.queryByText('Virtual debit ..0005')).not.toBeInTheDocument();
+  });
+
   it('shows each card with its status and daily limit, the cancelled ones apart, and the round-up summary', async () => {
     open();
     const card = await panel('Physical debit ..5592');
@@ -55,7 +81,8 @@ describe('cards (SCR-21)', () => {
     expect(within(card).getByText(/spent today €2.40 · expires 12\/29 · PIN set/)).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Change Card PIN via SCA' })).toBeInTheDocument();
 
-    // A virtual card has no PIN to change.
+    // A virtual card has no PIN to change. It is the next card in the carousel.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Next card' }));
     const second = await panel('Virtual debit ..4421');
     expect(within(second).queryByRole('button', { name: 'Change Card PIN via SCA' })).not.toBeInTheDocument();
 
@@ -220,8 +247,9 @@ describe('cards (SCR-21)', () => {
 
   it('cancels a card only after the confirmation', async () => {
     const calls = open({ 'POST /api/cards/c2/cancel': { status: 200, body: { ...virtual, status: 'Cancelled' } } });
-    const card = await panel('Virtual debit ..4421');
     const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Next card' }));
+    const card = await panel('Virtual debit ..4421');
     await user.click(within(card).getByRole('button', { name: 'Cancel card' }));
     expect(within(card).getByText(/Cancelling is permanent/)).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Keep it' }));
@@ -245,12 +273,40 @@ describe('cards (SCR-21)', () => {
     await user.type(within(form).getByLabelText(/Daily limit in EUR/), '500');
     await user.click(within(form).getByRole('button', { name: 'Issue card' }));
 
-    const issued = screen.getByRole('region', { name: 'Issue a new card' });
-    expect(await within(issued).findByText('4896 3712 3456 7788')).toBeInTheDocument();
+    // The new card opens in a window over the page; Done is ready to press.
+    const issued = await screen.findByRole('dialog', { name: 'Your new virtual card is ready' });
+    expect(within(issued).getByText('4896 3712 3456 7788')).toBeInTheDocument();
+    expect(within(issued).getByRole('button', { name: 'Done' })).toHaveFocus();
     expect(calls.find((c) => c.method === 'POST' && c.url === '/api/cards')?.body).toEqual({ accountId: 'a1', type: 'Virtual', dailyLimit: 500 });
 
     await user.click(within(issued).getByRole('button', { name: 'Done' }));
-    expect(within(issued).queryByText('4896 3712 3456 7788')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('4896 3712 3456 7788')).not.toBeInTheDocument();
+  });
+
+  it("keeps the new card window open on the browser's Back, with a reminder to save the number", async () => {
+    open({ 'POST /api/cards': { status: 201, body: { card: virtual, cardNumber: '4896371234564421' } } });
+    const form = await screen.findByRole('form', { name: 'Issue a card' });
+    const user = userEvent.setup();
+    await user.click(within(form).getByRole('button', { name: 'Issue card' }));
+    const dialog = await screen.findByRole('dialog');
+
+    act(() => window.dispatchEvent(new PopStateEvent('popstate')));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent("Save the card number first, then press Done. It won't be shown again.");
+    expect(within(dialog).getByText('4896 3712 3456 4421')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('closes the new card window with Esc too', async () => {
+    open({ 'POST /api/cards': { status: 201, body: { card: virtual, cardNumber: '4896371234564421' } } });
+    const form = await screen.findByRole('form', { name: 'Issue a card' });
+    const user = userEvent.setup();
+    await user.click(within(form).getByRole('button', { name: 'Issue card' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('needs a valid PIN for a physical card', async () => {

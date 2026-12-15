@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type AnimationEvent, type CSSProperties, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
 import {
@@ -15,6 +16,9 @@ import {
 } from '../api/endpoints';
 import type { AccountView, AssetView, CardView, IssuedCard, RoundUpSettingsView } from '../api/types';
 import { useLoad } from '../api/useLoad';
+import { Collapse } from '../components/Collapse';
+import { Icon } from '../components/Icon';
+import { nearestStep, wrap } from '../components/loop';
 import { Section } from '../components/Section';
 import { iban, money, parseAmount } from '../format';
 
@@ -32,10 +36,12 @@ export function CardsPage() {
   const settings = useLoad(getRoundUpSettings);
   const assets = useLoad(getAssets);
   const [issued, setIssued] = useState<IssuedCard | null>(null);
+  const closeIssued = useCallback(() => setIssued(null), []);
 
   return (
     <div className="cards">
       <h1>Card management &amp; security</h1>
+      <p className="page-intro">Freeze a card in one click, change its PIN or daily limit, or order a new card.</p>
       <section className="card" aria-labelledby="cards-title">
         <h2 id="cards-title">My cards</h2>
         <Section error={cards.error} loaded={cards.data}>
@@ -45,7 +51,7 @@ export function CardsPage() {
 
       <section className="card" aria-labelledby="issue-title">
         <h2 id="issue-title">Issue a new card</h2>
-        {issued && <IssuedNotice issued={issued} onDone={() => setIssued(null)} />}
+        {issued && <IssuedNotice issued={issued} onDone={closeIssued} />}
         <Section error={accounts.error} loaded={accounts.data}>
           {(a) => (
             <IssueForm
@@ -75,6 +81,75 @@ export function CardsPage() {
 /** "Physical debit ..5592": the last four digits, as on SCR-21. */
 export function cardName(card: CardView) {
   return `${card.type} debit ..${card.maskedNumber.slice(-4)}`;
+}
+
+/**
+ * The card drawn as a real one: faceted metal (silver for a physical card, navy for a virtual one), the bank's name, a
+ * chip, embossed digits and the EG monogram printed big in a gold shade behind them. A frozen card is covered in ice;
+ * when it is frozen or unfrozen while on screen the ice grows or melts (`freezing` / `thawing`, until the frost
+ * animation ends). Decorative: the same facts are in the text next to it.
+ */
+export function BankCard({ card, fullNumber }: { card: CardView; fullNumber?: string }) {
+  // The status this card was last drawn with, to notice a freeze or unfreeze happening now rather than on load.
+  const [shownStatus, setShownStatus] = useState(card.status);
+  const [change, setChange] = useState<'freezing' | 'thawing' | null>(null);
+  if (card.status !== shownStatus) {
+    setShownStatus(card.status);
+    setChange(card.status === 'Frozen' ? 'freezing' : shownStatus === 'Frozen' ? 'thawing' : null);
+  }
+  const classes = ['bank-card', card.type === 'Virtual' && 'virtual', card.status === 'Frozen' && 'frozen', change]
+    .filter(Boolean)
+    .join(' ');
+  // The frost is the last animation to finish in both directions.
+  const onAnimationEnd = (e: AnimationEvent<HTMLDivElement>) => {
+    if (e.animationName === 'bank-card-frost') {
+      setChange(null);
+    }
+  };
+  return (
+    <div className={classes} aria-hidden="true" onAnimationEnd={onAnimationEnd}>
+      <div className="bank-card-emblem">
+        <span />
+      </div>
+      <div className="bank-card-top">
+        <span className="bank-card-brand">
+          <img src="/euroglobe-logo-192.png" alt="" />
+          <span>
+            EuroGlobe<small>Bank</small>
+          </span>
+        </span>
+      </div>
+      <div className="bank-card-middle">
+        <svg className="bank-card-chip" viewBox="0 0 42 32">
+          <defs>
+            <linearGradient id="bank-card-chip-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#f6e7b8" />
+              <stop offset="0.35" stopColor="#d9b86c" />
+              <stop offset="0.55" stopColor="#c39a4b" />
+              <stop offset="0.8" stopColor="#f0dca0" />
+              <stop offset="1" stopColor="#c9a259" />
+            </linearGradient>
+          </defs>
+          <rect x="0.5" y="0.5" width="41" height="31" rx="5" fill="url(#bank-card-chip-gold)" stroke="#8a6a2c" strokeOpacity="0.6" />
+          <g fill="none" stroke="#6e5220" strokeOpacity="0.55" strokeWidth="0.9">
+            <rect x="14" y="8" width="14" height="16" rx="3.5" />
+            <path d="M1 11H14M1 21H14M28 11H41M28 21H41M21 1V8M21 24V31" />
+          </g>
+        </svg>
+      </div>
+      <div className="bank-card-number">{fullNumber ?? `•••• •••• •••• ${card.maskedNumber.slice(-4)}`}</div>
+      <div className="bank-card-bottom">
+        <span>
+          <small>Card holder</small>
+          {card.holderName}
+        </span>
+        <span className="bank-card-expires">
+          <small>Expires</small>
+          {expiry(card.expiryDate)}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 /** 2029-12-31 -> 12/29, as printed on a card. */
@@ -112,20 +187,93 @@ function CardList({ cards, onChanged }: { cards: CardView[]; onChanged: () => vo
   const cancelled = cards.filter((c) => c.status === 'Cancelled');
   return (
     <>
-      {open.map((card) => (
-        <CardPanel key={card.id} card={card} onChanged={onChanged} />
-      ))}
-      {cancelled.length > 0 && (
-        <>
-          <h3>Cancelled cards</h3>
-          <ul className="muted">
-            {cancelled.map((card) => (
-              <li key={card.id}>{cardName(card)}</li>
-            ))}
-          </ul>
-        </>
-      )}
+      {open.length > 0 && <CardCarousel cards={open} onChanged={onChanged} />}
+      {cancelled.length > 0 && <CancelledCards cards={cancelled} />}
     </>
+  );
+}
+
+/**
+ * One card at a time, as in a banking app, in an endless loop (1 2 3 1 2 3 …): the chosen card in the middle with its
+ * neighbours peeking at the sides, arrows (or the dots, or a click on a side card) to slide between them, and the
+ * chosen card's details and buttons underneath. The cards near the middle stay on the page, so a freeze still plays
+ * its animation.
+ */
+function CardCarousel({ cards, onChanged }: { cards: CardView[]; onChanged: () => void }) {
+  const [step, setStep] = useState(0);
+  const count = cards.length;
+  // A cancelled card leaves the list; wrap() lands on the card that took its place.
+  const current = wrap(step, count);
+  const card = cards[current];
+  const several = count > 1;
+  // The chosen card and two on each side (the outer ones wait off the stage to slide in).
+  const shown = several ? [-2, -1, 0, 1, 2] : [0];
+
+  return (
+    <div className="card-carousel">
+      <div className="carousel-stage">
+        {shown.map((offset) => {
+          const at = step + offset;
+          const c = cards[wrap(at, count)];
+          return (
+            // The key follows the step, so a card keeps its place while it slides, and the card, so a slot that now
+            // shows another card starts fresh (no freeze animation borrowed from the card it showed before).
+            <div key={`${at}-${c.id}`} className={offset === 0 ? 'carousel-slot current' : 'carousel-slot'} style={{ '--k': offset } as CSSProperties} onClick={() => setStep(at)}>
+              <BankCard card={c} />
+            </div>
+          );
+        })}
+        {several && (
+          <>
+            <button type="button" className="carousel-arrow prev" aria-label="Previous card" onClick={() => setStep(step - 1)}>
+              <Icon name="left" />
+            </button>
+            <button type="button" className="carousel-arrow next" aria-label="Next card" onClick={() => setStep(step + 1)}>
+              <Icon name="right" />
+            </button>
+          </>
+        )}
+      </div>
+      {several && (
+        <div className="carousel-dots">
+          {cards.map((c, i) => (
+            <button key={c.id} type="button" aria-label={cardName(c)} aria-current={i === current} onClick={() => setStep(nearestStep(step, i, count))} />
+          ))}
+        </div>
+      )}
+      <CardPanel key={card.id} card={card} onChanged={onChanged} />
+    </div>
+  );
+}
+
+/** How many cancelled cards are listed before "Show more". */
+const cancelledShown = 3;
+
+/** The cancelled cards: the first few, and the rest behind a "Show N more" button that slides them open. */
+function CancelledCards({ cards }: { cards: CardView[] }) {
+  const [all, setAll] = useState(false);
+  const rest = cards.slice(cancelledShown);
+  return (
+    <div className="cancelled-cards">
+      <h3>Cancelled cards</h3>
+      <ul className="muted">
+        {cards.slice(0, cancelledShown).map((card) => (
+          <li key={card.id}>{cardName(card)}</li>
+        ))}
+      </ul>
+      <Collapse open={all}>
+        <ul className="muted">
+          {rest.map((card) => (
+            <li key={card.id}>{cardName(card)}</li>
+          ))}
+        </ul>
+      </Collapse>
+      {rest.length > 0 && (
+        <button type="button" className="link" aria-expanded={all} onClick={() => setAll((a) => !a)}>
+          {all ? 'Show fewer' : `Show ${rest.length} more`}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -170,74 +318,82 @@ function CardPanel({ card, onChanged }: { card: CardView; onChanged: () => void 
 
   return (
     <article className="card-panel" aria-label={cardName(card)}>
-      <div className="card-head">
-        <strong>{cardName(card)}</strong>
-        <span className="muted">{card.holderName}</span>
-        <span className="spacer" />
-        <span className={frozen ? 'card-status frozen' : 'card-status'}>{card.status.toUpperCase()}</span>
-      </div>
-      <p>
-        Limit: {money(card.dailyLimit, 'EUR')}/day
-        <span className="muted">
-          {' '}
-          · spent today {money(card.spentToday, 'EUR')} · expires {expiry(card.expiryDate)}
-          {card.type === 'Physical' && (card.hasPin ? ' · PIN set' : ' · no PIN')}
-        </span>
-      </p>
+      <div className="card-details">
+          <div className="card-head">
+            <strong>{cardName(card)}</strong>
+            <span className={frozen ? 'card-status frozen' : 'card-status'}>{card.status.toUpperCase()}</span>
+          </div>
+          <p>
+            Limit: {money(card.dailyLimit, 'EUR')}/day
+            <span className="muted">
+              {' '}
+              · spent today {money(card.spentToday, 'EUR')} · expires {expiry(card.expiryDate)}
+              {card.type === 'Physical' && (card.hasPin ? ' · PIN set' : ' · no PIN')}
+            </span>
+          </p>
 
-      <div className="controls">
-        {frozen ? (
-          <button type="button" disabled={busy} onClick={() => run(() => unfreezeCard(card.id), 'Card unfrozen. It works again.')}>
-            Unfreeze card
-          </button>
-        ) : (
-          <button type="button" disabled={busy} onClick={() => run(() => freezeCard(card.id), 'Card frozen. Payments with it are refused until you unfreeze it.')}>
-            Freeze Card (Instant Lock)
-          </button>
-        )}
-        {card.type === 'Physical' && (
-          <button type="button" className="secondary" aria-expanded={panel === 'pin'} onClick={() => toggle('pin')}>
-            Change Card PIN via SCA
-          </button>
-        )}
-        <button type="button" className="secondary" aria-expanded={panel === 'limit'} onClick={() => toggle('limit')}>
-          Change limit
-        </button>
-        <button type="button" className="secondary" aria-expanded={panel === 'cancel'} onClick={() => toggle('cancel')}>
-          Cancel card
-        </button>
-      </div>
-
-      {panel === 'limit' && (
-        <LimitForm card={card} busy={busy} onSubmit={(limit, code) => run(() => changeCardLimit(card.id, { dailyLimit: limit, totpCode: code }), `Daily limit is now ${money(limit, 'EUR')}.`)} />
-      )}
-      {panel === 'pin' && (
-        <PinForm busy={busy} onSubmit={(pin, code) => run(() => changeCardPin(card.id, { newPin: pin, totpCode: code }), 'PIN changed.')} />
-      )}
-      {panel === 'cancel' && (
-        <div className="warning" role="group" aria-label="Confirm cancelling">
-          <p>Cancelling is permanent: this card can never be used again.</p>
-          <div className="controls">
-            <button type="button" className="danger" disabled={busy} onClick={() => run(() => cancelCard(card.id), 'Card cancelled.')}>
-              Yes, cancel this card
+          {/* An action bar as in a banking app: an icon and a short word on each button. The spec's full button names
+              (SCR-21 "Freeze Card (Instant Lock)", "Change Card PIN via SCA") are the buttons' accessible names and
+              tooltips. */}
+          <div className="card-actions">
+            {frozen ? (
+              <button type="button" className="card-action primary" aria-label="Unfreeze card" title="Unfreeze card" disabled={busy} onClick={() => run(() => unfreezeCard(card.id), 'Card unfrozen. It works again.')}>
+                <Icon name="unlock" size={22} />
+                Unfreeze
+              </button>
+            ) : (
+              <button type="button" className="card-action primary" aria-label="Freeze Card (Instant Lock)" title="Freeze Card (Instant Lock)" disabled={busy} onClick={() => run(() => freezeCard(card.id), 'Card frozen. Payments with it are refused until you unfreeze it.')}>
+                <Icon name="snowflake" size={22} />
+                Freeze
+              </button>
+            )}
+            {card.type === 'Physical' && (
+              <button type="button" className="card-action" aria-label="Change Card PIN via SCA" title="Change Card PIN via SCA" aria-expanded={panel === 'pin'} onClick={() => toggle('pin')}>
+                <Icon name="key" size={22} />
+                PIN
+              </button>
+            )}
+            <button type="button" className="card-action" aria-label="Change limit" title="Change the daily limit" aria-expanded={panel === 'limit'} onClick={() => toggle('limit')}>
+              <Icon name="gauge" size={22} />
+              Limit
             </button>
-            <button type="button" className="secondary" onClick={() => setPanel('none')}>
-              Keep it
+            <button type="button" className="card-action" aria-label="Cancel card" title="Cancel the card for good" aria-expanded={panel === 'cancel'} onClick={() => toggle('cancel')}>
+              <Icon name="ban" size={22} />
+              Cancel
             </button>
           </div>
-        </div>
-      )}
 
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="success" role="status">
-          {notice}
-        </p>
-      )}
+          <Collapse open={panel === 'limit'}>
+            <LimitForm card={card} busy={busy} onSubmit={(limit, code) => run(() => changeCardLimit(card.id, { dailyLimit: limit, totpCode: code }), `Daily limit is now ${money(limit, 'EUR')}.`)} />
+          </Collapse>
+          <Collapse open={panel === 'pin'}>
+            <PinForm busy={busy} onSubmit={(pin, code) => run(() => changeCardPin(card.id, { newPin: pin, totpCode: code }), 'PIN changed.')} />
+          </Collapse>
+          <Collapse open={panel === 'cancel'}>
+            <div className="warning" role="group" aria-label="Confirm cancelling">
+              <p>Cancelling is permanent: this card can never be used again.</p>
+              <div className="controls">
+                <button type="button" className="danger" disabled={busy} onClick={() => run(() => cancelCard(card.id), 'Card cancelled.')}>
+                  Yes, cancel this card
+                </button>
+                <button type="button" className="secondary" onClick={() => setPanel('none')}>
+                  Keep it
+                </button>
+              </div>
+            </div>
+          </Collapse>
+
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p className="success" role="status">
+              {notice}
+            </p>
+          )}
+      </div>
     </article>
   );
 }
@@ -289,7 +445,11 @@ function LimitForm({ card, busy, onSubmit }: { card: CardView; busy: boolean; on
         New daily limit in EUR (up to {money(maxDailyLimit, 'EUR')})
         <input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} />
       </label>
-      {raising && <CodeField value={code} onChange={setCode} />}
+      {raising && (
+        <div className="reveal">
+          <CodeField value={code} onChange={setCode} />
+        </div>
+      )}
       {problem && (
         <p className="field-error" role="alert">
           {problem}
@@ -431,18 +591,102 @@ function IssueForm({ accounts, onIssued }: { accounts: AccountView[]; onIssued: 
 }
 
 // The full number exists only in the issue response, so it is shown once and then only the last four digits.
+/**
+ * The new card drawn with its full number, shown this once (afterwards only the last four digits), in a window over the
+ * page as banks do: nothing else can be done until Done (or Esc), so the number can't stay on screen unnoticed or be
+ * replaced by the next new card. The browser's Back keeps it open with a reminder, and reloading or leaving the site
+ * asks first.
+ */
 function IssuedNotice({ issued, onDone }: { issued: IssuedCard; onDone: () => void }) {
-  return (
-    <div className="success-box" role="status">
-      <p>
-        <strong>{cardName(issued.card)} issued.</strong> Card number:{' '}
-        <span className="mono">{issued.cardNumber.replace(/(.{4})/g, '$1 ').trim()}</span>, expires {expiry(issued.card.expiryDate)}.
-      </p>
-      <p className="muted">This is the only time the full number is shown; afterwards only the last four digits.</p>
-      <button type="button" className="secondary" onClick={onDone}>
-        Done
-      </button>
-    </div>
+  const [copied, setCopied] = useState(false);
+  // Someone tried to leave with the browser's Back button: say why the window is still here.
+  const [triedToLeave, setTriedToLeave] = useState(false);
+  const doneButton = useRef<HTMLButtonElement>(null);
+  const leaving = useRef(false);
+  const number = issued.cardNumber.replace(/(.{4})/g, '$1 ').trim();
+
+  // Closing on purpose: drop the extra history step added below, then close.
+  const finish = useCallback(() => {
+    leaving.current = true;
+    if ((window.history.state as { newCard?: boolean } | null)?.newCard) {
+      window.history.back();
+    }
+    onDone();
+  }, [onDone]);
+
+  useEffect(() => {
+    doneButton.current?.focus();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        finish();
+      }
+    };
+    // Reloading, closing the tab or typing another address: the browser asks "Leave site?" first.
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    // Back: an extra history step on this page catches it, so the number isn't lost without Done.
+    if (!(window.history.state as { newCard?: boolean } | null)?.newCard) {
+      window.history.pushState({ newCard: true }, '');
+    }
+    const onPopState = () => {
+      if (!leaving.current) {
+        window.history.pushState({ newCard: true }, '');
+        setTriedToLeave(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      document.body.style.overflow = before;
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, [finish]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(issued.cardNumber);
+      setCopied(true);
+    } catch {
+      // The browser didn't allow it; the number is on the card to copy by hand.
+    }
+  }
+
+  return createPortal(
+    <div className="modal-backdrop">
+      <div className="new-card" role="dialog" aria-modal="true" aria-labelledby="new-card-title">
+        <BankCard card={issued.card} fullNumber={number} />
+        <div className="new-card-text">
+          <p className="new-card-title" id="new-card-title">
+            Your new {issued.card.type.toLowerCase()} card is ready
+          </p>
+          <p className="sr-only">
+            Card number {number}, expires {expiry(issued.card.expiryDate)}.
+          </p>
+          <p className="muted">For your security, the full card number is shown only now. Afterwards you will see only its last four digits.</p>
+          {triedToLeave && (
+            <p className="warning" role="alert">
+              Save the card number first, then press Done. It won't be shown again.
+            </p>
+          )}
+          <div className="controls">
+            <button type="button" className="secondary" onClick={copy}>
+              {copied ? 'Copied' : 'Copy card number'}
+            </button>
+            <button ref={doneButton} type="button" onClick={finish}>
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -459,7 +703,7 @@ function RoundUpSummary({ settings, assets }: { settings: RoundUpSettingsView; a
           : `Asset: ${settings.allocations.map((a) => `${name(a.asset)} (${a.asset}) ${a.percent}%`).join(', ')}`}
       </p>
       <p className="muted">Every card payment is rounded up to the next whole euro and the difference is invested.</p>
-      <Link to="/investments/round-ups">Change round-up settings</Link>
+      <Link className="action-link" to="/investments/round-ups">Change round-up settings</Link>
     </>
   );
 }

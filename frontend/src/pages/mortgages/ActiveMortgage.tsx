@@ -184,7 +184,7 @@ function EarlyRepayment({ mortgage, onRepaid }: { mortgage: MortgageDetails; onR
       <p className="muted">No fee: the whole amount reduces what you owe.</p>
 
       {preview && (
-        <form onSubmit={confirm} aria-label="Confirm early repayment">
+        <form className="reveal" onSubmit={confirm} aria-label="Confirm early repayment">
           {preview.fullRepayment ? (
             <p>
               This repays the whole mortgage and saves {money(preview.reduceTerm.interestSaved, 'EUR')} in interest.

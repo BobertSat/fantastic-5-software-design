@@ -22,9 +22,9 @@ export function MortgagePage() {
 
   return (
     <div className="mortgage">
-      <p>
-        <Link to="/mortgages">Back to my mortgages</Link>
-      </p>
+      <Link className="back-link" to="/mortgages">
+        Back to my mortgages
+      </Link>
       <Section error={mortgage.error} loaded={mortgage.data}>
         {(m) => (
           <>

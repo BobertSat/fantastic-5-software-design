@@ -7,6 +7,7 @@ import type { AccountsSection, DashboardView, ExchangeRateView, InvestmentsSecti
 import { HistoryChart } from '../components/HistoryChart';
 import { dateTime, iban, money, percent } from '../format';
 import { MortgageCard } from './mortgages/MortgageCard';
+import { Icon } from '../components/Icon';
 
 // SCR-05: balances, investments and the yield estimate from one call (ADR-D001). A section the API
 // could not load is null and listed in `unavailable`; we show the rest instead of failing the page.
@@ -46,6 +47,7 @@ export function DashboardPage() {
   return (
     <div className="dashboard">
       <h1>Overview</h1>
+      <p className="page-intro">Your money, cards, loans and investments at a glance.</p>
       <Header rate={data.eurUsd} notifications={data.notifications} />
       <Link className="button" to="/transfers/new">
         + New Transfer
@@ -120,8 +122,9 @@ function Investments({ section }: { section: InvestmentsSection }) {
   return (
     <section className="card" aria-labelledby="investments-title">
       <h2 id="investments-title">Investments</h2>
-      <p>
-        <Link to="/investments">See all, invest or change round-ups</Link> · <Link to="/investments/round-ups">EDA feed</Link>
+      <p className="action-links">
+        <Link className="action-link" to="/investments">See all, invest or change round-ups</Link>
+        <Link className="action-link" to="/investments/round-ups">EDA feed</Link>
       </p>
       <div className="totals">
         <div className="total">
@@ -205,18 +208,18 @@ function Leasing({ leases }: { leases: LeaseView[] }) {
       <h2 id="leasing-title">Car leasing</h2>
       {leases.length === 0 ? (
         <p className="muted">
-          No car lease. <Link to="/leasing/catalog">Browse cars</Link>
+          No car lease. <Link className="action-link" to="/leasing/catalog">Browse cars</Link>
         </p>
       ) : (
         <ul className="products">
           {leases.map((l) => (
             <li key={l.contractId}>
-              <strong>{l.vehicleModel}</strong> <span className="badge">{l.state}</span>
+              <strong>{l.vehicleModel}</strong> <span className={`badge state-${l.state.toLowerCase()}`}>{l.state}</span>
               <br />
               Monthly: {money(l.monthlyFee, 'EUR')}
               {l.nextBillingDate && <> | Next due: {l.nextBillingDate}</>}
               <br />
-              <Link to={`/leasing/${l.contractId}`}>Manage leasing contract</Link>
+              <Link className="action-link" to={`/leasing/${l.contractId}`}>Manage leasing contract</Link>
             </li>
           ))}
         </ul>
@@ -236,19 +239,25 @@ function Vaults({ vaults }: { vaults: VaultView[] }) {
         <ul className="products">
           {vaults.map((v) => (
             <li key={v.vaultId}>
-              <strong>{v.name}</strong>
-              {v.status === 'Forming' ? (
-                <span className="badge">Inviting members</span>
-              ) : (
-                <> {v.balance === null ? <span className="muted">balance unavailable</span> : money(v.balance, 'EUR')}</>
-              )}
-              {v.pendingWithdrawals > 0 && (
-                <span className="muted">
-                  {' '}
-                  | {v.pendingWithdrawals} pending withdrawal{v.pendingWithdrawals === 1 ? '' : 's'}
-                  {v.awaitingMyVote > 0 && `, ${v.awaitingMyVote} waiting for your vote`}
+              {/* The whole row opens the vault. */}
+              <Link className="product-row" to={`/vaults/${v.vaultId}`}>
+                <span>
+                  <strong>{v.name}</strong>
+                  {v.status === 'Forming' ? (
+                    <span className="badge state-forming">Inviting members</span>
+                  ) : (
+                    <> {v.balance === null ? <span className="muted">balance unavailable</span> : money(v.balance, 'EUR')}</>
+                  )}
+                  {v.pendingWithdrawals > 0 && (
+                    <span className="muted">
+                      {' '}
+                      | {v.pendingWithdrawals} pending withdrawal{v.pendingWithdrawals === 1 ? '' : 's'}
+                      {v.awaitingMyVote > 0 && `, ${v.awaitingMyVote} waiting for your vote`}
+                    </span>
+                  )}
                 </span>
-              )}
+                <Icon name="right" />
+              </Link>
             </li>
           ))}
         </ul>

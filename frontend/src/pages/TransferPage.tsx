@@ -17,6 +17,7 @@ export function TransferPage() {
   return (
     <div className="transfer">
       <h1>New transfer</h1>
+      <p className="page-intro">Send money from one of your accounts to any IBAN.</p>
       <section className="card" aria-labelledby="transfer-title">
         <h2 id="transfer-title">Send money</h2>
         <Section error={accounts.error} loaded={accounts.data}>
@@ -107,7 +108,7 @@ function TransferForm({ accounts, onSent }: { accounts: AccountView[]; onSent: (
       )}
       {sent && (
         <p className="success" role="status">
-          {sent.text} <Link to={`/accounts/${sent.accountId}`}>View in the account</Link>
+          {sent.text} <Link className="action-link" to={`/accounts/${sent.accountId}`}>View in the account</Link>
         </p>
       )}
       <button type="submit" disabled={busy}>

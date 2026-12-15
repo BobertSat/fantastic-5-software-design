@@ -61,6 +61,10 @@ describe('dashboard', () => {
     expect(within(vaults).getByText(/3 pending withdrawals, 2 waiting for your vote/)).toBeInTheDocument();
     expect(within(vaults).getByText('Inviting members')).toBeInTheDocument();
     expect(within(vaults).getByRole('link', { name: 'Shared Vaults' })).toHaveAttribute('href', '/vaults');
+    // Each vault's row opens that vault.
+    const rows = within(vaults).getAllByRole('link').filter((l) => l.getAttribute('href')?.startsWith('/vaults/'));
+    expect(rows.length).toBe(dashboard.vaults!.length);
+    rows.forEach((row, i) => expect(row).toHaveAttribute('href', `/vaults/${dashboard.vaults![i].vaultId}`));
   });
 
   it('explains no lease, no vault, and a vault balance that cannot be read', async () => {

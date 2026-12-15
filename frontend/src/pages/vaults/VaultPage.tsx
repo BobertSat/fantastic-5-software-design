@@ -42,9 +42,9 @@ export function VaultPage() {
 
   return (
     <div className="vaults">
-      <p>
-        <Link to="/vaults">Back to my vaults</Link>
-      </p>
+      <Link className="back-link" to="/vaults">
+        Back to my vaults
+      </Link>
       <Section error={vault.error ?? profile.error} loaded={me ? vault.data : undefined}>
         {(v) => (
           <>
@@ -57,6 +57,11 @@ export function VaultPage() {
       </Section>
     </div>
   );
+}
+
+/** "1 more member", "2 more members". */
+function plural(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 function Members({ vault, me }: { vault: Vault; me?: string }) {
@@ -93,9 +98,19 @@ function Forming({ vault, me, onChanged }: { vault: Vault; me?: string; onChange
       <section className="card" aria-labelledby="members-title">
         <h2 id="members-title">Members</h2>
         <Members vault={vault} me={me} />
-        <p>
-          {accepted} of at least {MinActiveMembers} members have accepted. Paying out will need {vault.threshold} approvals.
-        </p>
+        <div className="vault-progress">
+          <p>
+            <strong>
+              {Math.min(accepted, MinActiveMembers)} of {MinActiveMembers}
+            </strong>{' '}
+            members needed have joined
+            {accepted < MinActiveMembers && <span className="muted"> · {plural(MinActiveMembers - accepted, 'more member')} to go</span>}
+          </p>
+          <div className="progress-bar" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, (accepted / MinActiveMembers) * 100)}%` }} />
+          </div>
+          <p className="muted">Withdrawals from this vault will need {plural(vault.threshold, 'member')} to approve.</p>
+        </div>
       </section>
       {myStatus(vault, me) === 'Invited' && <Answer vault={vault} onChanged={onChanged} />}
       {admin && <Invite vault={vault} onChanged={onChanged} />}
@@ -219,9 +234,9 @@ function Finalize({ vault, onChanged }: { vault: Vault; onChanged: () => void })
   const accepted = activeMembers(vault);
   const waitingFor =
     accepted < MinActiveMembers
-      ? `At least ${MinActiveMembers} members must accept first; ${accepted} have.`
+      ? `Invite ${plural(MinActiveMembers - accepted, 'more member')} first. A vault needs at least ${MinActiveMembers} members to open.`
       : vault.threshold > accepted
-        ? `${vault.threshold} approvals are needed, but only ${accepted} members have accepted.`
+        ? `Withdrawals will need ${vault.threshold} approvals, so at least ${vault.threshold} members must join. ${accepted} have so far.`
         : null;
 
   async function finalize() {
@@ -240,7 +255,7 @@ function Finalize({ vault, onChanged }: { vault: Vault; onChanged: () => void })
   return (
     <section className="card" aria-labelledby="finalize-title">
       <h2 id="finalize-title">Finalize</h2>
-      <p>Finalizing opens the vault's account. Invitations nobody answered are closed, and no one can join afterwards.</p>
+      <p>Finalizing opens the vault's shared account. After that no one else can join, and invitations nobody answered are closed.</p>
       {waitingFor && <p className="warning">{waitingFor}</p>}
       {error && (
         <p className="error" role="alert">
