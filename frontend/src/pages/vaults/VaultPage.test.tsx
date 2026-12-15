@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Vault } from '../../api/vaults';
@@ -110,8 +110,20 @@ describe('SCR-16 a forming vault', () => {
     open([forming]);
 
     const finalize = await screen.findByRole('region', { name: 'Finalize' });
-    expect(within(finalize).getByText('Invite 2 more members first. A vault needs at least 3 members to open.')).toBeInTheDocument();
+    // Two are invited already, so nobody new is needed: they only have to accept.
+    expect(within(finalize).getByText('Waiting for 2 invited members to accept.')).toBeInTheDocument();
     expect(within(finalize).getByRole('button', { name: 'Finalize the vault' })).toBeDisabled();
+  });
+
+  it('says who to invite and who to wait for, when too few members have accepted', async () => {
+    open([{ ...forming, members: [forming.members[0]] }]);
+    let finalize = await screen.findByRole('region', { name: 'Finalize' });
+    expect(within(finalize).getByText('Invite 2 more members.')).toBeInTheDocument();
+
+    cleanup();
+    open([{ ...forming, members: forming.members.slice(0, 2) }]);
+    finalize = await screen.findByRole('region', { name: 'Finalize' });
+    expect(within(finalize).getByText('Waiting for 1 invited member. Invite 1 more.')).toBeInTheDocument();
   });
 
   it('keeps Finalize off while more approvals are needed than members accepted', async () => {

@@ -64,6 +64,21 @@ function plural(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+/**
+ * What the admin still has to do to reach the members a vault needs (the Members box shows how many): people already
+ * invited only need to accept, so they count before anyone new has to be invited.
+ */
+function missingMembers(needed: number, invited: number) {
+  const waiting = Math.min(needed, invited);
+  const toInvite = needed - waiting;
+  if (waiting === 0) {
+    return `Invite ${plural(toInvite, 'more member')}.`;
+  }
+  return toInvite === 0
+    ? `Waiting for ${plural(waiting, 'invited member')} to accept.`
+    : `Waiting for ${plural(waiting, 'invited member')}. Invite ${toInvite} more.`;
+}
+
 function Members({ vault, me }: { vault: Vault; me?: string }) {
   return (
     <table aria-label="Members">
@@ -234,7 +249,7 @@ function Finalize({ vault, onChanged }: { vault: Vault; onChanged: () => void })
   const accepted = activeMembers(vault);
   const waitingFor =
     accepted < MinActiveMembers
-      ? `Invite ${plural(MinActiveMembers - accepted, 'more member')} first. A vault needs at least ${MinActiveMembers} members to open.`
+      ? missingMembers(MinActiveMembers - accepted, vault.members.filter((m) => m.status === 'Invited').length)
       : vault.threshold > accepted
         ? `Withdrawals will need ${vault.threshold} approvals, so at least ${vault.threshold} members must join. ${accepted} have so far.`
         : null;
