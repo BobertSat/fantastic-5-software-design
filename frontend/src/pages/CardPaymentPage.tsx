@@ -16,6 +16,7 @@ export function CardPaymentPage() {
   return (
     <div className="card-payment">
       <h1>Card payment</h1>
+      <p className="page-intro">Pay a shop or service with one of your cards.</p>
       <section className="card" aria-labelledby="payment-title">
         <h2 id="payment-title">{receipt ? 'Payment successful' : 'Pay by card'}</h2>
         {receipt ? (
@@ -149,9 +150,10 @@ function Receipt({ receipt, accountId, onNew }: { receipt: CardPaymentReceipt; a
       <p className="muted">
         The round-up is invested and charged separately if round-ups are on (EUR payments only).
       </p>
-      <p>
-        <Link to={`/accounts/${accountId}`}>View in Ledger</Link> · <Link to="/investments">Go to Portfolio</Link> ·{' '}
-        <button type="button" className="link" onClick={onNew}>
+      <p className="action-links">
+        <Link className="action-link" to={`/accounts/${accountId}`}>View in Ledger</Link>
+        <Link className="action-link" to="/investments">Go to Portfolio</Link>
+        <button type="button" className="action-link" onClick={onNew}>
           New payment
         </button>
       </p>

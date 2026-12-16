@@ -19,9 +19,9 @@ export function RequestWithdrawalPage() {
 
   return (
     <div className="vaults">
-      <p>
-        <Link to={`/vaults/${id}`}>Back to the vault</Link>
-      </p>
+      <Link className="back-link" to={`/vaults/${id}`}>
+        Back to the vault
+      </Link>
       <h1>Request a withdrawal</h1>
       <Section error={vault.error} loaded={vault.data}>
         {(v) =>

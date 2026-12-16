@@ -17,6 +17,7 @@ export function AccountsPage() {
   return (
     <div className="accounts">
       <h1>Accounts</h1>
+      <p className="page-intro">Your accounts in euro and other currencies, with their IBANs and balances.</p>
       <section className="card" aria-labelledby="my-accounts-title">
         <h2 id="my-accounts-title">My accounts</h2>
         <Section error={accounts.error} loaded={accounts.data}>

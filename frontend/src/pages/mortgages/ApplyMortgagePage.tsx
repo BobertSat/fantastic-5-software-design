@@ -99,10 +99,11 @@ export function ApplyMortgagePage() {
 
   return (
     <div className="apply">
+      <Link className="back-link" to="/mortgages">
+        Back to my mortgages
+      </Link>
       <h1>Apply for a mortgage</h1>
-      <p>
-        <Link to="/mortgages">Back to my mortgages</Link>
-      </p>
+      <p className="page-intro">Tell us about the home and your income. You see the decision and the rates before you sign anything.</p>
       <form onSubmit={submit} aria-label="Mortgage application" className="card" noValidate>
         <h2>The property and the loan</h2>
         <TextField label="Property price (EUR)" inputMode="decimal" autoComplete="off" value={propertyValue} onChange={setPropertyValue} errors={fields.propertyValue} />

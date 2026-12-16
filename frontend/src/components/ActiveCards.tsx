@@ -20,7 +20,7 @@ export function ActiveCards() {
       {cards.error && !open && <p className="muted">Your cards couldn't be loaded right now.</p>}
       {open && open.length === 0 && (
         <p className="muted">
-          No cards yet. <Link to="/cards">Issue a card</Link>
+          No cards yet. <Link className="action-link" to="/cards">Issue a card</Link>
         </p>
       )}
       {open && open.length > 0 && (
@@ -30,7 +30,7 @@ export function ActiveCards() {
               <CardRow key={card.id} card={card} onChanged={cards.reload} />
             ))}
           </ul>
-          <Link to="/cards">Manage cards</Link>
+          <Link className="action-link" to="/cards">Manage cards</Link>
         </>
       )}
     </section>

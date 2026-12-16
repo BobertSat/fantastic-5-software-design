@@ -1,152 +1,695 @@
+/* EuroGlobe Bank design system: the logo's navy and gold, Cinzel titles, Inter text, one spacing scale (4/8/12/16/24/32)
+   and one look for buttons, forms, tables and badges. Every screen uses these classes; module sections only add layout. */
+
 :root {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: #1c2430;
-  background: #f4f6f9;
-  --accent: #1f5fbf;
-  --gain: #1a7f37;
-  --loss: #c62828;
-  --muted: #5b6676;
-  --line: #dde3ea;
+  --navy: #0b1d45;
+  --navy-700: #13295c;
+  --navy-600: #1d3670;
+  --gold: #b8934a;
+  --gold-light: #e8d6a6;
+  --bg: #f3f5f9;
+  --surface: #fff;
+  --surface-2: #f7f9fc;
+  --text: #1a2233;
+  --muted: #5d6779;
+  --line: #e1e6ee;
+  --line-strong: #c9d1dd;
+  --focus: #3b6fd8;
+  --gain: #17803d;
+  --gain-bg: #e6f4ea;
+  --loss: #c0352b;
+  --loss-bg: #fdecea;
+  --warn-bg: #fff7e2;
+  --warn-line: #efd28a;
+  --info-bg: #eaf0fb;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --shadow: 0 1px 2px rgba(11, 29, 69, 0.04);
+  --sidebar: 284px;
+  /* Kept for older module rules: the accent is the navy. */
+  --accent: var(--navy);
+
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
+
 * { box-sizing: border-box; }
-body { margin: 0; }
-h1 { font-size: 1.6rem; margin: 0 0 1rem; }
-h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
-h3 { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
-button { font: inherit; cursor: pointer; border: 0; border-radius: 6px; padding: 0.6rem 1rem; background: var(--accent); color: #fff; }
-button:disabled { opacity: 0.6; cursor: default; }
-a.button { display: inline-block; margin-bottom: 1rem; border-radius: 6px; padding: 0.6rem 1rem; background: var(--accent); color: #fff; text-decoration: none; }
-button.link { background: none; color: var(--accent); padding: 0.25rem 0.5rem; }
-input { font: inherit; width: 100%; padding: 0.55rem 0.65rem; border: 1px solid var(--line); border-radius: 6px; margin-top: 0.25rem; }
-label { display: block; margin-bottom: 0.9rem; font-size: 0.9rem; color: var(--muted); }
-.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+body { margin: 0; background: var(--bg); }
+img { max-width: 100%; }
+
+/* ---- Text ---------------------------------------------------------------------------------------------------------- */
+h1, h2, h3 { color: var(--navy); line-height: 1.25; }
+h1 { font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 1.7rem; letter-spacing: 0.02em; margin: 0 0 1.5rem; }
+h1::after { content: ''; display: block; width: 44px; height: 2px; margin-top: 0.7rem; background: var(--gold); }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 1rem; }
+h3 { font-size: 0.98rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+p { margin: 0 0 0.75rem; }
+a { color: var(--navy-600); text-underline-offset: 2px; }
+a:hover { color: var(--navy); }
 .muted { color: var(--muted); font-size: 0.9rem; }
-.error { color: var(--loss); }
-.warning { background: #fff7e0; border: 1px solid #f0d58a; border-radius: 6px; padding: 0.5rem 0.75rem; }
+.hint { display: block; font-size: 0.82rem; margin-top: 0.3rem; color: var(--muted); }
+.mono, code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.92em; }
+code { overflow-wrap: anywhere; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
 .gain { color: var(--gain); }
 .loss { color: var(--loss); }
-.mono { font-family: ui-monospace, Consolas, monospace; }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
-.badge { margin-left: 0.5rem; font-size: 0.75rem; background: var(--line); border-radius: 4px; padding: 0.1rem 0.4rem; }
-.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
-.auth-card { width: 100%; max-width: 360px; }
-.auth-card button[type='submit'] { width: 100%; }
-.topbar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.5rem; background: #fff; border-bottom: 1px solid var(--line); }
-.brand { font-weight: 600; color: var(--accent); }
-.spacer { flex: 1; }
-.content { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
-.totals { display: flex; flex-wrap: wrap; gap: 2rem; margin-bottom: 1rem; }
-.total { display: flex; flex-direction: column; }
-.total .amount { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-th, td { padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--line); text-align: left; }
-th { color: var(--muted); font-weight: 500; }
-.chart { margin: 0; }
-.chart svg { width: 100%; height: auto; }
-.chart polyline { stroke-width: 2; vector-effect: non-scaling-stroke; }
-.chart polyline.value { stroke: var(--accent); }
-.chart polyline.invested { stroke: #9aa5b4; stroke-dasharray: 4 3; }
-.chart figcaption { display: flex; gap: 1rem; font-size: 0.85rem; color: var(--muted); }
-.key::before { content: ''; display: inline-block; width: 12px; height: 3px; margin-right: 0.35rem; vertical-align: middle; }
-.key.value::before { background: var(--accent); }
-.key.invested::before { background: #9aa5b4; }
-input[type='file'] { padding: 0.45rem; background: #fff; }
-.document-slot { border-top: 1px solid var(--line); padding: 0.9rem 0; }
-.document-head { display: flex; align-items: center; gap: 0.5rem; }
-.document-pick { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
-.document-pick input { flex: 1; margin: 0; }
-.document-pick button.secondary { margin: 0; }
-select { font: inherit; width: 100%; padding: 0.55rem 0.65rem; border: 1px solid var(--line); border-radius: 6px; margin-top: 0.25rem; background: #fff; }
-fieldset { border: 0; padding: 0; margin: 0 0 0.9rem; }
-legend { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.35rem; }
-.auth-card.wide { max-width: 480px; }
-.auth-card h2 { margin-top: 1.25rem; font-size: 1rem; }
-.tracks { display: flex; gap: 0.5rem; }
-.track { flex: 1; display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.5rem; border: 1px solid var(--line); border-radius: 6px; color: inherit; cursor: pointer; }
-.track.selected { border-color: var(--accent); background: #eef4fd; }
-.track input, .inline input, .checkbox input { width: auto; margin: 0; }
-.inline { display: flex; gap: 1.25rem; }
-.inline label { display: flex; align-items: center; gap: 0.35rem; margin: 0; color: inherit; }
-.checkbox { display: flex; align-items: flex-start; gap: 0.5rem; color: inherit; }
-.hint { display: block; font-size: 0.8rem; margin-top: 0.2rem; }
-.field-error { display: block; color: var(--loss); font-size: 0.85rem; margin-top: 0.2rem; }
-input[aria-invalid='true'] { border-color: var(--loss); }
-.switch { text-align: center; margin: 1rem 0 0; }
-.error ul { margin: 0.25rem 0 0.75rem; }
-.setup { max-width: 520px; }
-.steps { padding-left: 1.2rem; }
-.steps li { margin-bottom: 0.35rem; }
-.qr { text-align: center; margin: 1rem 0; }
-.qr img { border: 1px solid var(--line); border-radius: 6px; }
-.setup-key { font-size: 1.05rem; letter-spacing: 0.05em; user-select: all; }
-.field { margin-bottom: 0.9rem; }
-.field label { margin: 0; }
-button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); margin-bottom: 1rem; }
-.topbar nav { display: flex; gap: 1rem; margin-left: 1rem; }
-.topbar nav a { color: var(--muted); text-decoration: none; }
-.topbar nav a.active { color: var(--accent); font-weight: 600; }
-.topbar nav[hidden] { display: none; }
+.error { color: var(--loss); }
 .success { color: var(--gain); }
-/* SCR-21 cards */
-.card-panel { border-top: 1px solid var(--line); padding: 0.9rem 0; }
-.card-panel:first-child { border-top: 0; padding-top: 0; }
-.card-panel p { margin: 0.4rem 0; }
-.card-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-.card-status { font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 0.15rem 0.55rem; background: #e5f4ea; color: var(--gain); }
-.card-status.frozen { background: #e8eef9; color: var(--accent); }
-.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
-.controls button, .controls button.secondary { margin: 0; }
-.card-form { max-width: 360px; margin-top: 0.75rem; }
-button.danger { background: var(--loss); }
-.success-box { background: #e5f4ea; border: 1px solid #b7dfc3; border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 1rem; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---- Buttons ----------------------------------------------------------------------------------------------------- */
+/* Primary: solid navy. Secondary: navy outline. Danger: red. Links in a row of buttons get the same height. */
+button, a.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  min-height: 40px; padding: 0.55rem 1.1rem; margin: 0;
+  font: inherit; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap;
+  color: #fff; background: var(--navy); border: 1px solid var(--navy); border-radius: var(--radius-sm);
+  cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+button:hover:not(:disabled), a.button:hover { background: var(--navy-600); border-color: var(--navy-600); color: #fff; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.secondary { background: var(--surface); color: var(--navy); border-color: var(--line-strong); }
+button.secondary:hover:not(:disabled) { background: var(--surface-2); color: var(--navy); border-color: var(--navy); }
+button.danger { background: var(--loss); border-color: var(--loss); }
+button.danger:hover:not(:disabled) { background: #a52b22; border-color: #a52b22; }
+button.link {
+  min-height: 0; padding: 0.25rem 0.4rem; font-weight: 500;
+  color: var(--navy-600); background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 2px;
+}
+button.link:hover:not(:disabled) { color: var(--navy); background: none; border-color: transparent; }
+a.button { margin-bottom: 1rem; }
+
+/* A row of actions: equal gaps, wraps on narrow screens; a plain link in it lines up with the buttons. */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 1rem 0 0; }
+.controls > a:not(.button) { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.5rem; }
+.controls button, .controls a.button { margin: 0; }
+/* Whatever opens under a row of buttons (a form, a confirmation, a message) keeps clear of it. */
+.controls + * { margin-top: 1rem; }
+form > button[type='submit'], .card > button { margin-top: 0.5rem; }
+
+/* ---- Forms ------------------------------------------------------------------------------------------------------- */
+label { display: block; margin-bottom: 1rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); }
+input, select, textarea {
+  display: block; width: 100%; margin-top: 0.35rem; padding: 0.6rem 0.75rem;
+  font: inherit; font-size: 0.95rem; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+/* Fields don't stretch across a wide page: a form reads better at about one line of text. */
+input:not([type='checkbox']):not([type='radio']), select, textarea { max-width: 560px; }
+.inline-form input, .document-pick input, .split input { max-width: none; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--navy-600); box-shadow: 0 0 0 3px rgba(29, 54, 112, 0.15); }
+input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--loss); }
+input[type='file'] { padding: 0.45rem; background: var(--surface-2); }
+textarea { resize: vertical; }
+fieldset { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); }
+.field { margin-bottom: 1rem; }
+.field label { margin: 0; }
+.field-error { display: block; margin-top: 0.3rem; font-size: 0.85rem; font-weight: 500; color: var(--loss); }
+.checkbox { display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text); font-weight: 400; }
+.checkbox input, .inline input, .track input, .option-title input { width: auto; margin: 0.15rem 0 0; flex: none; }
+.inline { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.inline label { display: flex; align-items: center; gap: 0.45rem; margin: 0; color: var(--text); font-weight: 400; }
+/* Two-column field and input with a button next to it. */
+.inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.inline-form label { flex: 1 1 220px; margin-bottom: 0; }
+.inline-form button { margin: 0; }
+
+/* One line under a page title that tells the customer what the page is for. */
+.page-intro { max-width: 640px; margin: -0.5rem 0 1.5rem; font-size: 1.02rem; color: var(--muted); }
+
+/* An empty list: an icon in a gold ring, one line saying so and a short explanation. */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 2rem 1rem; text-align: center;
+  background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: var(--radius);
+}
+.empty-icon {
+  display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 0.35rem;
+  color: var(--gold); background: var(--surface); border: 1px solid var(--gold-light); border-radius: 50%;
+}
+.empty-title { margin: 0; font-size: 1.02rem; font-weight: 600; color: var(--navy); }
+.empty-state .muted { max-width: 460px; margin: 0; }
+
+/* ---- Surfaces ---------------------------------------------------------------------------------------------------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow); }
+.card > :last-child { margin-bottom: 0; }
+.card h2:first-child, .card > h2 {
+  padding-bottom: 0.75rem; border-bottom: 1px solid var(--line);
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+}
+.warning { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: var(--radius-sm); padding: 0.65rem 0.9rem; color: #6b5212; }
+.success-box { background: var(--gain-bg); border: 1px solid #b9dfc4; border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 1rem; }
 .success-box p { margin: 0.25rem 0; }
-.card-rows { list-style: none; padding: 0; margin: 0 0 0.75rem; }
-.card-rows li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
-.card-rows li span:first-child { flex: 1; }
-.card-rows button { padding: 0.35rem 0.8rem; margin: 0; }
-.split { display: flex; align-items: center; gap: 0.5rem; color: inherit; }
-.split span:first-child { flex: 1; }
-.split input { width: 6rem; margin: 0; text-align: right; }
-/* Smart Mortgage (SCR-05 card, SCR-06 to SCR-10) */
-.state { display: inline-block; margin-left: 0.4rem; font-size: 0.75rem; font-weight: 600; vertical-align: middle; border-radius: 999px; padding: 0.15rem 0.55rem; background: var(--line); color: var(--muted); }
-.state-approved, .state-active { background: #e5f4ea; color: var(--gain); }
-.state-delinquent, .state-rejected { background: #fdecea; color: var(--loss); }
-.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
-.option { display: flex; flex-direction: column; gap: 0.35rem; margin: 0; padding: 0.9rem; border: 1px solid var(--line); border-radius: 8px; color: inherit; }
-.option.selected { border-color: var(--accent); background: #eef4fd; }
-.option h3 { margin: 0; }
-.option p { margin: 0; }
-.option .amount { font-size: 1.25rem; font-weight: 600; }
-.option-title { font-weight: 600; display: flex; align-items: center; gap: 0.4rem; }
-.option-title input { width: auto; margin: 0; }
-.estimate { background: #f7f9fc; border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.estimate { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-bottom: 1rem; }
 .estimate ul { margin: 0 0 0.5rem; padding-left: 1.2rem; }
 .overdue { border-color: #f0b4ad; background: #fffafa; }
+
+/* Badges: one pill for every status (cards, mortgages, leases, vaults, withdrawals). */
+.badge, .state, .card-status {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.4rem; padding: 0.15rem 0.6rem;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.4; letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle;
+  font-family: 'Inter', system-ui, sans-serif; text-transform: none;
+  color: var(--muted); background: #eef1f6; border-radius: 3px;
+}
+/* A badge that starts a line has no gap in front of it. */
+.badge:first-child, .state:first-child, .card-status:first-child { margin-left: 0; }
+.state-active, .state-approved, .state-executed, .card-status { color: var(--gain); background: var(--gain-bg); }
+.state-delinquent, .state-rejected, .state-expired { color: var(--loss); background: var(--loss-bg); }
+.state-pending, .state-forming, .state-draft, .state-underreview { color: #7a5a12; background: var(--warn-bg); }
+.state-closed { color: var(--muted); background: #eef1f6; }
+.card-status.frozen { color: var(--navy-600); background: var(--info-bg); }
+
+/* ---- Tables ------------------------------------------------------------------------------------------------------ */
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { padding: 0.7rem 0.6rem; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
+th { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border-bottom-color: var(--line-strong); }
+/* The first column's header and values start at the same place. */
+th:first-child, td:first-child { padding-left: 0.6rem; }
+th.center, td.center { text-align: center; }
+.num-figures { font-variant-numeric: tabular-nums; }
+tbody tr:hover td { background: #fafbfd; }
+tbody tr:last-child td { border-bottom: 0; }
+table + p, table + .muted, table + a, table + button { margin-top: 0.9rem; }
 .overdue-row td { background: #fff4f3; }
-.inline-form { display: flex; align-items: flex-end; gap: 0.75rem; }
-.inline-form label { flex: 1; margin-bottom: 0; }
-.inline-form button { margin-bottom: 0; }
-.product { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
-.product:last-child { border-bottom: 0; }
+
+/* Definition lists ("facts") and simple lists. */
+/* One label width everywhere, so two lists on one page line up. */
+.facts { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.5rem 1.5rem; margin: 0 0 1rem; }
+.facts dt { color: var(--muted); font-size: 0.9rem; }
+.facts dd { margin: 0; font-weight: 500; }
+ul.plain, .products, .card-rows { list-style: none; padding: 0; margin: 0; }
+ul.plain li, .products li, .card-rows li, .product { padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+ul.plain li:last-child, .products li:last-child, .card-rows li:last-child, .product:last-child { border-bottom: 0; }
+ul.plain li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+/* Text on the left, its buttons on the right (invitations, members). */
+ul.plain li > span:first-child { flex: 1 1 260px; }
 .product p { margin: 0 0 0.25rem; }
 .history { padding-left: 1.2rem; margin: 0; }
 .history li { margin-bottom: 0.35rem; }
+.steps { padding-left: 1.2rem; }
+.steps li { margin-bottom: 0.4rem; }
 
-/* Leasing (SCR-11 to SCR-14) */
-.vehicle p { margin: 0.25rem 0; }
-.vehicle .warning { display: inline-block; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.25rem; margin: 0 0 1rem; }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; }
+/* Amounts at a glance. */
+.totals { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; margin-bottom: 1.25rem; }
+.total { display: flex; flex-direction: column; gap: 0.15rem; }
+.total .amount, .amount { font-size: 1.45rem; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+.total .amount.gain, .amount.gain { color: var(--gain); }
+.total .amount.loss, .amount.loss { color: var(--loss); }
 .amount-line { font-size: 1.15rem; }
-.dashboard-header { display: flex; gap: 1rem; align-items: center; font-variant-numeric: tabular-nums; }
-.products { list-style: none; padding: 0; margin: 0 0 1rem; }
-.products li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 
-/* Shared vaults (SCR-15 to SCR-20) */
-ul.plain { list-style: none; padding: 0; margin: 0; }
-ul.plain li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
-ul.plain li:last-child { border-bottom: none; }
-textarea { width: 100%; font: inherit; padding: 0.5rem; }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
-.state-executed { background: #e5f4ea; color: var(--gain); }
+/* Selectable option boxes (registration tracks, mortgage rates, early repayment). */
+.tracks { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.25rem; }
+.track { flex: 1 1 140px; display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.7rem 0.85rem; color: var(--text); font-weight: 500; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; background: var(--surface); }
+.track.selected, .option.selected { border-color: var(--navy); background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--navy); }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.option { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 1rem 1.1rem; color: var(--text); font-weight: 400; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
+.option h3 { margin: 0; }
+.option p { margin: 0; }
+.option .amount { font-size: 1.3rem; }
+.option-title { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--navy); }
+.split {
+  display: grid; grid-template-columns: minmax(0, 1fr) 7rem 1rem; align-items: center; gap: 0.75rem;
+  max-width: 560px; margin: 0; padding: 0.5rem 0; border-bottom: 1px solid var(--line); color: var(--text); font-weight: 400;
+}
+.split input { width: 100%; margin: 0; text-align: right; }
+.split + p { margin-top: 0.6rem; }
+
+/* Charts. */
+.chart { margin: 0; }
+.chart svg { width: 100%; height: auto; }
+.chart polyline { stroke-width: 2; vector-effect: non-scaling-stroke; }
+.chart polyline.value { stroke: var(--navy); }
+.chart polyline.invested { stroke: var(--gold); stroke-dasharray: 4 3; }
+.chart figcaption { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.4rem; font-size: 0.85rem; color: var(--muted); }
+.key::before { content: ''; display: inline-block; width: 14px; height: 3px; margin-right: 0.4rem; vertical-align: middle; border-radius: 2px; }
+.key.value::before { background: var(--navy); }
+.key.invested::before { background: var(--gold); }
+
+/* ---- Logo -------------------------------------------------------------------------------------------------------- */
+.logo { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
+.logo-line { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.logo-word { font-family: 'Cinzel', Georgia, serif; font-weight: 700; letter-spacing: 0.05em; color: var(--navy); padding-top: 0.08em; }
+.logo-euro { justify-self: end; }
+.logo-globe { justify-self: start; }
+.logo-bank {
+  display: flex; align-items: center; gap: 0.7em; margin-right: -0.55em;
+  font-family: 'Cinzel', Georgia, serif; font-weight: 600; letter-spacing: 0.55em; color: var(--navy);
+}
+.logo-bank::before, .logo-bank::after { content: ''; height: 1px; width: 2.4em; background: linear-gradient(90deg, transparent, var(--gold)); }
+.logo-bank::after { background: linear-gradient(90deg, var(--gold), transparent); margin-left: -0.55em; }
+.logo-small .logo-word { font-size: 17px; }
+.logo-small img { width: 38px; height: 38px; margin: 0 5px; }
+.logo-small .logo-bank { font-size: 7.5px; margin-top: 2px; }
+.logo-medium .logo-word { font-size: 24px; }
+.logo-medium img { width: 54px; height: 54px; margin: 0 7px; }
+.logo-medium .logo-bank { font-size: 9px; margin-top: 3px; }
+.logo-large .logo-word { font-size: 32px; }
+.logo-large img { width: 76px; height: 76px; margin: 0 9px; }
+.logo-large .logo-bank { font-size: 11px; margin-top: 4px; }
+.logo-on-dark .logo-word { color: #fff; }
+.logo-on-dark .logo-bank { color: var(--gold-light); }
+
+/* ---- App layout: navy sidebar + content --------------------------------------------------------------------------- */
+/* Grouped like a private bank's menu: gold section titles, plain text links, a thin gold mark on the current page and
+   the customer's initials in a gold ring at the bottom. */
+.app { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh; }
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; padding: 1.75rem 0 1.25rem;
+  color: #fff; background: var(--navy); border-right: 1px solid rgba(232, 214, 166, 0.16);
+}
+.sidebar-logo { display: flex; justify-content: center; margin: 0 1.5rem; padding-bottom: 1.6rem; border-bottom: 1px solid rgba(232, 214, 166, 0.22); }
+.sidebar nav { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.6rem 0; }
+.sidebar nav[hidden] { display: none; }
+.nav-group { display: flex; flex-direction: column; }
+.sidebar .nav-title {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 0; margin: 0 0 0.25rem; padding: 0.55rem 1.6rem;
+  font-family: 'Cinzel', Georgia, serif; font-size: 0.88rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--gold); background: none; border: 0; border-radius: 0;
+}
+.nav-title span { flex: 1; text-align: left; }
+.sidebar .nav-title:hover:not(:disabled) { color: var(--gold-light); background: none; }
+/* The small triangle points right when the group is shut and down when it is open. */
+.nav-arrow { width: 11px; height: 11px; transition: transform 0.25s ease; }
+.nav-title[aria-expanded='true'] .nav-arrow { transform: rotate(90deg); }
+.sidebar nav a {
+  position: relative; display: block; padding: 0.6rem 1.6rem 0.6rem 3.65rem;
+  font-size: 1.06rem; letter-spacing: 0.01em; color: rgba(255, 255, 255, 0.68); text-decoration: none; transition: color 0.15s;
+}
+.sidebar nav a:hover { color: #fff; }
+.sidebar nav a.active { color: #fff; font-weight: 500; }
+.sidebar nav a.active::before { content: ''; position: absolute; left: 0; top: 0.45rem; bottom: 0.45rem; width: 3px; background: var(--gold); }
+.icon { flex: none; }
+.sidebar-user { display: flex; align-items: center; gap: 0.75rem; margin: auto 1.5rem 0; padding-top: 1.1rem; border-top: 1px solid rgba(232, 214, 166, 0.22); }
+.avatar {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--gold); border-radius: 50%;
+  font-family: 'Cinzel', Georgia, serif; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; color: var(--gold-light);
+  /* Optical centring: the indent balances the space letter-spacing leaves after the last letter; Cinzel sits high. */
+  line-height: 1; text-indent: 0.06em; padding-top: 0.12em;
+}
+.sidebar-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.sidebar-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; font-weight: 500; }
+.sidebar-user button.link { min-height: 0; padding: 0; font-size: 0.88rem; font-weight: 400; color: rgba(255, 255, 255, 0.6); text-decoration: none; }
+.sidebar-user button.link:hover:not(:disabled) { color: var(--gold-light); }
+.content { width: 100%; max-width: 1180px; margin: 0 auto; padding: 2.5rem 3rem 3rem; }
+.mobile-bar, .backdrop { display: none; }
+.icon-button { min-height: 40px; width: 40px; padding: 0; color: #fff; background: transparent; border-color: transparent; }
+.icon-button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); border-color: transparent; }
+
+/* Sign-in, registration (no sidebar). */
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 2rem 1rem; background: radial-gradient(circle at 50% 0%, #ffffff 0%, var(--bg) 60%); }
+.auth-card { width: 100%; max-width: 400px; padding: 2rem; }
+.auth-card.wide { max-width: 560px; }
+.auth-logo { display: flex; justify-content: center; margin: 0 0 1.75rem; font-size: inherit; }
+.auth-card h1:not(.auth-logo) { text-align: center; font-size: 1.4rem; }
+.auth-card h1::after { margin-left: auto; margin-right: auto; }
+.auth-logo::after { display: none; }
+.auth-card h2 { margin-top: 1.5rem; font-size: 1rem; letter-spacing: 0; text-transform: none; border: 0; padding: 0; }
+.auth-card button[type='submit'] { width: 100%; margin-top: 0.5rem; }
+.switch { text-align: center; margin: 1.25rem 0 0; }
+.error ul { margin: 0.25rem 0 0.75rem; }
+
+/* 2FA setup and the document step. */
+.setup { max-width: 560px; }
+.qr { text-align: center; margin: 1.25rem 0; }
+.qr img { padding: 0.5rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.setup-key { font-size: 1.05rem; letter-spacing: 0.05em; user-select: all; }
+.document-slot { padding: 1rem 0; border-top: 1px solid var(--line); }
+.document-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.document-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.6rem; }
+.document-pick input { flex: 1 1 240px; margin: 0; }
+.spacer { flex: 1; }
+
+/* ---- Bank cards (SCR-21, SCR-05) ---------------------------------------------------------------------------------- */
+.card-panel { padding: 1.25rem 0; border-top: 1px solid var(--line); }
+.card-panel:first-child, h2 + .card-panel { padding-top: 0.25rem; border-top: 0; }
+.card-panel p { margin: 0.4rem 0; }
+/* The card carousel: the chosen card in the middle, its neighbours smaller and faded at the sides. Each card sits at
+   --k places from the middle; when the choice moves, --k changes and the card slides there. */
+.card-carousel { display: flex; flex-direction: column; align-items: center; }
+.carousel-stage {
+  --slot: min(320px, calc(100vw - 7.5rem)); --gap: 28px;
+  position: relative; width: 100%; height: calc(var(--slot) / 1.586 + 40px); overflow: hidden;
+}
+.carousel-slot {
+  position: absolute; top: 16px; left: 50%; width: var(--slot); opacity: 0.4; cursor: pointer;
+  transform: translateX(calc(var(--k) * (var(--slot) + var(--gap)) - 50%)) scale(0.86);
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.45s;
+}
+.carousel-slot.current { opacity: 1; transform: translateX(-50%); cursor: default; }
+.carousel-slot .bank-card { max-width: none; }
+.carousel-arrow {
+  position: absolute; top: 50%; z-index: 2; width: 42px; min-height: 42px; padding: 0; transform: translateY(-50%);
+  color: var(--navy); background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 50%;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 2px 8px rgba(11, 29, 69, 0.12);
+}
+.carousel-arrow:hover:not(:disabled) { color: var(--navy); background: rgba(255, 255, 255, 0.92); border-color: var(--line-strong); }
+.carousel-arrow:disabled { opacity: 0.3; }
+.carousel-arrow.prev { left: max(0px, calc(50% - var(--slot) / 2 - 62px)); }
+.carousel-arrow.next { right: max(0px, calc(50% - var(--slot) / 2 - 62px)); }
+.carousel-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; margin-top: 0.25rem; }
+.carousel-dots button { width: 8px; min-height: 8px; height: 8px; padding: 0; background: var(--line-strong); border: 0; border-radius: 4px; transition: width 0.25s, background 0.25s; }
+.carousel-dots button:hover:not(:disabled) { background: var(--muted); }
+.carousel-dots button[aria-current='true'] { width: 22px; background: var(--navy); }
+/* The card's actions: equal tiles in one row, an icon in a ring over a short word. */
+.card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.1rem; }
+button.card-action {
+  flex: 0 1 104px; flex-direction: column; gap: 0.45rem; min-height: 0; padding: 0.75rem 0.5rem 0.65rem;
+  font-size: 0.86rem; font-weight: 600; color: var(--navy); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+button.card-action svg { box-sizing: content-box; padding: 9px; color: var(--navy); border: 1px solid var(--line-strong); border-radius: 50%; }
+button.card-action:hover:not(:disabled) { color: var(--navy); background: var(--surface-2); border-color: var(--line-strong); }
+button.card-action[aria-expanded='true'] { background: var(--info-bg); border-color: var(--navy); }
+button.card-action.primary svg { color: #fff; background: var(--navy); border-color: var(--navy); }
+button.card-action.primary:hover:not(:disabled) svg { background: var(--navy-600); }
+/* The chosen card's details and buttons, centred under it. */
+.card-carousel .card-panel { width: 100%; border-top: 0; }
+.card-carousel .card-details { max-width: 680px; margin: 0 auto; text-align: center; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.card-carousel .card-head { justify-content: center; }
+.card-carousel .controls { justify-content: center; }
+.card-carousel .card-form { margin-left: auto; margin-right: auto; text-align: left; }
+/* The cancel confirmation: a compact box under the tiles, its sentence and buttons centred. */
+.card-carousel .collapse > .warning { max-width: 460px; margin: 1rem auto 0; padding: 1rem 1.25rem; text-align: center; }
+.card-carousel .collapse > .warning p { margin: 0; }
+.card-carousel .collapse > .warning .controls { margin-top: 0.8rem; }
+.card-details .controls { margin-top: 0.75rem; }
+.card-form { max-width: 380px; margin-top: 1rem; padding: 1rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+/* Brushed metal cut into flat facets that catch the light; the physical card is silver, the virtual one navy. */
+.bank-card {
+  --ink: #14234a; --muted: rgba(20, 35, 74, 0.6); --accent: #8c6726; --edge: rgba(255, 255, 255, 0.75);
+  --shade-light: #ebe5d6; --shade-dark: #e0d4b8;
+  --emblem-sheen: rgba(255, 253, 245, 0.6); --emblem-edge-light: rgba(255, 255, 255, 0.7); --emblem-edge-dark: rgba(120, 95, 45, 0.16);
+  --emboss: 0 1px 0 rgba(255, 255, 255, 0.85), 0 -1px 0 rgba(0, 0, 0, 0.22);
+  --facets: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 202' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 150,0 92,202 0,202' fill='%23fff' fill-opacity='.12'/%3E%3Cpolygon points='150,0 196,0 132,202 92,202' fill='%23fff' fill-opacity='.24'/%3E%3Cpolygon points='196,0 320,0 320,64' fill='%23fff' fill-opacity='.2'/%3E%3Cpolygon points='196,0 320,64 236,202 132,202' fill='%23000' fill-opacity='.03'/%3E%3Cpolygon points='320,64 320,202 236,202' fill='%23000' fill-opacity='.1'/%3E%3Cpolygon points='0,128 92,202 0,202' fill='%23000' fill-opacity='.07'/%3E%3Cpolygon points='0,0 70,0 0,52' fill='%23fff' fill-opacity='.12'/%3E%3C/svg%3E");
+  position: relative; isolation: isolate; width: 100%; max-width: 320px; aspect-ratio: 1.586; padding: 14px 16px 13px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  color: var(--ink); border-radius: 14px; overflow: hidden;
+  background: var(--facets) center / 100% 100% no-repeat, linear-gradient(135deg, #f5f6f9 0%, #ccd1d9 42%, #e8ebf0 68%, #b6bcc7 100%);
+  box-shadow: 0 12px 26px rgba(11, 29, 69, 0.28), 0 2px 4px rgba(11, 29, 69, 0.18);
+}
+.bank-card.virtual {
+  --ink: #fff; --muted: rgba(255, 255, 255, 0.65); --accent: var(--gold-light); --edge: rgba(232, 214, 166, 0.4);
+  --shade-light: #213767; --shade-dark: #3a4a6e;
+  --emblem-sheen: rgba(225, 232, 245, 0.16); --emblem-edge-light: rgba(255, 255, 255, 0.12); --emblem-edge-dark: rgba(0, 0, 0, 0.3);
+  --emboss: 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(255, 255, 255, 0.18);
+  background: var(--facets) center / 100% 100% no-repeat, linear-gradient(135deg, #132a5e 0%, #0b1d45 45%, #0a1838 70%, #050d22 100%);
+}
+/* Brushed metal: soft, uneven streaks running across the card (stretched noise), not printed lines. */
+.bank-card::before {
+  content: ''; position: absolute; inset: 0; z-index: -2; opacity: 0.22; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='200'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E") center / cover;
+}
+/* A thin bright edge all round. */
+.bank-card::after { content: ''; position: absolute; inset: 0; z-index: 3; border: 1px solid var(--edge); border-radius: 14px; pointer-events: none; }
+
+/* The monogram printed big on the right of the card, running off its edge, as stamped metal: one even shade (pale gold on silver, silver-blue on
+   navy) with a soft band of light across it and a faint bright and dark edge, like smooth polished metal. It uses a flat silhouette of the
+   logo (euroglobe-logo-shape.png) as a mask, so none of the picture's own light and shade shows. */
+.bank-card-emblem {
+  position: absolute; z-index: -1; right: -12%; top: 50%; width: 66%; transform: translateY(-50%); pointer-events: none;
+  filter: drop-shadow(-0.6px -0.6px 0 var(--emblem-edge-light)) drop-shadow(0.8px 0.8px 0 var(--emblem-edge-dark));
+}
+.bank-card-emblem span {
+  display: block; width: 100%; aspect-ratio: 1;
+  background:
+    linear-gradient(115deg, transparent 28%, var(--emblem-sheen) 46%, transparent 62%),
+    linear-gradient(200deg, var(--shade-light) 0%, var(--shade-dark) 100%);
+  -webkit-mask: url('/euroglobe-logo-shape.png') center / contain no-repeat;
+  mask: url('/euroglobe-logo-shape.png') center / contain no-repeat;
+}
+.bank-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.bank-card-brand { display: flex; align-items: center; gap: 6px; }
+.bank-card-brand img { width: 24px; height: 24px; }
+.bank-card-brand span { display: flex; flex-direction: column; font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; line-height: 1.05; text-transform: uppercase; }
+.bank-card-brand small { font-size: 0.48rem; font-weight: 600; letter-spacing: 0.42em; color: var(--accent); }
+.bank-card-middle { display: flex; align-items: center; gap: 10px; }
+/* The chip: a gold contact plate as on real cards (drawn in BankCard). */
+.bank-card-chip { display: block; width: 42px; height: 32px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+/* Embossed digits. */
+.bank-card-number {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 1.08rem; font-weight: 600; letter-spacing: 0.13em;
+  text-shadow: var(--emboss);
+}
+.bank-card-bottom { display: flex; align-items: flex-end; gap: 0.9rem; font-size: 0.84rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: var(--emboss); }
+.bank-card-bottom > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bank-card-bottom small { display: block; margin-bottom: 2px; font-size: 0.62rem; font-weight: 500; letter-spacing: 0.1em; color: var(--muted); text-shadow: none; }
+.bank-card-expires { flex: none; text-align: right; }
+/* Frozen: an icy blue veil over the card, frost growing in from the edges and a frosted disc with a snowflake in the middle. While
+   `thawing` (BankCard sets it for a moment after unfreezing) the same ice is shown and melts away. */
+.bank-card.frozen .bank-card-middle::before, .bank-card.thawing .bank-card-middle::before {
+  content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: linear-gradient(135deg, rgba(205, 235, 255, 0.55), rgba(150, 200, 245, 0.38));
+  box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.9);
+}
+.bank-card.frozen .bank-card-top::before, .bank-card.thawing .bank-card-top::before {
+  content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='150'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.035' numOctaves='5' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.96 0 0 0 0 1 4 0 0 0 -0.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") center / cover;
+  -webkit-mask: radial-gradient(ellipse 72% 78% at 50% 50%, transparent 40%, #000 100%) center / 100% 100% no-repeat;
+  mask: radial-gradient(ellipse 72% 78% at 50% 50%, transparent 40%, #000 100%) center / 100% 100% no-repeat;
+}
+.bank-card.frozen .bank-card-top::after, .bank-card.thawing .bank-card-top::after {
+  /* A frosted-glass disc with a fine snowflake, like a status mark in a banking app, exactly in the middle. */
+  content: ''; position: absolute; z-index: 5; left: 50%; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%231f4f86' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath id='a' d='M24 20.5V4.5M24 14l-4.2-4.2M24 14l4.2-4.2M24 9l-2.6-2.6M24 9l2.6-2.6'/%3E%3Cuse href='%23a' transform='rotate(60 24 24)'/%3E%3Cuse href='%23a' transform='rotate(120 24 24)'/%3E%3Cuse href='%23a' transform='rotate(180 24 24)'/%3E%3Cuse href='%23a' transform='rotate(240 24 24)'/%3E%3Cuse href='%23a' transform='rotate(300 24 24)'/%3E%3Cpath d='M24 20.5l3.03 1.75v3.5L24 27.5l-3.03-1.75v-3.5z'/%3E%3C/g%3E%3C/svg%3E") center / 28px no-repeat, rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(25, 60, 110, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+/* Freezing: the card shivers, the veil fades in, frost creeps in from the edges, then the snowflake disc turns into place. */
+.bank-card.freezing { animation: bank-card-shiver 0.5s ease-out; }
+.bank-card.freezing .bank-card-middle::before { animation: bank-card-veil 0.6s ease-out both; }
+.bank-card.freezing .bank-card-top::before { animation: bank-card-frost 1.1s ease-out both; }
+.bank-card.freezing .bank-card-top::after { animation: bank-card-flake 0.6s 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+/* Thawing: the same steps backwards, the frost last, so the animation that ends the thaw is bank-card-frost. */
+.bank-card.thawing .bank-card-top::after { animation: bank-card-flake 0.4s ease-in reverse both; }
+.bank-card.thawing .bank-card-middle::before { animation: bank-card-veil 0.6s 0.2s ease-in reverse both; }
+.bank-card.thawing .bank-card-top::before { animation: bank-card-frost 0.9s ease-in reverse both; }
+@keyframes bank-card-shiver { 20% { transform: translateX(-2px); } 40% { transform: translateX(2px); } 60% { transform: translateX(-1px); } 80% { transform: translateX(1px); } }
+@keyframes bank-card-veil { from { opacity: 0; } }
+@keyframes bank-card-frost { from { opacity: 0; -webkit-mask-size: 260% 260%; mask-size: 260% 260%; } }
+@keyframes bank-card-flake { from { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(-120deg); } }
+@media (prefers-reduced-motion: reduce) {
+  /* Instant, but still finishing, so a thaw clears itself. */
+  .bank-card.freezing, .bank-card.freezing *, .bank-card.thawing * { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  .bank-card.freezing *::before, .bank-card.freezing *::after, .bank-card.thawing *::before, .bank-card.thawing *::after { animation-duration: 1ms !important; animation-delay: 0s !important; }
+}
+/* The cancelled cards' two lists read as one. */
+.cancelled-cards ul { margin: 0; }
+.cancelled-cards li { padding: 0.15rem 0; }
+.cancelled-cards button.link { margin-top: 0.4rem; padding-left: 0; }
+.card-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+.card-rows li > span:first-child { flex: 1 1 220px; }
+.card-rows button { min-height: 34px; padding: 0.35rem 0.9rem; }
+
+/* A slider (the round-up multiplier): a navy filled track up to the choice, a white thumb with a gold ring, the whole
+   numbers marked underneath. --fill is how far along the choice is. */
+.slider-field { max-width: 560px; }
+.slider-head { display: flex; align-items: baseline; justify-content: space-between; }
+.slider-head label { margin: 0; }
+.slider-head strong { font-size: 1.15rem; color: var(--navy); font-variant-numeric: tabular-nums; }
+input[type='range'].slider {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: none; height: 6px; margin: 1.1rem 0 0.65rem; padding: 0;
+  background: linear-gradient(90deg, var(--navy) var(--fill), var(--line) var(--fill)); border: 0; border-radius: 3px; cursor: pointer;
+}
+input[type='range'].slider:focus { box-shadow: none; }
+input[type='range'].slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; background: #fff; border: 2px solid var(--gold); border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(11, 29, 69, 0.25); transition: transform 0.15s;
+}
+input[type='range'].slider::-moz-range-thumb {
+  width: 18px; height: 18px; background: #fff; border: 2px solid var(--gold); border-radius: 50%; box-shadow: 0 1px 4px rgba(11, 29, 69, 0.25);
+}
+input[type='range'].slider:active::-webkit-slider-thumb { transform: scale(1.12); }
+input[type='range'].slider:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; }
+/* Each mark sits under the thumb's centre at that value (the thumb is 22 px wide). */
+.slider-ticks { display: flex; justify-content: space-between; padding: 0 11px; font-size: 0.75rem; color: var(--muted); }
+.slider-ticks span { display: flex; justify-content: center; width: 0; white-space: nowrap; }
+.slider-field .hint { margin-top: 0.9rem; }
+/* The round-up settings: the switch, the multiplier and the split as three clearly separate steps. */
+.roundup-form .checkbox { margin: 1.25rem 0 2rem; }
+.roundup-form .slider-field { margin-bottom: 2.25rem; }
+.roundup-form legend { margin-bottom: 0.5rem; }
+.roundup-form .split { padding: 0.7rem 0; }
+.roundup-form .split + p { margin-top: 0.85rem; }
+.roundup-form button[type='submit'] { margin-top: 1rem; }
+
+/* ---- Smooth reveal ------------------------------------------------------------------------------------------------ */
+/* Messages, card forms and confirmations slide open when they appear: see reveal.ts. Panels that open and close
+   (Collapse) slide both ways; the wrapper holds its content's margins so they slide too. */
+.collapse, .controls + .collapse { display: flow-root; margin: 0; }
+.collapse > .warning { margin-top: 1rem; }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* An action link ("See what you could borrow", "Manage cards"): bold, no underline, a small gold triangle in front. */
+a.action-link, button.action-link {
+  display: inline; min-height: 0; padding: 0;
+  font-size: 0.95rem; font-weight: 600; color: var(--navy); text-decoration: none; background: none; border: 0;
+}
+/* The triangle sits on the text's middle, so the link lines up with the words around it. */
+a.action-link::before, button.action-link::before {
+  content: ''; display: inline-block; width: 0; height: 0; margin-right: 0.45rem; vertical-align: 0.08em;
+  border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; border-left: 6px solid var(--gold);
+  transition: transform 0.15s;
+}
+a.action-link:hover, button.action-link:hover:not(:disabled) { color: var(--navy-600); background: none; text-decoration: underline; text-underline-offset: 3px; }
+a.action-link:hover::before, button.action-link:hover::before { transform: translateX(2px); }
+p.muted a.action-link { margin-left: 0.35rem; }
+/* A list row that opens something (the Overview's vaults): the whole row is the link, with a › at its end. */
+a.product-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--text); text-decoration: none; }
+a.product-row .badge { margin-left: 0.5rem; }
+a.product-row .icon { color: var(--muted); transition: transform 0.15s, color 0.15s; }
+a.product-row:hover strong { color: var(--navy-600); text-decoration: underline; text-underline-offset: 3px; }
+a.product-row:hover .icon { color: var(--navy); transform: translateX(2px); }
+/* Several action links in a row. */
+.action-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.75rem; margin: 0 0 1rem; }
+
+/* "Back to …" above a page title: a small arrow, quiet until hovered. */
+a.back-link {
+  display: flex; align-items: center; gap: 0.5rem; width: fit-content; margin-bottom: 1rem;
+  font-size: 0.9rem; font-weight: 500; color: var(--muted); text-decoration: none;
+}
+a.back-link::before {
+  content: ''; width: 7px; height: 7px; margin-left: 2px; border-left: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor;
+  transform: rotate(45deg); transition: transform 0.15s;
+}
+a.back-link:hover { color: var(--navy); }
+a.back-link:hover::before { transform: translateX(-2px) rotate(45deg); }
+
+/* Read by screen readers only. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* A new card: the card itself with its full number, and what to do next beside it. */
+/* A window over the dimmed page (the new card): nothing behind it can be used until it is closed. */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 1rem;
+  background: rgba(11, 29, 69, 0.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade-in 0.2s ease;
+}
+.new-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5rem 2rem; width: 100%; max-width: 760px; padding: 2rem;
+  background: var(--surface); border-radius: var(--radius); box-shadow: 0 24px 60px rgba(5, 10, 24, 0.35); animation: rise-in 0.3s ease;
+}
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+.new-card .bank-card { flex: 0 1 320px; }
+.new-card-text { flex: 1 1 260px; }
+.new-card-title { margin: 0 0 0.35rem; font-size: 1.1rem; font-weight: 600; color: var(--navy); }
+.new-card-text .muted { margin: 0; }
+
+/* A table row that opens something: the whole row is clickable, with a › at its end. */
+tr.row-link { position: relative; cursor: pointer; }
+tr.row-link a { font-weight: 600; text-decoration: none; }
+tr.row-link a::after { content: ''; position: absolute; inset: 0; }
+tr.row-link:hover a { text-decoration: underline; }
+td.row-arrow { width: 2rem; color: var(--muted); text-align: right; }
+tr.row-link:hover td.row-arrow { color: var(--navy); }
+
+/* How far a forming vault is: a line of text and a gold bar. */
+.vault-progress { margin-top: 1.25rem; }
+.vault-progress p { margin: 0 0 0.5rem; }
+.progress-bar { height: 6px; margin-bottom: 0.75rem; overflow: hidden; background: var(--line); border-radius: 3px; }
+.progress-bar span { display: block; height: 100%; background: var(--gold); border-radius: 3px; transition: width 0.4s ease; }
+
+/* ---- Module page bits ------------------------------------------------------------------------------------------- */
+.dashboard-header { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.25rem; font-variant-numeric: tabular-nums; }
+/* SCR-05's "[Notification: 2] [EUR/USD: 1.08]" as two matching chips. */
+.dashboard-header > span { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.35rem 0.8rem; font-size: 0.85rem; font-weight: 600; color: var(--navy); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+.dashboard-header > span .badge { margin: 0; padding: 0 0.45rem; color: #6b5212; background: var(--warn-bg); }
+/* Car photos: a picture across the top of each catalog card, and a gallery beside the lease form. A click on either
+   opens the photos full size. */
+.vehicle-photo {
+  display: block; width: auto; min-height: 0; margin: -1.5rem -1.5rem 1.1rem; padding: 0; overflow: hidden; cursor: zoom-in;
+  background: none; border: 0; border-radius: var(--radius) var(--radius) 0 0;
+}
+button.vehicle-photo:hover:not(:disabled) { background: none; }
+/* Out of stock: the one photo, greyed out, nothing to click. */
+.vehicle-photo.unavailable { cursor: default; }
+.vehicle-photo.unavailable img { filter: grayscale(1); opacity: 0.55; }
+.vehicle-photo img { display: block; width: 100%; aspect-ratio: 1.6; object-fit: cover; transition: transform 0.4s ease; }
+button.vehicle-photo:hover img { transform: scale(1.03); }
+.car-gallery { margin: 0; }
+.car-gallery-frame { position: relative; aspect-ratio: 1.6; overflow: hidden; border-radius: var(--radius); background: var(--surface-2); }
+/* Each photo sits --k frames from the one on show and slides when the choice moves. */
+.car-gallery-slide { position: absolute; inset: 0; transform: translateX(calc(var(--k) * 100%)); transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.car-gallery-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The whole photo is a button that opens it full size; the arrows sit above it. */
+button.photo-open { position: absolute; inset: 0; z-index: 1; width: 100%; min-height: 0; padding: 0; cursor: zoom-in; background: transparent; border: 0; border-radius: 0; }
+button.photo-open:hover:not(:disabled) { background: transparent; }
+.car-gallery .carousel-arrow.prev { left: 0.75rem; }
+.car-gallery .carousel-arrow.next { right: 0.75rem; }
+.car-gallery .carousel-dots { margin-top: 0.6rem; }
+/* Arrows over a photo: see-through glass with a white arrow. */
+button.carousel-arrow.glass { color: #fff; background: rgba(255, 255, 255, 0.28); border: 0; box-shadow: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+button.carousel-arrow.glass:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.45); }
+.carousel-arrow.glass svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+
+/* Photos full size over a dark screen, with the small photos underneath. */
+.lightbox {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem;
+  padding: 3.5rem 1rem 1.5rem; background: rgba(5, 10, 24, 0.94); animation: fade-in 0.2s ease;
+}
+.lightbox-stage { position: relative; width: min(92vw, 120vh, 1200px); aspect-ratio: 1.6; overflow: hidden; border-radius: var(--radius-sm); }
+.lightbox-slide { position: absolute; inset: 0; transform: translateX(calc(var(--k) * 100%)); transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.lightbox-slide img { display: block; width: 100%; height: 100%; object-fit: contain; }
+button.lightbox-close {
+  position: absolute; top: 0.75rem; right: 0.75rem; width: 48px; min-height: 48px; padding: 0;
+  color: #fff; background: transparent; border: 0; border-radius: 50%;
+}
+button.lightbox-close:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.lightbox .carousel-arrow { width: 54px; min-height: 54px; }
+.lightbox-prev { left: 1.25rem; }
+.lightbox-next { right: 1.25rem; }
+.lightbox-thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.lightbox-thumbs button { width: 96px; min-height: 0; padding: 0; overflow: hidden; background: none; border: 2px solid transparent; border-radius: var(--radius-sm); opacity: 0.55; }
+.lightbox-thumbs button:hover:not(:disabled) { background: none; opacity: 0.85; }
+.lightbox-thumbs button[aria-current='true'] { border-color: #fff; opacity: 1; }
+.lightbox-thumbs img { display: block; width: 100%; aspect-ratio: 1.6; object-fit: cover; }
+/* The lease form: its fields on the left, the gallery on the right (under the title on a phone). */
+.lease-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); column-gap: 2.5rem; align-items: start; }
+.lease-form > * { grid-column: 1; }
+.lease-form > h2 { grid-column: 1 / -1; }
+.lease-form > .car-gallery { grid-column: 2; grid-row: 2 / span 40; }
+.vehicle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+.vehicle-grid .card { margin: 0; display: flex; flex-direction: column; }
+.vehicle p { margin: 0.25rem 0; }
+.vehicle .warning { align-self: flex-start; margin: 0.25rem 0 0; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+.vehicle > p:last-of-type { margin-bottom: 1.25rem; }
+.vehicle > :last-child { margin-top: auto; align-self: flex-start; }
+.statement { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-bottom: 1.25rem; }
+.statement label { margin: 0; }
+.statement select { width: auto; }
+
+/* ---- Phones and small tablets ------------------------------------------------------------------------------------ */
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .mobile-bar {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.5rem 0.75rem; background: var(--navy); box-shadow: 0 2px 8px rgba(11, 29, 69, 0.25);
+  }
+  .mobile-bar .logo { margin: 0 auto 0 0.25rem; }
+  /* The menu opens under the 56 px top bar, so its close button stays visible; the logo is already in the bar. */
+  .sidebar { position: fixed; z-index: 30; top: 56px; left: 0; width: 270px; height: calc(100vh - 56px); transform: translateX(-100%); transition: transform 0.2s ease; }
+  .sidebar-logo { display: none; }
+  .menu-open .sidebar { transform: none; }
+  .backdrop { display: block; position: fixed; inset: 56px 0 0; z-index: 25; background: rgba(11, 29, 69, 0.45); animation: fade-in 0.2s ease; }
+  .mobile-bar { height: 56px; }
+  .content { padding: 1.25rem 1rem 2.5rem; }
+  h1 { font-size: 1.4rem; }
+  .card { padding: 1.15rem; }
+  /* Wide tables scroll inside their card instead of pushing the page sideways. */
+  table { display: block; overflow-x: auto; white-space: nowrap; }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  .lease-form { grid-template-columns: minmax(0, 1fr); }
+  .lease-form > .car-gallery { grid-column: 1; grid-row: auto; margin-bottom: 1.25rem; }
+  .vehicle-photo { margin: -1.15rem -1.15rem 1rem; }
+  .lightbox-thumbs button { width: 64px; }
+  .lightbox-prev { left: 0.5rem; }
+  .lightbox-next { right: 0.5rem; }
+  .facts dd { margin-bottom: 0.6rem; }
+  .controls > button, .controls > a.button { flex: 1 1 auto; }
+  .auth-card { padding: 1.5rem 1.15rem; }
+}

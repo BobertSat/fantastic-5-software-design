@@ -36,7 +36,10 @@ describe('SCR-11 vehicle catalog', () => {
     const car = await screen.findByRole('region', { name: vw.model });
     expect(within(car).getByText('Not in stock')).toBeInTheDocument();
     expect(within(car).getByRole('button', { name: 'Configure lease' })).toBeDisabled();
-    expect(within(car).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(car).queryByRole('link', { name: /Configure a lease/ })).not.toBeInTheDocument();
+    // Its photo is greyed out and opens nothing.
+    expect(within(car).getByRole('img', { name: `${vw.model} (not in stock)` })).toBeInTheDocument();
+    expect(within(car).queryByRole('button', { name: /Show the photos/ })).not.toBeInTheDocument();
   });
 
   it('says so when the catalog is empty', async () => {

@@ -4,6 +4,7 @@ import { ApiError } from '../api/client';
 import { login, register } from '../api/endpoints';
 import type { DocumentType, LegalType, RegisterRequest, ResidentStatus } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { Logo } from '../components/Logo';
 import { TextField } from '../components/TextField';
 
 // SCR-01A/B/C: one form with a track switch. The API runs the (mocked) KYC checks and answers Pending or
@@ -147,6 +148,9 @@ export function RegisterPage() {
   return (
     <main className="auth-page">
       <form className="card auth-card wide" onSubmit={submit} aria-label="Register" noValidate>
+        <div className="auth-logo">
+          <Logo size="medium" />
+        </div>
         <h1>Open an account</h1>
 
         <fieldset className="tracks">

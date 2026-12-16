@@ -20,7 +20,7 @@ export function MortgageCard() {
       {mortgages.error && <p className="muted">Mortgages are temporarily unavailable.</p>}
       {mortgages.data && shown.length === 0 && (
         <p className="muted">
-          No mortgage yet. <Link to="/mortgages/apply">See what you could borrow</Link>
+          No mortgage yet. <Link className="action-link" to="/mortgages/apply">See what you could borrow</Link>
         </p>
       )}
       {shown.map((m) => (
@@ -43,7 +43,7 @@ function MortgageLine({ mortgage: m }: { mortgage: MortgageListItem }) {
         )}
         {m.monthlyPayment !== null && m.state !== 'Approved' && <> | Next {money(m.monthlyPayment, 'EUR')}</>}
       </p>
-      <Link to={`/mortgages/${m.id}`}>{m.state === 'Approved' ? 'Continue to signing' : 'View details / Repay early'}</Link>
+      <Link className="action-link" to={`/mortgages/${m.id}`}>{m.state === 'Approved' ? 'Continue to signing' : 'View details / Repay early'}</Link>
     </div>
   );
 }

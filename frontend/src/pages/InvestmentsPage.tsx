@@ -27,9 +27,10 @@ export function InvestmentsPage() {
   return (
     <div className="investments">
       <h1>Investments</h1>
+      <p className="page-intro">Buy and sell crypto and ETFs, and see what your portfolio is worth today.</p>
       <p>
         {/* SCR-23 [Adjust Allocation]: the round-up split lives with the other round-up settings. */}
-        <Link to="/investments/round-ups">Adjust allocation and round-ups</Link>
+        <Link className="action-link" to="/investments/round-ups">Adjust allocation and round-ups</Link>
       </p>
 
       <section className="card" aria-labelledby="portfolio-title">

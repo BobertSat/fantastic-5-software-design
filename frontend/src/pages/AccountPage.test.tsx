@@ -96,7 +96,7 @@ describe('account', () => {
     open({}, '/accounts');
     await userEvent.setup().click(await screen.findByRole('link', { name: 'LT12 1000 0111 0100 1000' }));
     expect(await screen.findByRole('heading', { name: 'Account' })).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('link', { name: '← All accounts' }));
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Back to my accounts' }));
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
   });
 });

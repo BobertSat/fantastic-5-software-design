@@ -8,6 +8,7 @@ import { useLoad } from '../../api/useLoad';
 import { Section } from '../../components/Section';
 import { TextField } from '../../components/TextField';
 import { iban, money } from '../../format';
+import { CarGallery } from './CarGallery';
 import { km, KmOptions, leasingError, parseDownPayment, payingAccounts, TermOptions } from './leasingFormat';
 
 type Fields = Record<string, string[]>;
@@ -22,10 +23,11 @@ export function ConfigureLeasePage() {
 
   return (
     <div className="leasing">
+      <Link className="back-link" to="/leasing/catalog">
+        Back to the catalog
+      </Link>
       <h1>Configure your lease</h1>
-      <p>
-        <Link to="/leasing/catalog">Back to the catalog</Link>
-      </p>
+      <p className="page-intro">Pick the term, the mileage and the insurance. You see the monthly fee before you agree to anything.</p>
       <Section error={vehicles.error} loaded={vehicles.data}>
         {(list) => {
           const vehicle = list.find((v) => v.id === vehicleId);
@@ -94,8 +96,9 @@ function LeaseForm({ vehicle, accounts, accountsError }: { vehicle: Vehicle; acc
   }
 
   return (
-    <form className="card" aria-label="Configure the lease" onSubmit={submit} noValidate>
+    <form className="card lease-form" aria-label="Configure the lease" onSubmit={submit} noValidate>
       <h2>{vehicle.model}</h2>
+      <CarGallery model={vehicle.model} stock={vehicle.stock} />
       <p className="muted">
         VIN {vehicle.vin} | {money(vehicle.price, 'EUR')} | {vehicle.dealerName}
       </p>

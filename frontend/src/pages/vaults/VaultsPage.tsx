@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getProfile } from '../../api/endpoints';
 import { useLoad } from '../../api/useLoad';
 import { acceptInvitation, declineInvitation, getVaults, type Vault } from '../../api/vaults';
+import { Icon } from '../../components/Icon';
 import { Section } from '../../components/Section';
 import { money } from '../../format';
 import { activeMembers, MemberName, memberNames, myStatus, vaultError, VaultBadge } from './vaultFormat';
@@ -16,6 +17,7 @@ export function VaultsPage() {
   return (
     <div className="vaults">
       <h1>Shared vaults</h1>
+      <p className="page-intro">Save together with family or friends. Money only leaves a vault when enough members approve.</p>
       <Link className="button" to="/vaults/new">
         Create a vault
       </Link>
@@ -97,27 +99,28 @@ function MyVaults({ vaults, me }: { vaults: Vault[]; me?: string }) {
           <thead>
             <tr>
               <th>Vault</th>
-              <th>State</th>
-              <th>Members</th>
-              <th className="num">Balance</th>
-              <th />
+              <th className="center">State</th>
+              <th className="center">Members</th>
+              <th className="center">Balance</th>
+              <th aria-hidden="true" />
             </tr>
           </thead>
           <tbody>
             {vaults.map((v) => (
-              <tr key={v.id}>
-                <td>
-                  {v.name} {v.createdBy === me && <span className="muted">(you are the admin)</span>}
-                </td>
-                <td>
-                  <VaultBadge status={v.status} />
-                </td>
-                <td>{activeMembers(v)}</td>
-                <td className="num">{v.balance === null ? '—' : money(v.balance, v.currency)}</td>
+              <tr key={v.id} className="row-link">
                 <td>
                   <Link to={`/vaults/${v.id}`} aria-label={`Open ${v.name}`}>
-                    Open
-                  </Link>
+                    {v.name}
+                  </Link>{' '}
+                  {v.createdBy === me && <span className="muted">(you are the admin)</span>}
+                </td>
+                <td className="center">
+                  <VaultBadge status={v.status} />
+                </td>
+                <td className="center">{activeMembers(v)}</td>
+                <td className="center num-figures">{v.balance === null ? '—' : money(v.balance, v.currency)}</td>
+                <td className="row-arrow" aria-hidden="true">
+                  <Icon name="right" />
                 </td>
               </tr>
             ))}

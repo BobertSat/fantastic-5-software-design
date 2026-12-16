@@ -53,6 +53,7 @@ export function CreateVaultPage() {
   return (
     <div className="vaults">
       <h1>Create a shared vault</h1>
+      <p className="page-intro">Name the vault, invite the members and choose how many of them must approve a withdrawal.</p>
       <form className="card" aria-label="Create a vault" onSubmit={submit} noValidate>
         <TextField label="Vault name" value={name} onChange={setName} maxLength={100} required errors={fields.name} />
         <p>

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
 import { downloadStatement, getAccounts, getAssets, getRoundUps, getRoundUpSettings, saveRoundUpSettings } from '../api/endpoints';
@@ -20,10 +20,11 @@ export function RoundUpsPage() {
 
   return (
     <div className="round-ups">
+      <Link className="back-link" to="/investments">
+        Back to investments
+      </Link>
       <h1>Card round-ups</h1>
-      <p>
-        <Link to="/investments">Back to investments</Link>
-      </p>
+      <p className="page-intro">Invest a little with every card payment, without thinking about it.</p>
       <section className="card" aria-labelledby="settings-title">
         <h2 id="settings-title">Settings</h2>
         <p className="muted">
@@ -89,21 +90,38 @@ function SettingsForm({ settings, assets }: { settings: RoundUpSettingsView; ass
   }
 
   return (
-    <form onSubmit={submit} aria-label="Round-up settings">
+    <form className="roundup-form" onSubmit={submit} aria-label="Round-up settings">
       <label className="checkbox">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
         Round up my card payments and invest the difference
       </label>
-      <label>
-        Multiplier
-        <select value={multiplier} onChange={(e) => setMultiplier(Number(e.target.value))}>
+      {/* A slider over the whole numbers the API allows (1-10×), with the choice and an example from SCR-22's receipt. */}
+      <div className="field slider-field">
+        <div className="slider-head">
+          <label htmlFor="round-up-multiplier">Multiplier</label>
+          <strong>{multiplier}×</strong>
+        </div>
+        <input
+          id="round-up-multiplier"
+          className="slider"
+          type="range"
+          min={settings.minMultiplier}
+          max={settings.maxMultiplier}
+          step={1}
+          value={multiplier}
+          aria-valuetext={`${multiplier}×`}
+          style={{ '--fill': `${((multiplier - settings.minMultiplier) / (settings.maxMultiplier - settings.minMultiplier || 1)) * 100}%` } as CSSProperties}
+          onChange={(e) => setMultiplier(Number(e.target.value))}
+        />
+        <div className="slider-ticks" aria-hidden="true">
           {multipliers.map((m) => (
-            <option key={m} value={m}>
-              {m}×
-            </option>
+            <span key={m}>{m}×</span>
           ))}
-        </select>
-      </label>
+        </div>
+        <span className="hint">
+          At {multiplier}×, a {money(2.4, 'EUR')} payment (rounded up by {money(0.6, 'EUR')}) invests {money(0.6 * multiplier, 'EUR')}.
+        </span>
+      </div>
       <fieldset>
         <legend>Split</legend>
         {assets.map((a) => (
